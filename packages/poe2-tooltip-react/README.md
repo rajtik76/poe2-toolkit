@@ -276,6 +276,18 @@ const lines = mod.statsMarkup.flatMap((line) => markupLines(line, TOOLTIP_COLOUR
 | `numbers` | picks out the numbers (tooltip-core's `pickNumbers`, a range's dash an em dash), so they take their own colour: `--poe2-tooltip-number-colour` and `--poe2-tooltip-number-dash-colour`, each the line's colour until set. A reading aid, not the game's look |
 | `className` | added to the root's `poe2-tooltip-text` |
 
+## A larger tooltip
+
+`--poe2-tooltip-scale` sizes the whole tooltip, popups and all, over whatever sizes the app has set:
+
+```css
+.my-tooltips {
+  --poe2-tooltip-scale: 1.5;
+}
+```
+
+The text is set at that size, so it stays sharp, and the popups keep to the window. `TooltipText` keeps the page's size, its popups follow the scale.
+
 ## Styling
 
 Every visual choice reads a CSS variable first, so an app restyles the tooltip
@@ -284,6 +296,7 @@ from its own stylesheet, without a prop:
 | Variable | Default |
 | --- | --- |
 | `--poe2-tooltip-colour-<tag>` | the game's colour of that tag, from `data.colours` (`--poe2-tooltip-colour-magic`: `#8888ff`) |
+| `--poe2-tooltip-scale` | `1`, the size of the whole tooltip: `1.5` makes its text, its art, its pin and its popups half as large again. On any element round it. The window still bounds a popup, and the tooltip `useHoverTooltip` places |
 | `--poe2-tooltip-font-size` | the page's; set it so keyword popups (`1rem` otherwise) match the tooltip |
 | `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it. The tooltip sets no common ligatures: Fontin's Italic, Bold and SmallCaps cuts lack the "ffi" one, which a browser would draw as a gap ("Su x" for "Suffix") |
 | `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |

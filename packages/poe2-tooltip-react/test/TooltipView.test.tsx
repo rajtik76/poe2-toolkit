@@ -501,7 +501,7 @@ describe('TooltipView', () => {
   it("draws an item's two-line title in the header made for two: a rare's name over its base", () => {
     render({ ...NODE, frame: 'item', anointment: [], header: header('rare'), title: [{ text: 'Doom Visage', colour: '#ffe157' }], subtitle: [{ text: 'Hooded Mask', colour: '#ffe157' }] });
 
-    expect(q('.poe2-tooltip__header').style.height).toBe('var(--poe2-tooltip-header-double-height, 64px)');
+    expect(q('.poe2-tooltip__header').style.height).toBe('calc(var(--poe2-tooltip-header-double-height, 64px) * var(--poe2-tooltip-scale, 1))');
     expect(q('.poe2-tooltip__header div').style.flexDirection).toBe('column');
     expect([...host.querySelectorAll('.poe2-tooltip__header .poe2-tooltip__title')].map((title) => title.textContent)).toEqual([
       'Doom Visage',
@@ -589,7 +589,7 @@ describe('TooltipView', () => {
     act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
     expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
     const popup = q('.poe2-tooltip__popup');
-    expect(popup.style.maxWidth).toBe('min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - 16px))');
+    expect(popup.style.maxWidth).toBe('min(calc(var(--poe2-tooltip-popup-width, 28em) * var(--poe2-tooltip-scale, 1)), calc(100vw - 16px))');
     expect(popup.style.fontSize).toBe('var(--poe2-tooltip-font-size, 1rem)');
     expect(popup.style.zIndex).toBe('2');
     expect(popup.style.getPropertyValue('--poe2-tooltip-background')).toBe('var(--poe2-tooltip-popup-background, #000)');
@@ -768,6 +768,32 @@ describe('TooltipView without sections', () => {
   });
 });
 
+describe('the scale of a tooltip', () => {
+  const SCALE = 'var(--poe2-tooltip-scale, 1)';
+
+  it('sizes the text, which everything in em follows, and what has a size of its own', () => {
+    render({ ...GEM, separator: 'sep' });
+
+    expect(q('.poe2-tooltip').style.fontSize).toBe(`calc(var(--poe2-tooltip-font-size, 1em) * ${SCALE})`);
+    expect(q('.poe2-tooltip__header').style.minHeight).toBe(`calc(var(--poe2-tooltip-header-height, 44px) * ${SCALE})`);
+    expect(q('.poe2-tooltip__separator').style.height).toBe(`calc(var(--poe2-tooltip-separator-height, 13px) * ${SCALE})`);
+  });
+
+  it('leaves the size of a popup to the tooltip in it, which scales itself', () => {
+    render(NODE);
+    act(() => q('.poe2-tooltip__keyword').focus());
+
+    expect(q('.poe2-tooltip__popup').style.fontSize).toBe('var(--poe2-tooltip-font-size, 1rem)');
+    expect(q('.poe2-tooltip__popup .poe2-tooltip').style.fontSize).toBe(`calc(var(--poe2-tooltip-font-size, 1em) * ${SCALE})`);
+  });
+
+  it("leaves lines outside a tooltip at the page's size", () => {
+    act(() => root.render(<TooltipText lines={[line('Known')]} data={DATA} artUrl={artUrl} />));
+
+    expect((host.firstElementChild as HTMLElement).style.fontSize).toBe('var(--poe2-tooltip-font-size)');
+  });
+});
+
 describe('the height of a line', () => {
   it("is the game's for each kind of tooltip, a keyword popup's its own", () => {
     const of = (frame: Tooltip['frame']) => {
@@ -791,8 +817,8 @@ describe('TooltipView pin button', () => {
     };
 
     expect([banner, subtitle].every(Boolean)).toBe(true);
-    expect(drawn(one)).toEqual(['var(--poe2-tooltip-pin-size, 24px)', 'start end', 'calc(var(--poe2-tooltip-header-height, 44px) * 0.216)']);
-    expect(drawn({ ...one, subtitle: subtitle! })[2]).toBe('calc(var(--poe2-tooltip-header-double-height, 64px) * 0.216)');
+    expect(drawn(one)).toEqual(['calc(var(--poe2-tooltip-pin-size, 24px) * var(--poe2-tooltip-scale, 1))', 'start end', 'calc(calc(var(--poe2-tooltip-header-height, 44px) * var(--poe2-tooltip-scale, 1)) * 0.216)']);
+    expect(drawn({ ...one, subtitle: subtitle! })[2]).toBe('calc(calc(var(--poe2-tooltip-header-double-height, 64px) * var(--poe2-tooltip-scale, 1)) * 0.216)');
     const { symbol, ...plain } = one;
 
     expect(symbol).toBe('green-gem');

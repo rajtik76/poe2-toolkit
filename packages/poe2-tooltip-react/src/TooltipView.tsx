@@ -13,7 +13,7 @@
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-option-dimmed`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
  * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`, and TooltipText's `--poe2-tooltip-number-colour`,
- * `--poe2-tooltip-number-dash-colour`. The height of a line: `--poe2-tooltip-line-height`. The mark of a line that is no known modifier: `--poe2-tooltip-unrecognised-colour`.
+ * `--poe2-tooltip-number-dash-colour`. The height of a line: `--poe2-tooltip-line-height`. The size of all of it: `--poe2-tooltip-scale`. The mark of a line that is no known modifier: `--poe2-tooltip-unrecognised-colour`.
  */
 
 import { buildTooltip, pickNumbers } from '@poe2-toolkit/tooltip-core';
@@ -103,6 +103,8 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       onClick={(event) => event.stopPropagation()}
       style={{
         ...ROOT,
+        // Not in TEXT: lines outside a tooltip (TooltipText) keep the page's size.
+        fontSize: scaled('var(--poe2-tooltip-font-size, 1em)'),
         lineHeight: lineHeightOf(tooltip),
         ...(tooltip.background ? { ...BACKGROUND, backgroundImage: `url("${artUrl(tooltip.background)}")` } : {}),
       }}
@@ -812,6 +814,9 @@ function spanStyle(span: Span, data: TooltipData): CSSProperties {
   };
 }
 
+/** A size of a tooltip at the app's `--poe2-tooltip-scale`. What is in `em` follows the text, which is scaled already. */
+const scaled = (size: string): string => `calc(${size} * var(--poe2-tooltip-scale, 1))`;
+
 /** The game's text, as a tooltip and a TooltipText set it. */
 const TEXT: CSSProperties = {
   fontFamily: 'var(--poe2-tooltip-font, serif)',
@@ -855,7 +860,7 @@ const ANOINTMENT_NAME: CSSProperties = {
   zIndex: 3,
   marginTop: '2px',
   padding: '0.15em 0.4em',
-  fontSize: 'var(--poe2-tooltip-font-size, 1rem)',
+  fontSize: scaled('var(--poe2-tooltip-font-size, 1rem)'),
   whiteSpace: 'nowrap',
   color: 'var(--poe2-tooltip-colour-valuedefault, #dbd9ce)',
   background: 'rgba(0, 0, 0, 0.95)',
@@ -867,8 +872,8 @@ const PIN: CSSProperties = {
   top: 0,
   right: 0,
   zIndex: 1,
-  width: 'var(--poe2-tooltip-pin-size, 24px)',
-  height: 'var(--poe2-tooltip-pin-size, 24px)',
+  width: scaled('var(--poe2-tooltip-pin-size, 24px)'),
+  height: scaled('var(--poe2-tooltip-pin-size, 24px)'),
   padding: 0,
   border: 0,
   display: 'grid',
@@ -893,8 +898,8 @@ function pinBesideSymbol(header: string): { button: CSSProperties; icon: CSSProp
   };
 }
 
-const HEADER_HEIGHT = 'var(--poe2-tooltip-header-height, 44px)';
-const DOUBLE_HEADER_HEIGHT = 'var(--poe2-tooltip-header-double-height, 64px)';
+const HEADER_HEIGHT = scaled('var(--poe2-tooltip-header-height, 44px)');
+const DOUBLE_HEADER_HEIGHT = scaled('var(--poe2-tooltip-header-double-height, 64px)');
 
 const HEADER: CSSProperties = { display: 'flex', height: HEADER_HEIGHT };
 
@@ -1189,7 +1194,7 @@ const BANNER: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: '0.5em',
-  minHeight: 'var(--poe2-tooltip-header-height, 44px)',
+  minHeight: HEADER_HEIGHT,
   padding: '0.25em 1em 0.25em 0.25em',
   backgroundPosition: 'left top',
   backgroundSize: 'auto 100%',
@@ -1217,7 +1222,7 @@ const TABLIST: CSSProperties = {
   gap: '0.2em',
   marginTop: '0.25em',
   backgroundPosition: 'center bottom',
-  backgroundSize: '100% var(--poe2-tooltip-tab-line-height, 3px)',
+  backgroundSize: `100% ${scaled('var(--poe2-tooltip-tab-line-height, 3px)')}`,
   backgroundRepeat: 'no-repeat',
 };
 
@@ -1247,7 +1252,7 @@ const TAB_LABEL: CSSProperties = {
 };
 
 const SEPARATOR: CSSProperties = {
-  height: 'var(--poe2-tooltip-separator-height, 13px)',
+  height: scaled('var(--poe2-tooltip-separator-height, 13px)'),
   margin: '0.4em 0',
   backgroundSize: 'contain',
   backgroundPosition: 'center',
@@ -1265,10 +1270,10 @@ const POPUP: CSSProperties = {
   // Above the pin button (1), which comes later in the tooltip.
   zIndex: 2,
   width: 'max-content',
-  // A popup opened from the title would take the title's larger size: back to the tooltip's own.
+  // A popup opened from the title would take the title's larger size: back to the tooltip's own, which the tooltip in it scales.
   fontSize: 'var(--poe2-tooltip-font-size, 1rem)',
   // Never wider than the window, less a margin each side: on a phone 28em is.
-  maxWidth: `min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - ${2 * EDGE_MARGIN}px))`,
+  maxWidth: `min(${scaled('var(--poe2-tooltip-popup-width, 28em)')}, calc(100vw - ${2 * EDGE_MARGIN}px))`,
   whiteSpace: 'normal',
   // A gap from the word, so a tap on the text beside it does not land on the popup.
   marginTop: 'var(--poe2-tooltip-popup-gap, 4px)',
