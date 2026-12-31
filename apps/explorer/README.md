@@ -220,7 +220,8 @@ the items, the mods, the augments and the tooltips.
      planner's list shows them); an item's options, advanced (the game's Alt
      view: each mod on its own with its range, Implicit, Prefix, Suffix or
      Unique at the left edge, the mark or the tier at the right, on the game's dark bands) and 20%
-     quality (the properties it raises), and, where the input has something wrong
+     quality (the properties it raises); any tooltip's size, 100 to 200%, popups and all
+     (tooltip-react's `--poe2-tooltip-scale`, in the bar over the sheet), and, where the input has something wrong
      (a link's 99% quality), what: `showProblems` with the number of `problems`. Holding Alt turns an item's or a gem's tooltip to
      the advanced view while held, as in the game, and holds it. A base shows
      its implicits at their range; a unique shows what the game's data has, as

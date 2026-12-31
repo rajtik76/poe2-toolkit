@@ -420,6 +420,17 @@ describe('item tooltips', () => {
     await expect(refused('/d/mods/mod-ladders.json', [])).rejects.toThrow('mod-ladders.json is not an object');
   });
 
+  it('sizes the tooltip by the bar, whatever is picked', async () => {
+    const host = await open(`?sheet=tooltips&item=${encodeURIComponent('Heavy Belt')}`, { ...files(), ...itemFiles() });
+    const scale = () => host.querySelector<HTMLElement>('.tooltip-stage')?.style.getPropertyValue('--poe2-tooltip-scale');
+
+    expect(scale()).toBe('1');
+    click(byText(host, '[role=radio]', '150%'));
+    expect(scale()).toBe('1.5');
+    click(byText(host, '.node-row .name', 'Crest Shield')?.closest('button'));
+    expect(scale()).toBe('1.5');
+  });
+
   it('shows in the tooltip what is wrong with a link, and keeps showing it on the next item', async () => {
     const host = await open(`?sheet=tooltips&item=${encodeURIComponent('Crest Shield')}&quality=99`, { ...files(), ...itemFiles() });
     const stage = () => host.querySelector('.tooltip-stage .poe2-tooltip')?.textContent;

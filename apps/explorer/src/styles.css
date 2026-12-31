@@ -1328,7 +1328,7 @@
 .tooltip-frame {
   margin: auto;
   width: max-content;
-  max-width: min(560px, 100%);
+  max-width: min(calc(560px * var(--poe2-tooltip-scale, 1)), 100%);
 }
 
 .panel-tooltip {

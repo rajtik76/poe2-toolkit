@@ -3,7 +3,7 @@ import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { GemPopup, TooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { gemPopupOf, gemTooltipArtUrl } from '../data/gemTooltip';
 import { itemTooltipArtUrl, skillIcons } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
@@ -57,6 +57,9 @@ export interface TooltipsScreenProps {
 
 const SEARCH_DEBOUNCE_MS = 200;
 
+/** The sizes of the tooltip: tooltip-react's `--poe2-tooltip-scale`. */
+const SCALES = ['1', '1.5', '2'].map((value) => ({ value, label: `${Number(value) * 100}%` }));
+
 function rowKey(pick: TooltipPick | null): string | null {
   if (pick === null) {
     return null;
@@ -102,6 +105,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   // A link may ask for what the gem cannot have, which only the gems tell.
   const pick = useMemo(() => (asked?.kind === 'gem' && gems.source !== null ? fittedGem(gems.source, asked) : asked), [asked, gems.source]);
   // Alt holds the tooltip, and turns an item's or a gem's to the game's advanced view while held, as the game does.
+  const [scale, setScale] = useState('1');
   const pin = useTooltipPin();
   const shown = useMemo(() => ((pick?.kind === 'item' || pick?.kind === 'gem') && pin.frozen ? { ...pick, advanced: true as const } : pick), [pick, pin.frozen]);
   const [list, setListState] = useState<TooltipList>(initialPick === null ? 'tree' : INITIAL_LIST[initialPick.kind]);
@@ -322,6 +326,9 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
               {(id) => <SegmentedControl value={list} segments={TOOLTIP_LISTS} onChange={setList} labelledBy={id} />}
             </Field>
           </BarCell>
+          <BarCell>
+            <Field label="Size">{(id) => <SegmentedControl value={scale} segments={SCALES} onChange={setScale} labelledBy={id} />}</Field>
+          </BarCell>
         </SheetBar>
       }
       left={{
@@ -344,6 +351,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       canvas={
         <TooltipStage
           pin={pin}
+          scale={scale}
           gemTooltip={gemTooltip}
           pickKey={rowKey(pick)}
           options={options}
@@ -478,6 +486,7 @@ function GemControls({
  */
 function TooltipStage({
   pin,
+  scale,
   gemTooltip,
   pickKey,
   options,
@@ -488,6 +497,8 @@ function TooltipStage({
 }: {
   /** The sheet's pin: Alt holds the tooltip, the pin keeps it open. */
   pin: TooltipPin;
+  /** The size of the tooltip, one of {@link SCALES}. */
+  scale: string;
   /** The tooltip of a gem an item's skill links. */
   gemTooltip: (gem: GemLink) => GemPopup | null;
   /** The pick's row key: another pick starts centred. */
@@ -500,7 +511,7 @@ function TooltipStage({
   waiting: string | null;
 }) {
   return (
-    <div className="tooltip-stage">
+    <div className="tooltip-stage" style={{ '--poe2-tooltip-scale': scale } as CSSProperties}>
       {options !== null && <div className="stage-options">{options}</div>}
       {stages === null ? (
         <p className="caption">{waiting ?? 'Pick a tooltip in the list.'}</p>
