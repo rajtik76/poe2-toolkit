@@ -31,32 +31,6 @@ function readPatch(): string {
   }
 }
 
-/**
- * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
- * tags by name and by id, the shown ends of each roll and whether it scales, whether it is desecrated or Bloodforged, the item classes of its essences, the jewels of its emotions, the skills it grants,
- * its domain's number, the item level it goes on from.
- */
-function withoutNewer(mod: ModData[string]): object {
-  const older: Partial<Omit<ModData[string], 'rolls'>> & { rolls?: object[] } = { ...mod };
-
-  delete older.hash;
-  delete older.statsMarkup;
-  delete older.tags;
-  delete older.tagIds;
-  delete older.desecrated;
-  delete older.bloodforged;
-  delete older.essenceItemClasses;
-  delete older.liquidEmotionBases;
-  delete older.grantedSkills;
-  delete older.domainId;
-  delete older.spawnLevel;
-  delete older.radiusPassives;
-  delete older.transformedFrom;
-  older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
-
-  return older;
-}
-
 /** A line with its keyword links reduced to the text they show, as `stats` has it. */
 function shown(line: string): string {
   return line.replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_, key: string, text?: string) => text ?? key);
@@ -89,7 +63,7 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   it('reproduces every mod exactly', () => {
     // Compared mod by mod, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
-    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(withoutNewer(built[id]!), withoutNewer(golden[id]!)))).toEqual([]);
+    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(built[id], golden[id]))).toEqual([]);
   });
 
   it("pairs the modifiers of Fists of Stone with the ordinary ones, an affix's by its name too", () => {

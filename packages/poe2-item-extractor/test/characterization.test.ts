@@ -32,77 +32,6 @@ function readPatch(): string {
   }
 }
 
-/**
- * Fields newer than the golden data, compared on their own: the name inside the entry, the class label, the implicit mods, a flask's values, the
- * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
- * flags and jewel sockets, a base's variants, its mod domain's number, a Bejewelled base's jewel socket, whether it can
- * be corrupted, and the tags, which the templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
- * uniques in stash categories shared by one- and two-handed weapons.
- */
-function withoutNewer(item: ItemData[string]): object {
-  const older: Partial<ItemData[string]> = { ...item };
-
-  delete older.tags;
-  delete older.maxSockets;
-  delete older.socketCap;
-  delete older.socketsAs;
-  delete older.qualityCap;
-  delete older.inventoryType;
-  delete older.rarities;
-  delete older.maxQuality;
-  delete older.classFlags;
-  delete older.width;
-  delete older.height;
-
-  delete older.classLabel;
-  delete older.classLabelMarkup;
-  delete older.implicits;
-  delete older.flask;
-  delete older.grantedSkills;
-  delete older.gearCategory;
-  delete older.showIfEmpty;
-  delete older.variants;
-  delete older.name;
-  // The golden data's own.
-  delete (older as GoldenItem).id;
-  delete (older as GoldenItem).internalName;
-  delete older.uniqueOnly;
-  delete older.baseVariants;
-  delete older.itemId;
-  delete older.hash;
-  delete older.modDomainId;
-  delete older.jewelSockets;
-  delete older.canBeCorrupted;
-  delete older.canBeTwiceCorrupted;
-  delete older.canBeFractured;
-  delete older.unmodifiable;
-  delete older.limit;
-  delete older.origin;
-
-  // A base's own flavour text is newer; a unique's is not.
-  if (item.rarity !== 'unique') {
-    delete older.flavourText;
-  }
-
-  if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
-    delete older.twoHanded;
-  }
-
-  return older;
-}
-
-/** An entry of the golden data: keyed by its name, its id inside, the other rows of a base's name under `baseVariants`. */
-type GoldenItem = Omit<Item, 'baseVariants'> & { id?: string; internalName?: string | null; baseVariants?: GoldenItem[] | null };
-
-/** The golden entries by today's keys: each row of a name by its whole id, a unique by its name in the data (`Words.Text`). */
-function byId(golden: Readonly<Record<string, GoldenItem>>): Record<string, Item> {
-  return Object.fromEntries(
-    Object.values(golden)
-      .flatMap((item) => item.baseVariants ?? [item])
-      .map((item) => [item.itemId ?? item.internalName!, item as unknown as Item]),
-  );
-}
-
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'BaseItemTypes.json')) && existsSync(GOLDEN_ITEMS);
 }
@@ -112,7 +41,7 @@ const LIMBS = new Set(['Transcendent Arm', 'Transcendent Leg']);
 
 describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   let built: ItemData;
-  let golden: Record<string, Item>;
+  let golden: ItemData;
   /** The items by the name the game shows, for a reader: the first base of a name, a unique over a gem of its name. */
   let named: Record<string, Item>;
   let qualityTypes: QualityTypes;
@@ -121,7 +50,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = await buildItems(source);
     qualityTypes = await buildQualityTypes(source);
-    golden = byId(JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as Record<string, GoldenItem>);
+    golden = JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as ItemData;
 
     const items = Object.values(built);
 
@@ -151,10 +80,8 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
   it('reproduces every base exactly', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
-    expect(Object.keys(golden).filter((id) => built[id] === undefined || !isDeepStrictEqual(withoutNewer(built[id]), withoutNewer(golden[id]!)))).toEqual([]);
-    // What the golden data has not: the rows of a name that were left out as the same as its first, and the gems a unique
-    // of their name took the key of.
-    expect(Object.entries(built).filter(([id, item]) => golden[id] === undefined && golden[named[item.name]!.itemId ?? id] === undefined).map(([, item]) => item.name).sort()).toEqual(['Briarpatch', 'Idle Hands', 'Requiem']);
+    expect(Object.keys(built)).toEqual(Object.keys(golden));
+    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(built[id], golden[id]))).toEqual([]);
   });
 
   it("gives the Transcendent limbs and Breach's jewellery their flavour text, as the game shows it, and an ordinary ring none", () => {

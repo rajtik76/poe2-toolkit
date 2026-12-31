@@ -12,9 +12,13 @@ All packages share one version and are released together, unchanged ones too:
    versions differ (`npm run check:versions`).
 3. Write the changes since the last release under `## [<version>]` in every
    `packages/<pkg>/CHANGELOG.md`; a package without any says so.
-4. Commit it all and push `main` once. Do not tag by hand: the workflow creates the
+4. Bless the golden data with this working copy and run the suites on it:
+   `npm run build`, `node scripts/golden-fixtures/setup.mjs --bless`, then `npm test`. It
+   shows before the release what step 6 would show after it: a suite that reads only the
+   last release's data, its keys or its fields. Fix the suite in the same release.
+5. Commit it all and push `main` once. Do not tag by hand: the workflow creates the
    tags.
-5. Once npm has every package at the new version, bless the golden data with it and run
+6. Once npm has every package at the new version, bless the golden data with it and run
    the suites: `node scripts/golden-fixtures/setup.mjs --bless --bless-release`, then
    `npm test`. A suite that held a change back as newer than the golden data fails now
    that the release has it: compare it with the golden data like the rest. The weekly

@@ -34,25 +34,6 @@ function readPatch(): string {
   }
 }
 
-/**
- * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
- * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, its type beside its kind, a lineage support's
- * socket art, a gem's support sockets and its most quality, and the quality bonus as data.
- */
-function withoutMarkup<T>(value: T): T {
-  return JSON.parse(
-    JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
-      const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
-        || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName'
-        || key === 'socketArt' || key === 'maxSupportSockets' || key === 'maxQuality' || key === 'hash' || key === 'qualityBonuses' || (key === 'type' && 'kind' in this);
-
-      return newer ? undefined : field;
-    }),
-  ) as T;
-}
-
 /** The gems whose progression has one level above 1 (`FixedLevel8` and the like). */
 const FIXED_LEVELS: Readonly<Record<string, number>> = {
   'Metadata/Items/Gems/SkillGemCastOnMeleeKill': 8,
@@ -91,14 +72,12 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
         return bytes;
       },
     });
-    const gems = JSON.parse(readFileSync(GOLDEN_GEMS, 'utf8')) as Record<string, Gem>;
-    // A golden from before the gems were keyed by their whole ids has the last part of each.
-    const byId = <T>(file: string): Record<string, T> =>
-      Object.fromEntries(Object.entries(JSON.parse(readFileSync(file, 'utf8')) as Record<string, T>).map(([key, value]) => [gems[key]!.itemId, value]));
 
-    goldenGems = byId<Gem>(GOLDEN_GEMS);
-    goldenReqs = byId<GemData['requirements'][string]>(GOLDEN_REQS);
-    goldenScaling = byId<GemData['scaling'][string]>(GOLDEN_SCALING);
+    const golden = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
+
+    goldenGems = golden(GOLDEN_GEMS);
+    goldenReqs = golden(GOLDEN_REQS);
+    goldenScaling = golden(GOLDEN_SCALING);
   }, BUILD_TIMEOUT_MS);
 
   it("gives each gem the game's number of its item", () => {
@@ -146,14 +125,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every gem', () => {
-    // The golden data counts the rows of a level progression: 1 for the eight gems of one fixed level.
-    const golden = Object.fromEntries(Object.entries(goldenGems).map(([key, gem]) => {
-      const level = FIXED_LEVELS[key];
-
-      return [key, level === undefined ? gem : { ...gem, minLevel: level, maxLevel: level }];
-    }));
-
-    expect(withoutMarkup(built.gems)).toEqual(withoutMarkup(golden));
+    expect(built.gems).toEqual(goldenGems);
   });
 
   it("gives a gem the tier Path of Building shows, from the column dat-schema calls CraftingLevel", () => {
@@ -356,31 +328,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    // The golden data predates the costs of 0 and their rounding, and the lines a set's
-    // file hides (#107), a later set's damage added to the first's: left out on both sides, and held to the game in tooltip-extractor's gameTooltips.
-    const CHANGED = /Dual Wielding|Modifiers to Attack speed|previous Ember|^Ice Crystal has|^Impact radius is|^Fires \d+ Arrows|^Fires \(.*\) Arrows|^Empowered Spells Gain/;
-    const RESET = new Set(['Earthrend', 'Parry', 'Forge of the Molten One', 'Conduit of the Stormy Seas', 'Tempest of the Snowy Peaks', 'Projectile', 'Blood Ground']);
-    const same = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (key, field: unknown) => {
-      if (key === 'costs' || key === 'addedAttackTime') {
-        return undefined;
-      }
-
-      // Skills whose later set has no label, which is left out now, or one row for all levels, which holds for each now.
-      if (key === 'additionalStatSets') {
-        const kept = (field as { label: string; attackDamage: unknown }[]).filter((set) => !RESET.has(set.label)).map((set) => ({ ...set, attackDamage: undefined }));
-
-        return kept.length > 0 ? kept : undefined;
-      }
-
-      return key === 'stats' ? (field as (string | { text: string })[]).filter((line) => !CHANGED.test(typeof line === 'string' ? line : line.text)) : field;
-    }));
-    // It predates the fix of a further skill's name too, which carried the game's marks: compared as fixed.
-    const fixed = Object.fromEntries(Object.entries(goldenScaling).map(([key, entry]) => [
-      key,
-      { ...entry, grantedSkills: entry.grantedSkills.map((skill) => ({ ...skill, name: skill.name === null ? null : plainText(skill.name) })) },
-    ]));
-
-    expect(same(withoutMarkup(built.scaling))).toEqual(same(withoutMarkup(fixed)));
+    expect(built.scaling).toEqual(goldenScaling);
   });
 
   it('gives the level range from the gem\'s tier, as poe2db shows it', () => {

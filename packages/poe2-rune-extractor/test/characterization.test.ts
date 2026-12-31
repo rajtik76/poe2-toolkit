@@ -8,7 +8,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildRunes } from '../src/buildRunes';
-import type { Rune, RuneData } from '../src/buildRunes';
+import type { RuneData } from '../src/buildRunes';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -30,46 +30,9 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SoulCores.json')) && existsSync(GOLDEN_RUNES);
 }
 
-/** Fields newer than the golden data, compared on their own: what the augment tooltip reads besides the effects. */
-const NEWER = new Set([
-  'name',
-  'hash',
-  'socketArt',
-  'socketArtShown',
-  'slotFlags',
-  'canSocketInUniqueItems',
-  'canSocketInJewellery',
-  'canSocketInCorruptedSanctified',
-  'canSocketInMartialArtistSlots',
-  'effectsMarkup',
-  'bondedMarkup',
-  'type',
-  'typeMarkup',
-  'effectStat',
-  'limit',
-  'stackSize',
-  'description',
-  'descriptionMarkup',
-  'extraDescription',
-  'extraDescriptionMarkup',
-  'flavourText',
-  'socketBound',
-  'slotClasses',
-  'slotIds',
-  'effectStats',
-  'bondedStats',
-  'itemTags',
-]);
-
-/** The runes by the name the game shows, for a golden from before they were keyed by the game's id too. */
+/** The runes by the name the game shows, for a reader. */
 function byName(data: RuneData): RuneData {
-  return Object.fromEntries(Object.entries(data).map(([key, rune]) => [(rune as Partial<Rune>).name ?? key, rune]));
-}
-
-function withoutNewer(data: RuneData): RuneData {
-  return Object.fromEntries(
-    Object.entries(data).map(([name, rune]) => [name, Object.fromEntries(Object.entries(rune).filter(([key]) => !NEWER.has(key)))]),
-  ) as RuneData;
+  return Object.fromEntries(Object.values(data).map((rune) => [rune.name, rune]));
 }
 
 describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
@@ -81,7 +44,7 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     runes = await buildRunes(source);
     built = byName(runes);
-    golden = byName(JSON.parse(readFileSync(GOLDEN_RUNES, 'utf8')) as RuneData);
+    golden = JSON.parse(readFileSync(GOLDEN_RUNES, 'utf8')) as RuneData;
   });
 
   it("gives each the game's number of its id", () => {
@@ -97,7 +60,7 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every soul core exactly', () => {
-    expect(withoutNewer(built)).toEqual(withoutNewer(golden));
+    expect(runes).toEqual(golden);
   });
 
   it("gives an augment its type, limit, stack size and the game's description", () => {
