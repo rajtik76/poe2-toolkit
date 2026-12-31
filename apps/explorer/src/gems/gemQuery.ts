@@ -1,5 +1,6 @@
 import type { Gem, GemColor, GemRequirement, GemScaling, GemType, SupportRule } from '@poe2-toolkit/gem-extractor';
 import { canSupport } from '@poe2-toolkit/gem-extractor/skill-types';
+import { matchesId } from '../search/matchesId';
 
 /** A gem with the key the extractor files it under. */
 export interface GemEntry {
@@ -21,7 +22,7 @@ export function valuesOf<T>(entries: readonly GemEntry[], field: (gem: Gem) => T
 
 /** The search box: a case-insensitive substring of the name, the game's name template, the key or a tag. */
 function matches({ key, gem }: GemEntry, needle: string): boolean {
-  return [gem.name, gem.nameTemplate ?? '', key, ...gem.tags].some((text) => text.toLowerCase().includes(needle));
+  return matchesId(key, needle) || [gem.name, gem.nameTemplate ?? '', ...gem.tags].some((text) => text.toLowerCase().includes(needle));
 }
 
 /** The gems the list shows: the search hits, kept to the picked kinds and colours (none picked keeps all). */

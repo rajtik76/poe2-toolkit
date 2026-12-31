@@ -305,7 +305,7 @@ the items, the mods, the augments and the tooltips.
      base as it drops and every problem `ItemPartsError` lists.
      Of several bases of one name (`baseVariants`: Two-Stone Ring's pairs of
      resistances, Shrine Sceptre's Purities) the Base select picks one, each told
-     by its skills and implicits. The link has the item's id.
+     by its skills and implicits, and by the end of its id where two have the same. The link has the item's id.
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's. A unique the explorer defines (`src/data/sampleUniques.ts`: Tabula
@@ -468,7 +468,8 @@ the items, the mods, the augments and the tooltips.
    loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
    stat line), gems (name, key), items (name), mods (name, key, a
    line as an item shows it), augments (name, an effect) and tooltip keywords (term, key), two letters or
-   more, case-insensitive.
+   more, case-insensitive. A key that is a path (`Metadata/Items/Rings/FourRing1`) is
+   searched by its last part, on every sheet, and whole once the query has a `/`.
    - Left, the query and the kinds to keep, each with its count of hits.
    - Middle, the hits by kind and name, each with the line that matched where
      its name did not. A hit is a link that opens it picked on its own sheet:

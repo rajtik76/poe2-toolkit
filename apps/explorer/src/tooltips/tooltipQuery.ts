@@ -6,6 +6,7 @@ import { classifyNode, overrideTargetIds } from '@poe2-toolkit/tree-core';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 import type { ItemSource } from '../data/itemBundle';
 import { findItems, itemEntries } from '../items/itemQuery';
+import { matchesId } from '../search/matchesId';
 
 /** A row of the list: a node, a keyword, a gem, an augment or an item, with what the row shows. */
 export interface TooltipRow {
@@ -80,7 +81,7 @@ export function gemRows(gems: Record<string, Gem>, query: string, chips: Readonl
 
   return Object.entries(gems)
     .filter(([, gem]) => (kinds.length === 0 || kinds.includes(gem.kind)) && (!chips.has(LINEAGE_CHIP) || gem.lineage))
-    .filter(([key, gem]) => needle === '' || gem.name.toLowerCase().includes(needle) || key.toLowerCase().includes(needle))
+    .filter(([key, gem]) => needle === '' || gem.name.toLowerCase().includes(needle) || matchesId(key, needle))
     .map(([key, gem]): TooltipRow => ({ key: `gem-${key}`, name: gem.name, kind: 'gem', id: key }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }

@@ -108,6 +108,15 @@ describe('search', () => {
     expect(search({ ...all, mods }, 'small passive skills in radius').map((hit) => [hit.kind, hit.id])).toEqual([['mod', 'Small']]);
   });
 
+  it('finds an id that is a path by its last part, by its folders only with a "/" in the search', async () => {
+    const all = await sources();
+    const found = (query: string) => search(all, query).filter(({ kind }) => kind === 'gem' || kind === 'augment').map(({ id }) => id);
+
+    expect(found('metadata')).toEqual([]);
+    expect(found('skillgemicenova')).toEqual(['Metadata/Items/Gems/SkillGemIceNova']);
+    expect(found('items/gems/skillgemicenova')).toEqual(['Metadata/Items/Gems/SkillGemIceNova']);
+  });
+
   it('lists hits of one name by their key', async () => {
     const all = await sources();
     const twin = all.gems!['Metadata/Items/Gems/SkillGemIceNova']!;

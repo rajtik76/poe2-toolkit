@@ -1,5 +1,6 @@
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { ItemSource } from '../data/itemBundle';
+import { lastPart, matchesId } from '../search/matchesId';
 
 /** What names an item in a list: the items and the mods their implicits name. */
 type Named = Pick<ItemSource, 'items' | 'mods'>;
@@ -13,15 +14,24 @@ export interface ItemEntry {
   detail: string;
 }
 
-/**
- * What tells a base from the others of its name: the skills it grants and its implicits as the game writes them (Shrine
- * Sceptre's three Purities, a Two-Stone Ring's three pairs of resistances), else its id.
- */
-export function toldApart({ items, mods }: Named, id: string): string {
+/** The skills a base grants and its implicits, as the game writes them; empty for none. */
+function givenBy({ items, mods }: Named, id: string): string {
   const { grantedSkills, implicits } = items[id]!;
-  const shown = [...grantedSkills.map((skill) => skill.name), ...implicits.flatMap((mod) => mods[mod]?.stats ?? [])];
 
-  return shown.length === 0 ? id : shown.join(' / ');
+  return [...grantedSkills.map((skill) => skill.name), ...implicits.flatMap((mod) => mods[mod]?.stats ?? [])].join(' / ');
+}
+
+/**
+ * What tells a base from the others of its name: the skills it grants and its implicits (Shrine Sceptre's three Purities,
+ * a Two-Stone Ring's three pairs of resistances), with the last part of its id where another of them has the same (the
+ * two Ornate Bucklers with Parry); that part alone for a base of neither.
+ */
+export function toldApart(source: Named, id: string): string {
+  const given = givenBy(source, id);
+  // Asked only of a base with others of its name.
+  const shared = source.items[id]!.baseVariants!.some((other) => other !== id && givenBy(source, other) === given);
+
+  return [given === '' ? [] : given, given === '' || shared ? lastPart(id) : []].flat().join(' · ');
 }
 
 /** The name of a base in a select: of several of one name, with what tells it from the others. */
@@ -58,7 +68,7 @@ export interface ItemFilter {
 }
 
 /**
- * The items the filter keeps: the search in the name, the id (a unique's name in the game's data: Kingsguard finds The
+ * The items the filter keeps: the search in the name, the id ({@link matchesId}; a unique's name in the game's data: Kingsguard finds The
  * Biting Gale) or what the list says of it, its class (case-insensitive), gear, a picked slot and rarity.
  */
 export function findItems(entries: readonly ItemEntry[], { query, gear, categories, rarities }: ItemFilter): ItemEntry[] {
@@ -69,6 +79,6 @@ export function findItems(entries: readonly ItemEntry[], { query, gear, categori
       (!gear || item.gearCategory !== null) &&
       (categories.size === 0 || (item.gearCategory !== null && categories.has(item.gearCategory))) &&
       (rarities.size === 0 || rarities.has(item.rarity)) &&
-      (needle === '' || [name, id, detail].some((text) => text.toLowerCase().includes(needle))),
+      (needle === '' || matchesId(id, needle) || [name, detail].some((text) => text.toLowerCase().includes(needle))),
   );
 }

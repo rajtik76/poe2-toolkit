@@ -1256,12 +1256,12 @@ describe('Items sheet', () => {
 
     expect(namesakes(data, wand)).toEqual([ID.wand, 'FourWand2']);
     expect(namesakes(data, data.items['Heavy Belt']!)).toEqual([]);
-    expect(namesakes(data, wand).map((id) => toldApart(data, id))).toEqual(['Ice Nova', 'Has (1-3) Charm Slots']);
-    expect([baseLabel(data, ID.wand), baseLabel(data, 'Heavy Belt')]).toEqual(['Withered Wand · Ice Nova', 'Heavy Belt']);
+    expect(namesakes(data, wand).map((id) => toldApart(data, id))).toEqual(['Ice Nova · FourWand1', 'Has (1-3) Charm Slots']);
+    expect([baseLabel(data, ID.wand), baseLabel(data, 'Heavy Belt')]).toEqual(['Withered Wand · Ice Nova · FourWand1', 'Heavy Belt']);
     // One of no skill and no implicit the data writes: its id.
     expect(toldApart({ ...data, mods: {} }, 'FourWand2')).toBe('FourWand2');
-    // The list tells them apart too.
-    expect(itemEntries(data).filter(({ name }) => name === 'Withered Wand').map(({ detail }) => detail)).toEqual(['Wand · Ice Nova', 'Wand · Has (1-3) Charm Slots', 'Wand · Ice Nova']);
+    // The list tells them apart too, two of the same skill by their ids.
+    expect(itemEntries(data).filter(({ name }) => name === 'Withered Wand').map(({ detail }) => detail)).toEqual(['Wand · Ice Nova · FourWand1', 'Wand · Has (1-3) Charm Slots', 'Wand · Ice Nova · FourWandUnique1']);
     // No player's item is on the one only a unique is on.
     expect(craftable(data.items.FourWandUnique1!)).toBe(false);
     // The base the item is put together on, a unique's too; without an item, the pick's.
@@ -1271,7 +1271,7 @@ describe('Items sheet', () => {
     const host = await open(`&item=FourWand1&socket=&socket=${encodeURIComponent(RUNE.iron)}`, { ...served(), '/d/items/items.json': data.items });
     const select = host.querySelector<HTMLSelectElement>(`.item-crafter select[aria-labelledby="${byText(host, '.item-crafter .ui-label', 'Base')!.id}"]`)!;
 
-    expect([...select.options].map((option) => [option.value, option.textContent])).toEqual([[ID.wand, 'Ice Nova'], ['FourWand2', 'Has (1-3) Charm Slots']]);
+    expect([...select.options].map((option) => [option.value, option.textContent])).toEqual([[ID.wand, 'Ice Nova · FourWand1'], ['FourWand2', 'Has (1-3) Charm Slots']]);
     // Its sockets anew, as another item's.
     change(select, 'FourWand2');
     expect(window.location.search).toBe('?sheet=items&item=FourWand2');

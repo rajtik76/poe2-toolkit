@@ -16,6 +16,7 @@ import type { ModEntry } from '../mods/modQuery';
 import { NO_MOD, withModsPick } from '../mods/urlState';
 import { withTooltipPick } from '../tooltips/urlState';
 import { withSelectedNode } from '../tree/urlState';
+import { matchesId } from './matchesId';
 
 /** What a hit is, in the order the sheet lists them. */
 export const HIT_KINDS = ['node', 'gem', 'item', 'mod', 'augment', 'keyword'] as const;
@@ -54,9 +55,11 @@ export interface SearchHit {
 /** The fewest letters a search runs on: one letter matches most of the data. */
 export const MIN_QUERY = 2;
 
-/** A record's name, and the other texts it is found by: its key, its lines. */
-function hitOf(kind: HitKind, id: string, name: string, texts: readonly string[], matches: (text: string) => boolean): SearchHit[] {
-  if (matches(name) || matches(id)) {
+/** The record as a hit, where the search (in lower case) is in its name, its key ({@link matchesId}) or one of its lines. */
+function hitOf(kind: HitKind, id: string, name: string, texts: readonly string[], needle: string): SearchHit[] {
+  const matches = (text: string) => text.toLowerCase().includes(needle);
+
+  if (matches(name) || matchesId(id, needle)) {
     return [{ kind, id, name, line: null }];
   }
 
@@ -78,29 +81,28 @@ export function search(sources: SearchSources, query: string): SearchHit[] {
     return [];
   }
 
-  const matches = (text: string) => text.toLowerCase().includes(needle);
   const { tree, gems, items, mods, runes, keywords } = sources;
   // The passives the tree shows: tree-core's rules for what can be a hit, then each by its name or a stat line.
   const nodes =
-    tree === null ? [] : [...searchNodes(tree, matches)].flatMap((skill) => hitOf('node', String(skill), tree.nodes[skill]!.name, tree.nodes[skill]!.stats, matches));
+    tree === null ? [] : [...searchNodes(tree, (text) => text.toLowerCase().includes(needle))].flatMap((skill) => hitOf('node', String(skill), tree.nodes[skill]!.name, tree.nodes[skill]!.stats, needle));
   const byName = (a: SearchHit, b: SearchHit) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
   return [
     ...nodes.sort(byName),
     ...Object.entries(gems ?? {})
-      .flatMap(([key, gem]) => hitOf('gem', key, gem.name, [], matches))
+      .flatMap(([key, gem]) => hitOf('gem', key, gem.name, [], needle))
       .sort(byName),
     ...Object.entries(items ?? {})
-      .flatMap(([id, item]) => hitOf('item', id, item.name, [], matches).map((hit) => ({ ...hit, line: item.baseVariants === null ? null : id })))
+      .flatMap(([id, item]) => hitOf('item', id, item.name, [], needle).map((hit) => ({ ...hit, line: item.baseVariants === null ? null : id })))
       .sort(byName),
     ...(mods ?? [])
-      .flatMap(({ id, mod, texts }) => hitOf('mod', id, mod.name ?? id, texts, matches))
+      .flatMap(({ id, mod, texts }) => hitOf('mod', id, mod.name ?? id, texts, needle))
       .sort(byName),
     ...Object.entries(runes ?? {})
-      .flatMap(([id, rune]) => hitOf('augment', id, rune.name, rune.effects, matches))
+      .flatMap(([id, rune]) => hitOf('augment', id, rune.name, rune.effects, needle))
       .sort(byName),
     ...Object.entries(keywords ?? {})
-      .flatMap(([id, keyword]) => hitOf('keyword', id, keyword.term, [], matches))
+      .flatMap(([id, keyword]) => hitOf('keyword', id, keyword.term, [], needle))
       .sort(byName),
   ];
 }
