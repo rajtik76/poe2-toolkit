@@ -797,7 +797,7 @@ own) and `explicits`, each a line (`UniqueModLine`): a mod by its `id`,
 with `rolls` where its ranges are not the mod's own (Path of Building's
 `[40,80]`), a `text` no mod of the data has, which a tooltip shows and
 nothing sums, or a `skill` the unique grants that no mod of the data gives, by
-its gem's key in gem-extractor's data (`{ skill: 'SkillGemManaDrain' }`:
+its gem's key in gem-extractor's data (`{ skill: 'Metadata/Items/Gem/SkillGemManaDrain' }`:
 Grasp of Undeath's Mana Drain, which no table links to it), shown as a
 "Grants Skill" line: in place of its base's skills where the definition has
 implicits of its own, beside them where it keeps its base's. A line with `when` comes only with those options picked. Its

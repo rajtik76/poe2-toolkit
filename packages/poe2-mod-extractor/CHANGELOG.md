@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the `grantedSkills` name each gem by the game's whole id of its item
+  (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
+
 ### Added
 
 - `Mod.hash`: the game's number of the mod, `Mods.HASH32`, for information: nothing is

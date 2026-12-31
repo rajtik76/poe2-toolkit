@@ -49,7 +49,7 @@ const EXAMPLE_TABULA = {
 };
 
 /** A skill of the skills sheet's example. */
-const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1 as const }, { skill: null }, { skill: { gem: 'SkillGemExsanguinate', level: 13, levelFromGlobalModifiers: 3, source: 'passive' as const, supports: [] } }];
+const EXAMPLE_SKILLS = [{ skill: { gem: 'Metadata/Items/Gem/SkillGemBonestorm', level: 5, supports: ['Metadata/Items/Gem/SupportGemBurgeon', null] }, weaponSet: 1 as const }, { skill: null }, { skill: { gem: 'Metadata/Items/Gems/SkillGemExsanguinate', level: 13, levelFromGlobalModifiers: 3, source: 'passive' as const, supports: [] } }];
 
 /** The marks of an item a corruption put a mod on. */
 const CORRUPTED = { corrupted: true, enchants: [{ id: 'CorruptionIncreasedLife1', values: [40] }] };
@@ -96,10 +96,10 @@ const SAMPLES: Record<string, string> = {
   ...Object.fromEntries(Object.entries(gemsJson()).flatMap(([key, gem], i) => [[`gem-${i}.tsx`, gemCode(key, gem, 1, i % 2 === 0, PATCH)]])),
   'tooltip-node.tsx': tooltipCode({ kind: 'node', skill: 53294 }, PATCH),
   'tooltip-keyword.tsx': tooltipCode({ kind: 'keyword', id: 'Ignite' }, PATCH),
-  'tooltip-gem.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 5 }, PATCH),
-  'tooltip-gem-range.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: null }, PATCH),
-  'tooltip-gem-levels.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 13, globalLevels: 3 }, PATCH),
-  'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 18, quality: 23, corruption: -1, twiceCorrupted: true, advanced: true }, PATCH),
+  'tooltip-gem.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 5 }, PATCH),
+  'tooltip-gem-range.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: null }, PATCH),
+  'tooltip-gem-levels.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 13, globalLevels: 3 }, PATCH),
+  'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 18, quality: 23, corruption: -1, twiceCorrupted: true, advanced: true }, PATCH),
   'tooltip-augment.tsx': tooltipCode({ kind: 'augment', id: RUNE.desert, socketed: true, bonded: true, slot: 'Armour' }, PATCH),
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),

@@ -339,7 +339,7 @@ describe('gemName', () => {
 describe('buildGems', () => {
   it('maps an active gem, joining the SkillGems -> ActiveSkills chain', async () => {
     const { gems } = await buildGems(fakeSource());
-    const fireball = gems.Fireball;
+    const fireball = gems['Metadata/Items/Gems/Fireball'];
 
     expect(fireball).toMatchObject({
       itemId: 'Metadata/Items/Gems/Fireball',
@@ -359,14 +359,14 @@ describe('buildGems', () => {
   it("gives a skill its types and a support its rule, named by ActiveSkillType's ids", async () => {
     const { gems, scaling } = await buildGems(fakeSource());
 
-    expect([gems.Fireball?.skillTypes, gems.Fireball?.supportRule]).toEqual([{ types: ['Spell', 'Hit', '#4', '#99'], minionTypes: ['Minion'], cannotBeSupported: false }, null]);
-    expect(gems.IceBolt?.skillTypes).toEqual({ types: [], minionTypes: [], cannotBeSupported: true });
-    expect([gems.AddedFire?.skillTypes, gems.AddedFire?.supportRule]).toEqual([null, {
+    expect([gems['Metadata/Items/Gems/Fireball']?.skillTypes, gems['Metadata/Items/Gems/Fireball']?.supportRule]).toEqual([{ types: ['Spell', 'Hit', '#4', '#99'], minionTypes: ['Minion'], cannotBeSupported: false }, null]);
+    expect(gems['Metadata/Items/Gems/IceBolt']?.skillTypes).toEqual({ types: [], minionTypes: [], cannotBeSupported: true });
+    expect([gems['Metadata/Items/Gems/AddedFire']?.skillTypes, gems['Metadata/Items/Gems/AddedFire']?.supportRule]).toEqual([null, {
       requires: ['Spell', 'Hit', 'AND'], excludes: ['Minion'], adds: ['Duration'], addsMinion: ['Duration'], gemsOnly: true, ignoreMinionTypes: true,
     }]);
-    expect(gems.FasterCasting?.supportRule).toEqual({ requires: [], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false });
+    expect(gems['Metadata/Items/Gems/FasterCasting']?.supportRule).toEqual({ requires: [], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false });
 
-    const [burst, echo] = scaling.Fireball!.grantedSkills;
+    const [burst, echo] = scaling['Metadata/Items/Gems/Fireball']!.grantedSkills;
 
     expect([burst?.skillTypes, burst?.supportRule]).toEqual([{ types: [], minionTypes: [], cannotBeSupported: false }, null]);
     expect([echo?.skillTypes, echo?.supportRule?.requires]).toEqual([null, []]);
@@ -375,30 +375,30 @@ describe('buildGems', () => {
   it('gives each gem the ways to get it', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.origins).toEqual(['lineage']);
-    expect(gems.Fireball?.origins).toEqual([]);
-    expect(gems.Fireball?.weaponPairs).toEqual([]);
+    expect(gems['Metadata/Items/Gems/AddedFire']?.origins).toEqual(['lineage']);
+    expect(gems['Metadata/Items/Gems/Fireball']?.origins).toEqual([]);
+    expect(gems['Metadata/Items/Gems/Fireball']?.weaponPairs).toEqual([]);
   });
 
   it("names a skill gem's skill as an item that grants it names it, and no support's", async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.IceBolt?.skillName).toBe('Ice Bolt Projectile');
+    expect(gems['Metadata/Items/Gems/IceBolt']?.skillName).toBe('Ice Bolt Projectile');
     // A skill without a name, and a support.
-    expect([gems.FrostBolt?.skillName, gems.AddedFire?.skillName]).toEqual([null, null]);
+    expect([gems['Metadata/Items/Gems/FrostBolt']?.skillName, gems['Metadata/Items/Gems/AddedFire']?.skillName]).toEqual([null, null]);
   });
 
   it('gives a lineage support the art it shows in a socket, and no other gem any', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.socketArt).toEqual(ADDED_FIRE_SOCKET_ART);
-    expect([gems.FasterCasting?.socketArt, gems.Fireball?.socketArt]).toEqual([null, null]);
+    expect(gems['Metadata/Items/Gems/AddedFire']?.socketArt).toEqual(ADDED_FIRE_SOCKET_ART);
+    expect([gems['Metadata/Items/Gems/FasterCasting']?.socketArt, gems['Metadata/Items/Gems/Fireball']?.socketArt]).toEqual([null, null]);
   });
 
   it("gives a skill gem the most support sockets of its item template, and none to a support or a gem without one", async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect([gems.Fireball, gems.AddedFire, gems.IceBolt].map((gem) => gem?.maxSupportSockets)).toEqual([5, 0, 0]);
+    expect([gems['Metadata/Items/Gems/Fireball'], gems['Metadata/Items/Gems/AddedFire'], gems['Metadata/Items/Gems/IceBolt']].map((gem) => gem?.maxSupportSockets)).toEqual([5, 0, 0]);
   });
 
   it.each([['BaseItemTypes', 'InheritsFrom'], ['SupportGems', 'VisualIdentity'], ['GrantedEffectStatSets', 'UseSetAttackMulti'], ['GrantedEffectsPerLevel', 'AdditionalAttackTime']])('refuses %s decoded without %s', async (name, column) => {
@@ -419,36 +419,36 @@ describe('buildGems', () => {
   it('marks a lineage support, and no other gem', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.lineage).toBe(true);
-    expect(gems.FasterCasting?.lineage).toBe(false);
-    expect(gems.Fireball?.lineage).toBe(false);
+    expect(gems['Metadata/Items/Gems/AddedFire']?.lineage).toBe(true);
+    expect(gems['Metadata/Items/Gems/FasterCasting']?.lineage).toBe(false);
+    expect(gems['Metadata/Items/Gems/Fireball']?.lineage).toBe(false);
   });
 
   it("gives a support that weighs an attribute its support requirement, and no other gem", async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.supportRequirement).toEqual({ str: 5, dex: 0, int: 0 });
-    expect(gems.FasterCasting?.supportRequirement).toBeNull();
-    expect(gems.Fireball?.supportRequirement).toBeNull();
+    expect(gems['Metadata/Items/Gems/AddedFire']?.supportRequirement).toEqual({ str: 5, dex: 0, int: 0 });
+    expect(gems['Metadata/Items/Gems/FasterCasting']?.supportRequirement).toBeNull();
+    expect(gems['Metadata/Items/Gems/Fireball']?.supportRequirement).toBeNull();
   });
 
   it('gives a gem the highest level of its progression, 1 for a support', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.Fireball?.maxLevel).toBe(2);
-    expect(gems.IceBolt?.maxLevel).toBe(2);
+    expect(gems['Metadata/Items/Gems/Fireball']?.maxLevel).toBe(2);
+    expect(gems['Metadata/Items/Gems/IceBolt']?.maxLevel).toBe(2);
     // No progression at all, and a support whatever its progression: 1.
-    expect(gems.FrostBolt?.maxLevel).toBe(1);
-    expect(gems.AddedFire?.maxLevel).toBe(1);
-    expect(gems.Fireball).not.toHaveProperty('minLevel');
+    expect(gems['Metadata/Items/Gems/FrostBolt']?.maxLevel).toBe(1);
+    expect(gems['Metadata/Items/Gems/AddedFire']?.maxLevel).toBe(1);
+    expect(gems['Metadata/Items/Gems/Fireball']).not.toHaveProperty('minLevel');
   });
 
   it('labels a support without a label of its own as the game does, by the gem where the text is missing', async () => {
     const source = fakeSource();
     const untitled: GgpkSource = { ...source, table: async (name) => (name === 'ClientStrings' ? [] : source.table(name)) };
 
-    expect((await buildGems(source)).scaling.FasterCasting?.label).toBe('Support');
-    expect((await buildGems(untitled)).scaling.FasterCasting?.label).toBe('Faster Casting');
+    expect((await buildGems(source)).scaling['Metadata/Items/Gems/FasterCasting']?.label).toBe('Support');
+    expect((await buildGems(untitled)).scaling['Metadata/Items/Gems/FasterCasting']?.label).toBe('Faster Casting');
   });
 
   it("requires the skill's own level where the level progression says 0", async () => {
@@ -458,8 +458,8 @@ describe('buildGems', () => {
       table: async (name) => (name === 'ItemExperiencePerLevel' ? [{ ItemExperienceType: 0, ItemCurrentLevel: 2, Level: level }] : source.table(name)),
     });
 
-    expect((await buildGems(zero(0))).requirements.Fireball?.levels[2]?.requiredLevel).toBe(10);
-    expect((await buildGems(zero(4))).requirements.Fireball?.levels[2]?.requiredLevel).toBe(4);
+    expect((await buildGems(zero(0))).requirements['Metadata/Items/Gems/Fireball']?.levels[2]?.requiredLevel).toBe(10);
+    expect((await buildGems(zero(4))).requirements['Metadata/Items/Gems/Fireball']?.levels[2]?.requiredLevel).toBe(4);
   });
 
   it('gives a gem of one fixed level that level as its lowest and its highest', async () => {
@@ -469,13 +469,13 @@ describe('buildGems', () => {
       table: async (name) => (name === 'ItemExperiencePerLevel' ? [{ ItemExperienceType: 0, ItemCurrentLevel: 2, Level: 10 }] : source.table(name)),
     };
 
-    expect((await buildGems(fixed)).gems.Fireball).toMatchObject({ minLevel: 2, maxLevel: 2 });
+    expect((await buildGems(fixed)).gems['Metadata/Items/Gems/Fireball']).toMatchObject({ minLevel: 2, maxLevel: 2 });
   });
 
   it('renders the stat lines and the numbers from the first level to the max level as one range, extra sets included', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.Fireball?.range).toEqual({
+    expect(scaling['Metadata/Items/Gems/Fireball']?.range).toEqual({
       from: 1,
       to: 2,
       stats: ['Chain Count Test (2-4)', 'Deals (1-3) to (10-20) Test Damage', 'Flag Test', 'Test Flat +50%'],
@@ -504,15 +504,15 @@ describe('buildGems', () => {
       attackCritChance: { from: 0, to: 0 },
     });
     // IceBolt's data runs to level 3, past its max level of 2: the range stops at 2.
-    expect(scaling.IceBolt?.range?.to).toBe(2);
+    expect(scaling['Metadata/Items/Gems/IceBolt']?.range?.to).toBe(2);
     // A single level in reach: no range.
-    expect(scaling.FrostBolt).toBeDefined();
-    expect(scaling.FrostBolt?.range).toBeUndefined();
+    expect(scaling['Metadata/Items/Gems/FrostBolt']).toBeDefined();
+    expect(scaling['Metadata/Items/Gems/FrostBolt']?.range).toBeUndefined();
   });
 
   it('gives each level its costs by resource, divided and worded as the game does, and the multipliers', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const [first, second] = scaling.Fireball!.levels;
+    const [first, second] = scaling['Metadata/Items/Gems/Fireball']!.levels;
 
     expect(first?.costs).toEqual([
       { resource: 'Mana', amount: 8, text: '8 Mana' },
@@ -523,14 +523,14 @@ describe('buildGems', () => {
     expect(second?.costs).toEqual([{ resource: 'Mana', amount: 10, text: '10 Mana' }]);
     expect(second).toMatchObject({ costMultiplier: 120, reservationMultiplier: 90 });
     // No per-level row at all: no costs, no multipliers.
-    expect(scaling.IceBolt!.levels.find((level) => level.level === 3)).toMatchObject({ costs: [], costMultiplier: null });
+    expect(scaling['Metadata/Items/Gems/IceBolt']!.levels.find((level) => level.level === 3)).toMatchObject({ costs: [], costMultiplier: null });
   });
 
   it('gives the quality bonus as a range from 0 to 20 quality, beside its 20-quality lines', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.Fireball?.qualityRange).toEqual(['Quality Stat Test +(0-1)', 'Explosion radius is (0-2)']);
-    expect(scaling.AddedFire?.qualityRange ?? []).toEqual([]);
+    expect(scaling['Metadata/Items/Gems/Fireball']?.qualityRange).toEqual(['Quality Stat Test +(0-1)', 'Explosion radius is (0-2)']);
+    expect(scaling['Metadata/Items/Gems/AddedFire']?.qualityRange ?? []).toEqual([]);
   });
 
   it('names the tooltip art every gem is drawn with, as a copy of GEM_TOOLTIP_ART', async () => {
@@ -543,14 +543,14 @@ describe('buildGems', () => {
   it('leaves itemArt null for a gem whose base item has no texture, or no visual identity at all', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.itemArt).toBeNull();
-    expect(gems.IceBolt?.itemArt).toBeNull();
+    expect(gems['Metadata/Items/Gems/AddedFire']?.itemArt).toBeNull();
+    expect(gems['Metadata/Items/Gems/IceBolt']?.itemArt).toBeNull();
   });
 
-  it('maps a support gem, keyed by id segment, with its SupportGems icon and SupportText', async () => {
+  it('maps a support gem, keyed by its id, with its SupportGems icon and SupportText', async () => {
     const { gems } = await buildGems(fakeSource());
     // Keyed by the last id segment ('AddedFire'), not the display name ('Added Fire').
-    const support = gems.AddedFire;
+    const support = gems['Metadata/Items/Gems/AddedFire'];
 
     expect(support).toMatchObject({
       name: 'Added Fire',
@@ -565,22 +565,22 @@ describe('buildGems', () => {
   it('gives a templated gem a clean name everywhere and the template on the gem', async () => {
     const { gems, requirements, scaling } = await buildGems(fakeSource());
 
-    expect(gems.SkillGemSummonSpectre).toMatchObject({ name: 'Spectre', nameTemplate: 'Spectre: {0}' });
-    expect(requirements.SkillGemSummonSpectre?.name).toBe('Spectre');
-    expect(scaling.SkillGemSummonSpectre?.name).toBe('Spectre');
+    expect(gems['Metadata/Items/Gems/SkillGemSummonSpectre']).toMatchObject({ name: 'Spectre', nameTemplate: 'Spectre: {0}' });
+    expect(requirements['Metadata/Items/Gems/SkillGemSummonSpectre']?.name).toBe('Spectre');
+    expect(scaling['Metadata/Items/Gems/SkillGemSummonSpectre']?.name).toBe('Spectre');
   });
 
   it('gives an ordinary gem no template', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.Fireball).not.toHaveProperty('nameTemplate');
+    expect(gems['Metadata/Items/Gems/Fireball']).not.toHaveProperty('nameTemplate');
   });
 
   it('skips placeholder gems', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.Placeholder).toBeUndefined();
-    expect(gems.SkillGemUnknown1).toBeUndefined();
+    expect(gems['Metadata/Items/Gems/Placeholder']).toBeUndefined();
+    expect(gems['Metadata/Items/Gems/SkillGemUnknown1']).toBeUndefined();
   });
 
   it('skips a SkillGems row whose BaseItemType does not resolve', async () => {
@@ -594,7 +594,7 @@ describe('buildGems', () => {
   it('builds a per-level requirement curve from the gem level progression', async () => {
     const { requirements } = await buildGems(fakeSource());
 
-    expect(requirements.Fireball?.levels).toEqual({
+    expect(requirements['Metadata/Items/Gems/Fireball']?.levels).toEqual({
       1: { requiredLevel: 1, str: 0, dex: 0, int: 0 },
       2: { requiredLevel: 10, str: 0, dex: 0, int: 21 },
     });
@@ -603,21 +603,21 @@ describe('buildGems', () => {
   it('never lets the required level drop below the level before', async () => {
     const { requirements } = await buildGems(fakeSource());
 
-    expect(requirements.IceBolt?.levels[1]?.requiredLevel).toBe(5);
-    expect(requirements.IceBolt?.levels[2]?.requiredLevel).toBe(5);
+    expect(requirements['Metadata/Items/Gems/IceBolt']?.levels[1]?.requiredLevel).toBe(5);
+    expect(requirements['Metadata/Items/Gems/IceBolt']?.levels[2]?.requiredLevel).toBe(5);
   });
 
   it('omits a requirement curve for gems without per-level rows', async () => {
     const { requirements } = await buildGems(fakeSource());
 
-    expect(requirements.AddedFire).toBeUndefined();
+    expect(requirements['Metadata/Items/Gems/AddedFire']).toBeUndefined();
   });
 });
 
 describe('buildGems quality lines at each level', () => {
   it("picks the game's line for the bonus alone, and fills a stat of the skill it still shows with the level's value", async () => {
     const { scaling } = await buildGems(fakeSource());
-    const iceBolt = scaling.IceBolt!;
+    const iceBolt = scaling['Metadata/Items/Gems/IceBolt']!;
 
     // GGG's own wording for the bonus is kept; the shared line shows the skill's 3000, not 0.
     expect(iceBolt.levels[0]?.qualityStats).toEqual([
@@ -640,22 +640,22 @@ describe('buildGems tier, flavour text and stored uses', () => {
   it('gives a gem its tier, null for none', async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.Fireball?.tier).toBe(5);
-    expect(gems.IceBolt?.tier).toBeNull();
+    expect(gems['Metadata/Items/Gems/Fireball']?.tier).toBe(5);
+    expect(gems['Metadata/Items/Gems/IceBolt']?.tier).toBeNull();
   });
 
   it("gives a support its flavour text, the game's lines trimmed, null for none", async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.flavourText).toBe('Fire remembers.\nAnd so do I.');
-    expect(gems.FasterCasting?.flavourText).toBeNull();
-    expect(gems.Fireball?.flavourText).toBeNull();
+    expect(gems['Metadata/Items/Gems/AddedFire']?.flavourText).toBe('Fire remembers.\nAnd so do I.');
+    expect(gems['Metadata/Items/Gems/FasterCasting']?.flavourText).toBeNull();
+    expect(gems['Metadata/Items/Gems/Fireball']?.flavourText).toBeNull();
   });
 
   it('gives a level the uses of its cooldown it stores, null for none', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.Fireball?.levels.map((level) => level.storedUses)).toEqual([null, 2]);
+    expect(scaling['Metadata/Items/Gems/Fireball']?.levels.map((level) => level.storedUses)).toEqual([null, 2]);
   });
 });
 
@@ -663,32 +663,32 @@ describe('buildGems families and weapons', () => {
   it("gives a support its families, by id and the game's name, and a skill gem none", async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.AddedFire?.families).toEqual([{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Spells', name: 'Spells' }]);
-    expect(gems.FasterCasting?.families).toEqual([]);
-    expect(gems.Fireball?.families).toEqual([]);
+    expect(gems['Metadata/Items/Gems/AddedFire']?.families).toEqual([{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Spells', name: 'Spells' }]);
+    expect(gems['Metadata/Items/Gems/FasterCasting']?.families).toEqual([]);
+    expect(gems['Metadata/Items/Gems/Fireball']?.families).toEqual([]);
   });
 
   it("gives a skill its weapon requirement: the classes, and the game's text or their categories", async () => {
     const { gems } = await buildGems(fakeSource());
 
-    expect(gems.Fireball?.weaponRequirement).toEqual({
+    expect(gems['Metadata/Items/Gems/Fireball']?.weaponRequirement).toEqual({
       id: 'Any Mace',
       itemClasses: ['One Hand Mace', 'Two Hand Mace', 'Buckler'],
       text: 'One Hand Mace, Two Hand Mace',
       textMarkup: '[Mace|One Hand Mace], [Mace|Two Hand Mace]',
     });
-    expect(gems.IceBolt?.weaponRequirement).toEqual({ id: 'Any Shield', itemClasses: ['Buckler'], text: 'Any Shield', textMarkup: 'Any [Shield]' });
-    expect(gems.FrostBolt?.weaponRequirement).toBeNull();
-    expect(gems.AddedFire?.weaponRequirement).toBeNull();
+    expect(gems['Metadata/Items/Gems/IceBolt']?.weaponRequirement).toEqual({ id: 'Any Shield', itemClasses: ['Buckler'], text: 'Any Shield', textMarkup: 'Any [Shield]' });
+    expect(gems['Metadata/Items/Gems/FrostBolt']?.weaponRequirement).toBeNull();
+    expect(gems['Metadata/Items/Gems/AddedFire']?.weaponRequirement).toBeNull();
   });
 });
 
 describe('buildGems granted skills', () => {
   it('scales every further skill a gem grants, a support with no name, one with no stat set or level with no levels', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const [burst, echo, mute, bare, noLevels] = scaling.Fireball!.grantedSkills;
+    const [burst, echo, mute, bare, noLevels] = scaling['Metadata/Items/Gems/Fireball']!.grantedSkills;
 
-    expect(scaling.Fireball?.grantedSkills).toHaveLength(5);
+    expect(scaling['Metadata/Items/Gems/Fireball']?.grantedSkills).toHaveLength(5);
     expect(burst).toMatchObject({ id: 'FireballBurst', name: 'Fireball Burst', description: 'Fire burst', support: false, weaponRequirement: null });
     expect(burst?.levels.map((level) => level.level)).toEqual([1, 2]);
     expect(burst?.levels[0]?.stats.map((line) => line.text)).toContain('Test Flat +50%');
@@ -706,25 +706,25 @@ describe('buildGems granted skills', () => {
   it('lists the skills in the order the game shows them', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.Fireball?.displayOrder).toEqual([2, 0, 1, 3, 4, 5]);
-    expect(scaling.IceBolt?.grantedSkills).toEqual([]);
-    expect(scaling.IceBolt?.displayOrder).toEqual([0]);
+    expect(scaling['Metadata/Items/Gems/Fireball']?.displayOrder).toEqual([2, 0, 1, 3, 4, 5]);
+    expect(scaling['Metadata/Items/Gems/IceBolt']?.grantedSkills).toEqual([]);
+    expect(scaling['Metadata/Items/Gems/IceBolt']?.displayOrder).toEqual([0]);
   });
 });
 
 describe('buildGems scaling', () => {
   it("gives an attack's speed, time and damage against its weapon, null where a level has none", async () => {
     const { scaling } = await buildGems(fakeSource());
-    const [level1, level2] = scaling.Fireball!.levels;
+    const [level1, level2] = scaling['Metadata/Items/Gems/Fireball']!.levels;
 
     expect(level1).toMatchObject({ attackSpeed: 80, attackTime: null, attackDamage: 150 });
     expect(level2).toMatchObject({ attackSpeed: null, attackTime: null, attackDamage: null });
-    expect(scaling.IceBolt?.levels[0]).toMatchObject({ attackTime: 0.9, attackSpeed: null });
+    expect(scaling['Metadata/Items/Gems/IceBolt']?.levels[0]).toMatchObject({ attackTime: 0.9, attackSpeed: null });
   });
 
   it('builds per-level cost, cast time, crit and translated stat lines', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const [level1, level2] = scaling.Fireball!.levels;
+    const [level1, level2] = scaling['Metadata/Items/Gems/Fireball']!.levels;
 
     expect(level1).toMatchObject({
       level: 1,
@@ -752,7 +752,7 @@ describe('buildGems scaling', () => {
 
   it('renders a further stat set through its own file, inheriting the first set minus what it ignores', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const [level1] = scaling.Fireball!.levels;
+    const [level1] = scaling['Metadata/Items/Gems/Fireball']!.levels;
 
     // The hidden set is left out; the Explosion set is the third in GGG's order, so its file is statset_2.
     expect(level1?.additionalStatSets).toEqual([
@@ -772,8 +772,8 @@ describe('buildGems scaling', () => {
   it('renders a support through the gem description file and gives it no quality lines', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.FasterCasting?.levels[0]?.stats).toEqual([{ text: 'Support Stat +10%', min: 10, max: 10 }]);
-    expect(scaling.FasterCasting?.qualityStats).toEqual([]);
+    expect(scaling['Metadata/Items/Gems/FasterCasting']?.levels[0]?.stats).toEqual([{ text: 'Support Stat +10%', min: 10, max: 10 }]);
+    expect(scaling['Metadata/Items/Gems/FasterCasting']?.qualityStats).toEqual([]);
   });
 
   it('resolves quality bonus lines at max quality (20), min pinned to 0, each through the file that describes it', async () => {
@@ -781,7 +781,7 @@ describe('buildGems scaling', () => {
 
     // The Explosion set's file describes what Fireball's own file does not; the flag that file hides and the stat only the
     // hidden set words stay out.
-    expect(scaling.Fireball?.qualityStats).toEqual([
+    expect(scaling['Metadata/Items/Gems/Fireball']?.qualityStats).toEqual([
       { text: 'Quality Stat Test +1', min: 0, max: 1 },
       { text: 'Explosion radius is 2', min: 0, max: 2 },
     ]);
@@ -790,26 +790,26 @@ describe('buildGems scaling', () => {
   it('omits scaling for a gem whose GrantedEffects row has no StatSet', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.AddedFire).toBeUndefined();
+    expect(scaling['Metadata/Items/Gems/AddedFire']).toBeUndefined();
   });
 
   it('prefers a nonzero per-level AttackTime over the flat CastTime (an attack skill)', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const level1 = scaling.IceBolt!.levels[0];
+    const level1 = scaling['Metadata/Items/Gems/IceBolt']!.levels[0];
 
     expect(level1).toMatchObject({ level: 1, castTime: 0.9, reservation: 50, cost: null });
   });
 
   it('falls back to null when neither AttackTime nor CastTime has a value', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const level2 = scaling.IceBolt!.levels[1];
+    const level2 = scaling['Metadata/Items/Gems/IceBolt']!.levels[1];
 
     expect(level2).toMatchObject({ level: 2, castTime: null, cooldown: null, reservation: null, cost: null });
   });
 
   it('resolves cost/castTime/cooldown/reservation to null when a gem level has no matching cost row', async () => {
     const { scaling } = await buildGems(fakeSource());
-    const level3 = scaling.IceBolt!.levels[2];
+    const level3 = scaling['Metadata/Items/Gems/IceBolt']!.levels[2];
 
     expect(level3).toMatchObject({ level: 3, cost: null, castTime: null, cooldown: null, reservation: null });
   });
@@ -817,13 +817,13 @@ describe('buildGems scaling', () => {
   it('skips a GrantedEffectStatSetsPerLevel row with no GemLevel', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.IceBolt!.levels.map((l) => l.level)).toEqual([1, 2, 3]);
+    expect(scaling['Metadata/Items/Gems/IceBolt']!.levels.map((l) => l.level)).toEqual([1, 2, 3]);
   });
 
   it('drops a FloatStats id no description file describes, and reads a constant from the general file the skill file includes', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.IceBolt!.levels[0]!.stats).toEqual([
+    expect(scaling['Metadata/Items/Gems/IceBolt']!.levels[0]!.stats).toEqual([
       { text: 'General Only Stat +42', min: 42, max: 42 },
       { text: 'Deals 5 to 15 Test Damage', min: 5, max: 15 },
     ]);
@@ -833,14 +833,14 @@ describe('buildGems scaling', () => {
     const { scaling } = await buildGems(fakeSource());
 
     // 125 permille at 20 quality is 2.5, kept as the whole 2 the game's stat holds.
-    expect(scaling.IceBolt?.qualityStats[0]).toEqual({ text: 'Quality Stat Test +2', min: 0, max: 2 });
+    expect(scaling['Metadata/Items/Gems/IceBolt']?.qualityStats[0]).toEqual({ text: 'Quality Stat Test +2', min: 0, max: 2 });
   });
 
   it('resolves an empty qualityStats array for a gem with no GrantedEffectQualityStats row', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.FrostBolt?.qualityStats).toEqual([]);
-    expect(scaling.FrostBolt?.levels.length).toBeGreaterThan(0); // shares StatSet 0's levels with Fireball.
+    expect(scaling['Metadata/Items/Gems/FrostBolt']?.qualityStats).toEqual([]);
+    expect(scaling['Metadata/Items/Gems/FrostBolt']?.levels.length).toBeGreaterThan(0); // shares StatSet 0's levels with Fireball.
   });
 
   it('never reads either .csd file when the source has no GrantedEffectStatSets', async () => {
@@ -948,7 +948,7 @@ describe('extractGems', () => {
     const source = fakeSource({ 'Art/2DArt/SkillIcons/fireball.dds': px() });
     const bundle = await extractGems({ ...source, resolveSprite: () => Promise.resolve(null) });
 
-    expect(Object.keys(bundle.data.gems)).toContain('Fireball');
+    expect(Object.keys(bundle.data.gems)).toContain('Metadata/Items/Gems/Fireball');
     expect(bundle.icons.report.packed).toBe(1);
   });
 });

@@ -10,7 +10,7 @@ const LEVEL_PARAM = 'level';
 /** The level a gem opens at: the first one every gem has. */
 export const FIRST_LEVEL = 1;
 
-/** The pick in a query string (`?gem=SkillGemIceNova&level=20`); no gem, or level 1, for anything else. */
+/** The pick in a query string (`?gem=Metadata/Items/Gems/SkillGemIceNova&level=20`); no gem, or level 1, for anything else. */
 export function readGemPick(search: string): GemPick {
   const params = new URLSearchParams(search);
   const level = params.get(LEVEL_PARAM);

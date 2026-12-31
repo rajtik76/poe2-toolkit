@@ -108,7 +108,7 @@ describe('search', () => {
 
   it('lists hits of one name by their key', async () => {
     const all = await sources();
-    const twin = all.gems!['SkillGemIceNova']!;
+    const twin = all.gems!['Metadata/Items/Gems/SkillGemIceNova']!;
 
     expect(search({ ...all, gems: { B: twin, A: twin } }, 'ice nova').map((hit) => hit.id)).toEqual(['A', 'B']);
   });
@@ -123,7 +123,7 @@ describe('search', () => {
 
     expect(hitHref('http://x', node!)).toBe(`http://x/?node=${node!.id}`);
     expect(hitHref('http://x', keyword!)).toBe('http://x/?sheet=tooltips&keyword=Movement');
-    expect(hitHref('http://x', { kind: 'gem', id: 'SkillGemIceNova', name: '', line: null })).toBe('http://x/?sheet=gems&gem=SkillGemIceNova');
+    expect(hitHref('http://x', { kind: 'gem', id: 'Metadata/Items/Gems/SkillGemIceNova', name: '', line: null })).toBe('http://x/?sheet=gems&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
     expect(hitHref('http://x', { kind: 'item', id: 'Withered Wand', name: '', line: null })).toBe('http://x/?sheet=items&item=Withered+Wand');
     expect(hitHref('http://x', { kind: 'augment', id: RUNE.desert, name: '', line: null })).toBe(`http://x/?sheet=augments&augment=${encodeURIComponent(RUNE.desert)}`);
     expect(hitHref('http://x', { kind: 'mod', id: 'Hybrid1', name: '', line: null })).toBe('http://x/?sheet=mods&mod=Hybrid1');

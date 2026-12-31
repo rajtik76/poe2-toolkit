@@ -45,21 +45,21 @@ const data = {
 };
 
 // Freezing Mark at level 11, its five support sockets empty.
-let mark = newSkill(data, 'SkillGemFreezingMark', 11);
+let mark = newSkill(data, 'Metadata/Items/Gem/SkillGemFreezingMark', 11);
 
 // Lightning Exposure does not support the mark, but it does the skill Charged Mark adds.
-console.log(supportProblem(data, mark, 1, 'SupportGemLightningExposure')); // unsupported
-mark = socketSupport(data, mark, 0, 'SupportGemChargedMark');
-mark = socketSupport(data, mark, 1, 'SupportGemLightningExposure');
+console.log(supportProblem(data, mark, 1, 'Metadata/Items/Gems/SupportGemLightningExposure')); // unsupported
+mark = socketSupport(data, mark, 0, 'Metadata/Items/Gems/SupportGemChargedMark');
+mark = socketSupport(data, mark, 1, 'Metadata/Items/Gems/SupportGemLightningExposure');
 console.log(mark.supports);
-// [ 'SupportGemChargedMark', 'SupportGemLightningExposure', null, null, null ]
-console.log(supportProblem(data, mark, 2, 'SupportGemChargedMark')); // category
+// [ 'Metadata/Items/Gems/SupportGemChargedMark', 'Metadata/Items/Gems/SupportGemLightningExposure', null, null, null ]
+console.log(supportProblem(data, mark, 2, 'Metadata/Items/Gems/SupportGemChargedMark')); // category
 
 // The character's own limits, and the "Support Gem Capacity" line of the skills window.
 const character = { level: 20, attributes: { str: 10, dex: 14, int: 8 } };
-const skills = [mark, newSkill(data, 'SkillGemIceNova')];
+const skills = [mark, newSkill(data, 'Metadata/Items/Gems/SkillGemIceNova')];
 
-console.log(characterSupportProblem(data, character, skills, 1, 0, 'SupportGemLightningExposure')); // null
+console.log(characterSupportProblem(data, character, skills, 1, 0, 'Metadata/Items/Gems/SupportGemLightningExposure')); // null
 console.log(supportCapacity(data, character, skills).kalguuran); // { used: 0, limit: 2, over: false }
 ```
 
@@ -98,8 +98,8 @@ import { gemLimits } from '@poe2-toolkit/gem-core';
 
 const gems = JSON.parse(readFileSync('./public/gems/gems.json', 'utf8'));
 
-gemLimits(gems.SkillGemArc);       // { level: 20, levelFromCorruption: 0, quality: 20 }
-gemLimits(gems.SkillGemArc, true); // { level: 20, levelFromCorruption: 1, quality: 23 }
+gemLimits(gems['Metadata/Items/Gems/SkillGemArc']);       // { level: 20, levelFromCorruption: 0, quality: 20 }
+gemLimits(gems['Metadata/Items/Gems/SkillGemArc'], true); // { level: 20, levelFromCorruption: 1, quality: 23 }
 ```
 
 The 20 and 20% are the data's (`Gem.maxLevel`, `Gem.maxQuality`). What corruption adds is in no
@@ -136,11 +136,11 @@ const data = {
 };
 
 // Exsanguinate, of the Blood Mage, for a level 33 character.
-const level = grantedSkillLevel(data, 'SkillGemExsanguinate', 33) ?? 1;
-const skill = { ...newSkill(data, 'SkillGemExsanguinate', level), source: 'passive' as const };
+const level = grantedSkillLevel(data, 'Metadata/Items/Gems/SkillGemExsanguinate', 33) ?? 1;
+const skill = { ...newSkill(data, 'Metadata/Items/Gems/SkillGemExsanguinate', level), source: 'passive' as const };
 
 console.log(withSupportSockets(data, skill, grantedSocketCount(data, level)));
-// { gem: 'SkillGemExsanguinate', level: 9, supports: [ null, null ], source: 'passive' }
+// { gem: 'Metadata/Items/Gems/SkillGemExsanguinate', level: 9, supports: [ null, null ], source: 'passive' }
 ```
 
 `newSkill` and the rules below do not apply this by themselves: they know the most

@@ -14,7 +14,7 @@ vi.mock('../src/data/sampleUniques', async (original) => {
 
   return {
     SAMPLE_UNIQUES: SAMPLE_UNIQUES.map((definition) =>
-      definition.unique === 'Tabula Rasa' ? { ...definition, implicits: [{ skill: 'SkillGemIceNova' }] } : definition,
+      definition.unique === 'Tabula Rasa' ? { ...definition, implicits: [{ skill: 'Metadata/Items/Gems/SkillGemIceNova' }] } : definition,
     ),
   };
 });
@@ -42,7 +42,7 @@ describe('the paper doll of an item whose definition names a skill', () => {
     const doll = paperdollSheetFiles();
     const mods = doll['/d/mods/mods.json'] as Record<string, object>;
     // A mod that grants a skill: its icon is served from the mods' icons.
-    const herald = { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/Herald.dds', maxLevel: 20 };
+    const herald = { gem: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/Herald.dds', maxLevel: 20 };
 
     mods.GrantsHerald = { ...mods.BeltImplicitCharmSlots3, grantedSkills: [herald] };
     const files = {

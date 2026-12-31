@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** a gem is named by the game's whole id of its item
+  (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 - **Breaking:** `TooltipAugment` has the augment's `name`, and `augmentsFromLines` gives the augments by the game's id (#182).
 - **Breaking:** a skill of `grantedSkills` is named by its gem's id alone (#182): `gem` is required and `name` is gone. In place
   of `{ name: 'Purity of Fire', level: 18 }` give `{ gem: 'SkillGemPurityOfFire', level: 18 }`; `gems` of the input has the

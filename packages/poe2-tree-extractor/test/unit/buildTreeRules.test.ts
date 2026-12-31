@@ -375,7 +375,7 @@ describe('grantedSkillOf', () => {
   it("gives the gem's key, and nothing for a passive without a skill or a gem the tables lack", () => {
     const items = [{ Id: 'Metadata/Items/Gems/SkillGemExsanguinate' }];
 
-    expect(grantedSkillOf({ GrantedSkill: 0 }, [{ BaseItemType: 0 }], items)).toEqual({ grantedSkill: 'SkillGemExsanguinate' });
+    expect(grantedSkillOf({ GrantedSkill: 0 }, [{ BaseItemType: 0 }], items)).toEqual({ grantedSkill: 'Metadata/Items/Gems/SkillGemExsanguinate' });
     expect([grantedSkillOf({}, [], items), grantedSkillOf({ GrantedSkill: 3 }, [], items), grantedSkillOf({ GrantedSkill: 0 }, [{}], items)]).toEqual([{}, {}, {}]);
   });
 

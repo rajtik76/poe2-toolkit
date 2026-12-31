@@ -264,7 +264,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   it('gives a sceptre, a staff and a wand the skill it grants, named as the game names it', () => {
     expect(built['Rattling Sceptre']?.grantedSkills).toEqual([
       {
-        gem: 'SkillGemSkeletalWarriorWeaponSkill',
+        gem: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill',
         name: 'Skeletal Warrior Minion',
         icon: 'Art/2DArt/SkillIcons/WitchWarriorSkeleton.dds',
         maxLevel: 20,

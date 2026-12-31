@@ -178,7 +178,7 @@ export interface TreeNode {
   statIds?: string[];
   /** What each of `statIds` is worth, raw, in the same order: a stat that comes twice adds up. Present only when tree-extractor gives them. */
   statValues?: number[];
-  /** The skill the node grants, by its gem's key in gem-extractor's data (`"SkillGemExsanguinate"`), present only when tree-extractor gives it. */
+  /** The skill the node grants, by its gem's key in gem-extractor's data (`"Metadata/Items/Gems/SkillGemExsanguinate"`), present only when tree-extractor gives it. */
   grantedSkill?: string;
 
   // Kind flags; absence = plain small node.

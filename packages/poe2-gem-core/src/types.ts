@@ -48,7 +48,7 @@ export type SkillSource = 'item' | 'passive' | 'weapon';
 
 /** A skill as a player has it: a skill gem, or one something grants, with its support sockets. */
 export interface SkillInstance {
-  /** The gem's key in gem-extractor's data: `SkillGemIceNova`. */
+  /** The gem's key in gem-extractor's data: `Metadata/Items/Gems/SkillGemIceNova`. */
   gem: string;
   /** The gem's own level, what corruption adds left out. Unset where the app does not know it: no rule here reads it. */
   level?: number;

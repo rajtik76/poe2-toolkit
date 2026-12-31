@@ -120,7 +120,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHi
         tabs={GEM_TABS}
         stages={{
           gem: {
-            caption: "Gem · gems.json, under the last segment of the base item's id",
+            caption: "Gem · gems.json, under the game's id of its item",
             value: gem,
             extra: art.length > 0 && (
               <ImageStrip caption="icons/ · icon, hoverImage, itemArt and socketArt as buildGemIcons decoded them, under the names iconFile gives" images={art} />

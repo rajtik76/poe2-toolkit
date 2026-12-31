@@ -47,9 +47,9 @@ describe('gemSkills', () => {
   it('names a gem by its active skill, with its icon and its levels', async () => {
     const skillOf = await gemSkills(source);
 
-    expect(skillOf(0)).toEqual({ gem: 'SkillGemSkeletalWarrior', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 3 });
+    expect(skillOf(0)).toEqual({ gem: 'Metadata/Items/Gems/SkillGemSkeletalWarrior', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 3 });
     // No icon is null; a gem without levels has one.
-    expect(skillOf(1)).toEqual({ gem: 'SkillGemNoIcon', name: 'No Icon', icon: null, maxLevel: 1 });
+    expect(skillOf(1)).toEqual({ gem: 'Metadata/Items/Gems/SkillGemNoIcon', name: 'No Icon', icon: null, maxLevel: 1 });
   });
 
   it('gives a skill of one fixed level that level, not the count of its rows', async () => {

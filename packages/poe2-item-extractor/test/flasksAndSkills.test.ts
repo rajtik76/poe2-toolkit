@@ -135,10 +135,10 @@ describe('buildGrantedSkills', () => {
     const skills = await buildGrantedSkills(source(SKILL_TABLES));
 
     expect(skills.get(0)).toEqual([
-      { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2, source: 'inherent', offHandOnly: false },
+      { gem: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2, source: 'inherent', offHandOnly: false },
     ]);
     // A gem without levels has one; one with no active skill, no base or no row is left out.
-    expect(skills.get(3)).toEqual([{ gem: 'SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1, source: 'inherent', offHandOnly: false }]);
+    expect(skills.get(3)).toEqual([{ gem: 'Metadata/Items/Gems/SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1, source: 'inherent', offHandOnly: false }]);
     expect(skills.has(2)).toBe(false);
   });
 
@@ -146,9 +146,9 @@ describe('buildGrantedSkills', () => {
     const skills = await buildGrantedSkills(source(SKILL_TABLES));
 
     expect(skills.get(4)).toEqual([
-      { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2, source: 'implicit', offHandOnly: false },
+      { gem: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2, source: 'implicit', offHandOnly: false },
     ]);
-    expect(skills.get(5)).toEqual([{ gem: 'SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1, source: 'implicit', offHandOnly: true }]);
+    expect(skills.get(5)).toEqual([{ gem: 'Metadata/Items/Gems/SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1, source: 'implicit', offHandOnly: true }]);
   });
 });
 
@@ -185,7 +185,7 @@ describe('buildItems: a belt', () => {
 });
 
 describe("buildItems: a base's rows of one name", () => {
-  const skill = (gem: string, name: string) => ({ gem: `SkillGem${gem}`, name, icon: null, maxLevel: 1, source: 'inherent', offHandOnly: false });
+  const skill = (gem: string, name: string) => ({ gem: `Metadata/Items/Gems/SkillGem${gem}`, name, icon: null, maxLevel: 1, source: 'inherent', offHandOnly: false });
 
   it('are its variants, each a base of its own, where they are not all the same; another class is none of them', async () => {
     const items = await buildItems(source({

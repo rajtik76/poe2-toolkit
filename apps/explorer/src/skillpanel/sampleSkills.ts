@@ -10,21 +10,21 @@ export const SAMPLE_CHARACTER: SupportCharacter = { level: 22, attributes: { str
  * from global modifiers are of a later screenshot of the character.
  */
 const SAMPLE: readonly PanelSlot[] = [
-  { skill: { gem: 'SkillGemAscendancyLifeRemnants', level: 7, source: 'passive', supports: ['SupportGemAdditionalRemnant', null] }, active: true, weaponSet: 1 },
-  { skill: { gem: 'SkillGemExsanguinate', level: 7, levelFromGlobalModifiers: 3, source: 'passive', supports: ['SupportGemArcaneTempo', 'SupportGemBrutality'] }, weaponSet: 1 },
-  { skill: { gem: 'SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, weaponSet: 1, minions: 6 },
-  { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', 'SupportGemBrutality', null] }, weaponSet: 1, effect: true },
-  { skill: { gem: 'SkillGemBoneCage', level: 7, supports: ['SupportGemSpellCascade', 'SupportGemBrutality', null] }, weaponSet: 1, effect: true },
+  { skill: { gem: 'Metadata/Items/Gem/SkillGemAscendancyLifeRemnants', level: 7, source: 'passive', supports: ['Metadata/Items/Gems/SupportGemAdditionalRemnant', null] }, active: true, weaponSet: 1 },
+  { skill: { gem: 'Metadata/Items/Gems/SkillGemExsanguinate', level: 7, levelFromGlobalModifiers: 3, source: 'passive', supports: ['Metadata/Items/Gems/SupportGemArcaneTempo', 'Metadata/Items/Gems/SupportGemBrutality'] }, weaponSet: 1 },
+  { skill: { gem: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, weaponSet: 1, minions: 6 },
+  { skill: { gem: 'Metadata/Items/Gem/SkillGemBonestorm', level: 5, supports: ['Metadata/Items/Gem/SupportGemBurgeon', 'Metadata/Items/Gems/SupportGemBrutality', null] }, weaponSet: 1, effect: true },
+  { skill: { gem: 'Metadata/Items/Gem/SkillGemBoneCage', level: 7, supports: ['Metadata/Items/Gem/SupportGemSpellCascade', 'Metadata/Items/Gems/SupportGemBrutality', null] }, weaponSet: 1, effect: true },
   { skill: null },
-  { skill: { gem: 'SkillGemRavenousSwarm', level: 4, supports: ['SupportGemDemolisher', null] }, active: true, weaponSet: 1, collapsed: true },
-  { skill: { gem: 'SkillGemSkeletalSniper', level: 4, supports: [null, null] }, weaponSet: 1, minions: 0, warning: true },
+  { skill: { gem: 'Metadata/Items/Gem/SkillGemRavenousSwarm', level: 4, supports: ['Metadata/Items/Gems/SupportGemDemolisher', null] }, active: true, weaponSet: 1, collapsed: true },
+  { skill: { gem: 'Metadata/Items/Gems/SkillGemSkeletalSniper', level: 4, supports: [null, null] }, weaponSet: 1, minions: 0, warning: true },
   // A meta gem: Contagion, a skill, in its socket.
-  { skill: { gem: 'SkillGemSpellTotem', level: 7, supports: ['SkillGemContagion', null] }, weaponSet: 1 },
+  { skill: { gem: 'Metadata/Items/Gems/SkillGemSpellTotem', level: 7, supports: ['Metadata/Items/Gems/SkillGemContagion', null] }, weaponSet: 1 },
   { skill: null },
 ];
 
 /** The name of the sniper's command, whose slot the data leaves to the game to fill ("Command: {0}"). */
-const COMMANDS: Readonly<Record<string, string>> = { SkillGemSkeletalSniper: 'Command: Gas Arrow' };
+const COMMANDS: Readonly<Record<string, string>> = { 'Metadata/Items/Gems/SkillGemSkeletalSniper': 'Command: Gas Arrow' };
 
 /** The example's slots, less the skills the data has no gem of, a command with its minion's icon, as the game draws it. */
 export function sampleSkills(gems: SkillPanelSceneData['gems']): PanelSlot[] {

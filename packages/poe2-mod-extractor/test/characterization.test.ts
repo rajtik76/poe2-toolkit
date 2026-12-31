@@ -234,7 +234,7 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     // 161 rows on 1.0.0.5.3, each a mod of its own.
     expect(granting.length).toBeGreaterThan(150);
     expect(built.UniqueGrantsHeraldOfAsh1?.grantedSkills).toEqual([
-      { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', maxLevel: 20 },
+      { gem: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', maxLevel: 20 },
     ]);
     // The skill's name, not its gem's: the gem is "Requiem".
     expect(built.UniqueGrantsRequiemSkill?.grantedSkills?.map((skill) => skill.name)).toEqual(['Compose Requiem']);

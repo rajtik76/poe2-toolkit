@@ -409,7 +409,7 @@ sceptre and belts, a separator between the groups:
   table holds), the game's "Level 12 Chaos Bolt (Max Level 17)" (`maxLevel`),
   one of a base's several (three amulets list many, an item grants one; none
   shows without it), or a unique's skills, which may differ from its base's
-  (`{ gem: 'SkillGemPurityOfIce', level: 15 }`). A skill is named by the id of
+  (`{ gem: 'Metadata/Items/Gems/SkillGemPurityOfIce', level: 15 }`). A skill is named by the id of
   its gem, `gem`, and its `level` and `maxLevel` are ones the gem has: any other is
   [left out](#what-is-wrong-with-an-items-input). A skill
   that the base has not takes its name, icon and levels from a mod of the item that grants it, else from `gems` of the
@@ -623,7 +623,7 @@ const input = {
   item: items['Shrine Sceptre'],
   mods,
   explicits: ['Strength1', 'Nonsense'],
-  grantedSkills: [{ gem: 'SkillGemPurityOfFire', level: 66 }],
+  grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemPurityOfFire', level: 66 }],
 };
 
 console.log(checkTooltip(input, tooltipData));
@@ -631,7 +631,7 @@ console.log(checkTooltip(input, tooltipData));
 //   canBuild: true,
 //   problems: [
 //     { severity: 'error', code: 'unknown-id', path: 'explicits[1]', id: 'Nonsense' },
-//     { severity: 'error', code: 'out-of-range', path: 'grantedSkills[0].level', id: 'SkillGemPurityOfFire', value: 66, min: 1, max: 20 }
+//     { severity: 'error', code: 'out-of-range', path: 'grantedSkills[0].level', id: 'Metadata/Items/Gems/SkillGemPurityOfFire', value: 66, min: 1, max: 20 }
 //   ]
 // }
 

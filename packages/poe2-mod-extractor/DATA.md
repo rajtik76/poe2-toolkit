@@ -268,10 +268,10 @@ Genesis Tree").
 
 A `SkillGems` row is named as an item's "Grants Skill" line names it, the same
 join item-extractor reads a base's skills through (ggpk's `gemSkills`):
-`BaseItemType` to `BaseItemTypes.Id`, whose last `/` segment is gem-extractor's
+`BaseItemType` to `BaseItemTypes.Id`, gem-extractor's
 key; the first of `GemEffects` to its `GrantedEffect`, to
 `GrantedEffects.ActiveSkill`, to `ActiveSkills.DisplayedName` (the name, which
-is not always the gem's: `SkillGemCrossbowRequiem` is the gem "Requiem" and the
+is not always the gem's: `Metadata/Items/Gem/SkillGemCrossbowRequiem` is the gem "Requiem" and the
 skill "Compose Requiem") and `Icon_DDSFile`; the gem's levels are the
 `ItemCurrentLevel` of the `ItemExperiencePerLevel` rows of its `ItemExperienceType`.
 

@@ -45,8 +45,8 @@ const data = {
   kalguuranSupportLimits: read('./public/gems/kalguuran_support_limits.json'),
 };
 
-const bonestorm = socketSupport(data, newSkill(data, 'SkillGemBonestorm', 5), 0, 'SupportGemBurgeon');
-const warrior = { ...newSkill(data, 'SkillGemSkeletalWarriorWeaponSkill', 6), source: 'item' as const };
+const bonestorm = socketSupport(data, newSkill(data, 'Metadata/Items/Gem/SkillGemBonestorm', 5), 0, 'Metadata/Items/Gem/SupportGemBurgeon');
+const warrior = { ...newSkill(data, 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill', 6), source: 'item' as const };
 
 const scene = buildScene(
   data,

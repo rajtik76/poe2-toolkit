@@ -189,7 +189,7 @@ the items, the mods, the augments and the tooltips.
      gem's levels, with `buildTooltip`'s output; it loads the tooltip data under
      `tooltips/`), the code and the notes. The bar picks the gem
      level; gem and level are in the URL
-     (`?sheet=gems&gem=SkillGemIceNova&level=20`).
+     (`?sheet=gems&gem=Metadata/Items/Gems/SkillGemIceNova&level=20`).
 4. **Tooltips.** The game's tooltips and the three packages that draw them:
    `tooltip-extractor`, `tooltip-core` and `tooltip-react`.
    - The top bar switches the list: Tree, the passive nodes (every class and

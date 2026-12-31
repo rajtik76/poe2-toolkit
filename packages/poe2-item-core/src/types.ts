@@ -215,7 +215,7 @@ export interface UniqueModLine {
   text?: string;
   /**
    * A skill the unique grants that no mod of the data gives (Grasp of Undeath's Mana Drain), by its gem's key in
-   * gem-extractor's data (`SkillGemManaDrain`): a "Grants Skill" line, as a base's skill has; in place of its base's
+   * gem-extractor's data (`Metadata/Items/Gem/SkillGemManaDrain`): a "Grants Skill" line, as a base's skill has; in place of its base's
    * skills where the definition has implicits of its own, beside them where it keeps its base's.
    */
   skill?: string;

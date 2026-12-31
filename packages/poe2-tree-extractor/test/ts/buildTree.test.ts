@@ -161,10 +161,10 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   });
 
   it("gives the skill a node, a variant pick and an override's node grants, by its gem", () => {
-    expect(tree.nodes['26282']).toMatchObject({ name: 'Blood Barbs', grantedSkill: 'SkillGemExsanguinate' });
-    expect(tree.nodes['8415']).toMatchObject({ name: 'Sanguimancy', isFreeAllocate: true, grantedSkill: 'SkillGemAscendancyLifeRemnants' });
+    expect(tree.nodes['26282']).toMatchObject({ name: 'Blood Barbs', grantedSkill: 'Metadata/Items/Gems/SkillGemExsanguinate' });
+    expect(tree.nodes['8415']).toMatchObject({ name: 'Sanguimancy', isFreeAllocate: true, grantedSkill: 'Metadata/Items/Gem/SkillGemAscendancyLifeRemnants' });
     // Abyssal Lich's, shown in place of a Lich node.
-    expect(tree.nodes['11705']?.grantedSkill).toBe('SkillGemTriggeredAbyssalApparition');
+    expect(tree.nodes['11705']?.grantedSkill).toBe('Metadata/Items/Gem/SkillGemTriggeredAbyssalApparition');
 
     const picks = Object.values(tree.nodes).flatMap((node) => node.variantEffects ?? []).filter((pick) => pick.grantedSkill !== undefined);
 
@@ -177,11 +177,11 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   it("gives tree-core the skills of each ascendancy, an override's among them", () => {
     const skills = ascendancySkills(normalizeGggTree(tree as unknown as GggTreeJson, tree.tree));
 
-    expect(skills).toContainEqual({ node: 8415, ascendancy: 'Blood Mage', gem: 'SkillGemAscendancyLifeRemnants' });
+    expect(skills).toContainEqual({ node: 8415, ascendancy: 'Blood Mage', gem: 'Metadata/Items/Gem/SkillGemAscendancyLifeRemnants' });
     // Sanguimancy costs no point, yet grants nothing till it is allocated.
     expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [] })).toEqual([]);
-    expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415, 26282] })).toEqual(['SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate']);
-    expect(skills.filter((skill) => skill.ascendancy === 'Abyssal Lich')).toMatchObject([{ gem: 'SkillGemTriggeredAbyssalApparition' }]);
+    expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415, 26282] })).toEqual(['Metadata/Items/Gem/SkillGemAscendancyLifeRemnants', 'Metadata/Items/Gems/SkillGemExsanguinate']);
+    expect(skills.filter((skill) => skill.ascendancy === 'Abyssal Lich')).toMatchObject([{ gem: 'Metadata/Items/Gem/SkillGemTriggeredAbyssalApparition' }]);
   });
 
   it('adds one to a value the description marks add_one, as poe2db shows it', () => {

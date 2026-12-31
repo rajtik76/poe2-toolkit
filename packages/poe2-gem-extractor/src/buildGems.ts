@@ -1,6 +1,6 @@
 /**
  * Builds gem data from GGPK tables, joining `SkillGems` -> `GemEffects` -> `GrantedEffects` -> `ActiveSkills`.
- * Keyed by the last path segment of the base item's game id (PoB's `normalizeGemId`). Icons stay raw DDS paths
+ * Keyed by the game's id of the gem's item, `BaseItemTypes.Id`, whole. Icons stay raw DDS paths
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
@@ -58,8 +58,8 @@ export interface GemReq {
 
 export interface Gem {
   /**
-   * `BaseItemTypes.Id` of the gem's item, whole: "Metadata/Items/Gem/SkillGemParry". The gem's key is its last segment; the
-   * folder differs from gem to gem, so it does not follow from the key. Path of Building looks a gem up by this id.
+   * The game's id of the gem's item, `BaseItemTypes.Id`: "Metadata/Items/Gem/SkillGemParry". The gem's key. Path of
+   * Building looks a gem up by this id.
    */
   itemId: string;
   /** The game's number of the record, `BaseItemTypes.HASH32`, for information: nothing is keyed or linked by it, the id is the identifier. */
@@ -287,7 +287,7 @@ export interface GrantedSkillSockets {
 }
 
 export interface GemData {
-  /** Last segment wins on collision, matching the consumer's lookup. */
+  /** By the game's id of the gem's item, `BaseItemTypes.Id`, as `requirements` and `scaling` are. */
   gems: Record<string, Gem>;
   /** A gem with no per-level row is omitted (none in 1.0: a support has a single level-1 row). */
   requirements: Record<string, GemRequirement>;
@@ -345,11 +345,6 @@ function marked<K extends string>(key: K, written: string): Record<K, string | n
 /** A sprite name as the sprite index has it: the table writes one with a doubled slash (Innocence's Ambition). */
 function spriteName(written: string): string {
   return written.replace(/\/{2,}/g, '/');
-}
-
-/** Last `/`-separated segment of a game id (the build's gem key). */
-function lastSegment(id: string): string {
-  return id.slice(id.lastIndexOf('/') + 1);
 }
 
 /** Matches PoB's `calcLib.getGemStatRequirement`: supports and zero-percent attributes require nothing, a result under 8 rounds to 0. */
@@ -529,7 +524,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     // Supports stay at 1, whatever their progression says.
     const { lowest, highest: maxLevel } = (isSupport ? undefined : levelsOf.get(gem.ItemExperienceType ?? -1)) ?? { lowest: 1, highest: 1 };
 
-    const segment = lastSegment(base.Id);
+    const id = base.Id;
     const named = gemName(base.Name ?? '');
     const { name } = named;
 
@@ -542,9 +537,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
     const template = await itemTemplateChain(source, base.InheritsFrom ?? '', templateFiles);
 
-    // Last segment wins on collision - matches the consumer's lookup behaviour.
-    gems[segment] = {
-      itemId: base.Id,
+    gems[id] = {
+      itemId: id,
       // Every row of the table has its number.
       hash: base.HASH32!,
       ...named,
@@ -607,7 +601,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     }
 
     if (Object.keys(levels).length > 0) {
-      requirements[segment] = { name, levels };
+      requirements[id] = { name, levels };
     }
 
     // Independent of the requirement curve: a support with no level curve can still have flat level-1 scaling.
@@ -650,7 +644,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       });
     }
 
-    scaling[segment] = {
+    scaling[id] = {
       name,
       ...main,
       grantedSkills,

@@ -27,17 +27,17 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'GrantedSkillSocketNumbers.json')))
   }, BUILD_TIMEOUT_MS);
 
   it('puts together Freezing Mark with the four supports of an in-game screenshot', () => {
-    const mark = ['SupportGemPersistenceTwo', 'SupportGemEternalMark', 'SupportGemChargedMark', 'SupportGemLightningExposure'].reduce(
+    const mark = ['Metadata/Items/Gems/SupportGemPersistenceTwo', 'Metadata/Items/Gems/SupportGemEternalMark', 'Metadata/Items/Gems/SupportGemChargedMark', 'Metadata/Items/Gems/SupportGemLightningExposure'].reduce(
       (skill, support, index) => socketSupport(data, skill, index, support),
-      newSkill(data, 'SkillGemFreezingMark', 11),
+      newSkill(data, 'Metadata/Items/Gem/SkillGemFreezingMark', 11),
     );
 
     // Lightning Exposure supports the skill Charged Mark grants, not the mark itself.
-    expect(supportProblem(data, newSkill(data, 'SkillGemFreezingMark'), 0, 'SupportGemLightningExposure')).toBe('unsupported');
+    expect(supportProblem(data, newSkill(data, 'Metadata/Items/Gem/SkillGemFreezingMark'), 0, 'Metadata/Items/Gems/SupportGemLightningExposure')).toBe('unsupported');
     expect(mark.supports.slice(0, 4).map((support, index) => supportProblem(data, mark, index, support!))).toEqual([null, null, null, null]);
     expect(mark.supports).toHaveLength(5);
     expect(mark.supports[4]).toBeNull();
-    expect(supportProblem(data, mark, 4, 'SupportGemChargedMark')).toBe('category');
+    expect(supportProblem(data, mark, 4, 'Metadata/Items/Gems/SupportGemChargedMark')).toBe('category');
 
     const { str, dex, int } = supportCapacity(data, { level: 90, attributes: { str: 100, dex: 100, int: 100 } }, [mark]);
 
@@ -58,13 +58,13 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'GrantedSkillSocketNumbers.json')))
 
   it("gives the Blood Mage's skills the level and the sockets of an in-game screenshot", () => {
     // A level 33 character: both level 9, two sockets each.
-    for (const gem of ['SkillGemExsanguinate', 'SkillGemAscendancyLifeRemnants']) {
+    for (const gem of ['Metadata/Items/Gems/SkillGemExsanguinate', 'Metadata/Items/Gem/SkillGemAscendancyLifeRemnants']) {
       expect(grantedSkillLevel(data, gem, 33)).toBe(9);
       expect([35, 36, 64, 90, 100].map((level) => grantedSkillLevel(data, gem, level))).toEqual([9, 10, 15, 20, 20]);
     }
 
     // Of a level 55 character: both level 13, three sockets each; a staff's skills of "(Max Level 18)" have four.
-    expect(grantedSkillLevel(data, 'SkillGemExsanguinate', 55)).toBe(13);
+    expect(grantedSkillLevel(data, 'Metadata/Items/Gems/SkillGemExsanguinate', 55)).toBe(13);
     expect([13, 18].map((level) => grantedSocketCount(data, level))).toEqual([3, 4]);
     expect([1, 9, 10, 15, 20].map((level) => grantedSocketCount(data, level))).toEqual([2, 2, 3, 4, 5]);
   });
@@ -73,18 +73,18 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'GrantedSkillSocketNumbers.json')))
     const holding = (meta: string, ...keys: string[]) => keys.reduce((skill, key, index) => socketSupport(data, skill, index, key), newSkill(data, meta));
 
     // Of an in-game screenshot, Contagion in Spell Totem.
-    expect(holding('SkillGemSpellTotem', 'SkillGemContagion').supports[0]).toBe('SkillGemContagion');
-    expect(holding('SkillGemBlasphemy', 'SkillGemTemporalChains').supports[0]).toBe('SkillGemTemporalChains');
-    expect(supportProblem(data, newSkill(data, 'SkillGemBlasphemy'), 0, 'SkillGemSpark')).toBe('unsupported');
+    expect(holding('Metadata/Items/Gems/SkillGemSpellTotem', 'Metadata/Items/Gems/SkillGemContagion').supports[0]).toBe('Metadata/Items/Gems/SkillGemContagion');
+    expect(holding('Metadata/Items/Gems/SkillGemBlasphemy', 'Metadata/Items/Gems/SkillGemTemporalChains').supports[0]).toBe('Metadata/Items/Gems/SkillGemTemporalChains');
+    expect(supportProblem(data, newSkill(data, 'Metadata/Items/Gems/SkillGemBlasphemy'), 0, 'Metadata/Items/Gems/SkillGemSpark')).toBe('unsupported');
 
-    const cast = holding('SkillGemCastOnCritical', 'SkillGemLivingBombPlayer');
+    const cast = holding('Metadata/Items/Gems/SkillGemCastOnCritical', 'Metadata/Items/Gem/SkillGemLivingBombPlayer');
 
     // For the bomb, not for the meta gem.
-    expect(supportProblem(data, newSkill(data, 'SkillGemCastOnCritical'), 1, 'SupportGemInspirationTwo')).toBe('unsupported');
-    expect(supportProblem(data, cast, 1, 'SupportGemInspirationTwo')).toBeNull();
+    expect(supportProblem(data, newSkill(data, 'Metadata/Items/Gems/SkillGemCastOnCritical'), 1, 'Metadata/Items/Gems/SupportGemInspirationTwo')).toBe('unsupported');
+    expect(supportProblem(data, cast, 1, 'Metadata/Items/Gems/SupportGemInspirationTwo')).toBeNull();
     // A skill stays right whatever support comes beside it, and one of an ascendancy is no gem.
-    expect(supportProblem(data, holding('SkillGemSpellTotem', 'SkillGemIceNova', 'SupportGemPersistenceThree'), 0, 'SkillGemIceNova')).toBeNull();
-    expect(supportProblem(data, newSkill(data, 'SkillGemCastOnCritical'), 0, 'SkillGemExsanguinate')).toBe('unsupported');
+    expect(supportProblem(data, holding('Metadata/Items/Gems/SkillGemSpellTotem', 'Metadata/Items/Gems/SkillGemIceNova', 'Metadata/Items/Gems/SupportGemPersistenceThree'), 0, 'Metadata/Items/Gems/SkillGemIceNova')).toBeNull();
+    expect(supportProblem(data, newSkill(data, 'Metadata/Items/Gems/SkillGemCastOnCritical'), 0, 'Metadata/Items/Gems/SkillGemExsanguinate')).toBe('unsupported');
     // "Meta Gems can never be socketed into other Meta Gems."
     const meta = Object.keys(data.gems).filter((key) => data.gems[key]!.type === 'meta');
 
@@ -92,7 +92,7 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'GrantedSkillSocketNumbers.json')))
   });
 
   it('allows a lineage support in one skill of the character', () => {
-    const skills = [newSkill(data, 'SkillGemIceNova'), newSkill(data, 'SkillGemSpark')];
+    const skills = [newSkill(data, 'Metadata/Items/Gems/SkillGemIceNova'), newSkill(data, 'Metadata/Items/Gems/SkillGemSpark')];
     // The first that supports both.
     const key = Object.keys(data.gems).find((name) => data.gems[name]!.lineage && skills.every((skill) => supportProblem(data, skill, 0, name) === null))!;
 

@@ -136,7 +136,7 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
   {
     unique: 'Grasp of Undeath',
     base: 'Galvanic Wand',
-    implicits: [{ skill: 'SkillGemManaDrain' }],
+    implicits: [{ skill: 'Metadata/Items/Gem/SkillGemManaDrain' }],
     explicits: [
       { id: 'UniqueGlobalSpellGemsLevel4' },
       { id: 'UniqueGrantsRaiseHuskSkill1' },

@@ -336,9 +336,9 @@ describe('mods sheet', () => {
     expect(stage(await open('&mod=Magnitudes', files))).toContain('Raises the item\'s other mods · {"tags":["resistance"],"implicits":false,"explicits":true} (raises)');
     expect(stage(await open('&mod=Magnitudes', files))).toContain('Written in its unit {"divisor":100} · unit');
     expect(stage(desecrated)).not.toContain('Written in its unit');
-    mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }, { gem: 'SkillGemPinnacleOfPower', name: 'Pinnacle of Power', icon: null, minLevel: 20, maxLevel: 20 }] };
+    mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }, { gem: 'Metadata/Items/Gem/SkillGemPinnacleOfPower', name: 'Pinnacle of Power', icon: null, minLevel: 20, maxLevel: 20 }] };
     expect(stage(await open('&mod=Herald', files))).toContain(
-      'Grants Skill · Herald of Ash (UniqueSkillGemHeraldOfAsh, level 1 to 20), Pinnacle of Power (SkillGemPinnacleOfPower, level 20) (grantedSkills)',
+      'Grants Skill · Herald of Ash (Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh, level 1 to 20), Pinnacle of Power (Metadata/Items/Gem/SkillGemPinnacleOfPower, level 20) (grantedSkills)',
     );
   });
 

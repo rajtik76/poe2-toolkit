@@ -47,8 +47,8 @@ const character = { level: 22, attributes: { str: 20, dex: 45, int: 40 } };
 /** `data`: gem-extractor's data and skillpanel-extractor's window as `layout`; `tooltipData`: tooltip-extractor's. */
 export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelLayout }; tooltipData: TooltipData }) {
   const [skills, setSkills] = useState<PanelSlot[]>([
-    { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1 },
-    { skill: { gem: 'SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, minions: 6 },
+    { skill: { gem: 'Metadata/Items/Gem/SkillGemBonestorm', level: 5, supports: ['Metadata/Items/Gem/SupportGemBurgeon', null] }, weaponSet: 1 },
+    { skill: { gem: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, minions: 6 },
     // A free slot.
     { skill: null },
   ]);

@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the `grantedSkills` name each gem by the game's whole id of its item
+  (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
+
 ### Added
 
 - `Item.hash`: the game's number of a base, `BaseItemTypes.HASH32`, a unique's its look's, `ItemVisualIdentity.HASH16`, for information: nothing is

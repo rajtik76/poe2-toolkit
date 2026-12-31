@@ -153,19 +153,19 @@ describe('panelSkill', () => {
   });
   const DATA = {
     gems: {
-      SkillGemFreezingMark: gem('Freezing Mark', { skillTypes: FREEZING_MARK }),
-      SupportGemChargedMark: gem('Charged Mark', { supportRule: rule(['Mark']) }),
+      'Metadata/Items/Gem/SkillGemFreezingMark': gem('Freezing Mark', { skillTypes: FREEZING_MARK }),
+      'Metadata/Items/Gems/SupportGemChargedMark': gem('Charged Mark', { supportRule: rule(['Mark']) }),
       SupportGemDuration: gem('Prolonged Duration', { supportRule: rule(['Duration'], { adds: ['Area'] }) }),
-      SkillGemSpark: gem('Spark', { skillTypes: skill(['Spell', 'Hit']) }),
+      'Metadata/Items/Gems/SkillGemSpark': gem('Spark', { skillTypes: skill(['Spell', 'Hit']) }),
     },
     scaling: {
-      SkillGemFreezingMark: { grantedSkills: [] },
-      SupportGemChargedMark: { grantedSkills: [{ name: null, skillTypes: CHARGED_MARK_TRIGGER }, { name: null, skillTypes: null }] },
+      'Metadata/Items/Gem/SkillGemFreezingMark': { grantedSkills: [] },
+      'Metadata/Items/Gems/SupportGemChargedMark': { grantedSkills: [{ name: null, skillTypes: CHARGED_MARK_TRIGGER }, { name: null, skillTypes: null }] },
     },
   };
 
   it('reads a skill gem with its supports as supportPanel does: its types, the skills it and its supports grant, their rules', () => {
-    expect(panelSkill(DATA, 'SkillGemFreezingMark', ['SupportGemChargedMark', 'SupportGemDuration', 'Missing'])).toEqual({
+    expect(panelSkill(DATA, 'Metadata/Items/Gem/SkillGemFreezingMark', ['Metadata/Items/Gems/SupportGemChargedMark', 'SupportGemDuration', 'Missing'])).toEqual({
       name: 'Freezing Mark',
       icon: 'Art/Freezing Mark.dds',
       skillTypes: FREEZING_MARK,
@@ -173,16 +173,16 @@ describe('panelSkill', () => {
       supports: [rule(['Mark']), rule(['Duration'], { adds: ['Area'] })],
     });
     // Its trigger lists Freezing Mark as Potent Exposure's, as in the game.
-    expect(supportPanel(POTENT_EXPOSURE, [panelSkill(DATA, 'SkillGemFreezingMark', ['SupportGemChargedMark'])!]).supportable[0]?.grantedSkills).toEqual([null]);
+    expect(supportPanel(POTENT_EXPOSURE, [panelSkill(DATA, 'Metadata/Items/Gem/SkillGemFreezingMark', ['Metadata/Items/Gems/SupportGemChargedMark'])!]).supportable[0]?.grantedSkills).toEqual([null]);
   });
 
   it('takes a gem with no scaling and no supports, and gives null for a key the data does not have', () => {
-    expect(panelSkill(DATA, 'SkillGemSpark')).toMatchObject({ name: 'Spark', grantedSkills: [], supports: [] });
+    expect(panelSkill(DATA, 'Metadata/Items/Gems/SkillGemSpark')).toMatchObject({ name: 'Spark', grantedSkills: [], supports: [] });
     expect(panelSkill(DATA, 'Nope')).toBeNull();
     expect(panelSkill(DATA, 'constructor')).toBeNull();
-    expect(panelSkill(DATA, 'SkillGemSpark', ['constructor'])?.supports).toEqual([]);
+    expect(panelSkill(DATA, 'Metadata/Items/Gems/SkillGemSpark', ['constructor'])?.supports).toEqual([]);
     // A skill gem socketed as a support brings no rule, and an entry the scaling holds empty no skills.
-    expect(panelSkill({ ...DATA, scaling: { SkillGemSpark: undefined } }, 'SkillGemFreezingMark', ['SkillGemSpark'])).toMatchObject({ grantedSkills: [], supports: [] });
+    expect(panelSkill({ ...DATA, scaling: { 'Metadata/Items/Gems/SkillGemSpark': undefined } }, 'Metadata/Items/Gem/SkillGemFreezingMark', ['Metadata/Items/Gems/SkillGemSpark'])).toMatchObject({ grantedSkills: [], supports: [] });
   });
 });
 

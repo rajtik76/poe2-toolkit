@@ -115,30 +115,30 @@ describe('tooltip URL state', () => {
   });
 
   it("reads and writes a gem's pick, at a level or over its levels", () => {
-    expect(readTooltipPick('?gem=SkillGemArc&level=5')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: 5 });
-    expect(readTooltipPick('?gem=SkillGemArc&level=x')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
-    expect(readTooltipPick('?gem=SkillGemArc')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
-    expect(withTooltipPick('https://x.dev/?node=4', { kind: 'gem', key: 'SkillGemArc', level: 5 })).toBe('https://x.dev/?gem=SkillGemArc&level=5');
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=5')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: 5 });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=x')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null });
+    expect(withTooltipPick('https://x.dev/?node=4', { kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: 5 })).toBe('https://x.dev/?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=5');
     expect(withTooltipPick('https://x.dev/?gem=A&level=5', { kind: 'gem', key: 'B', level: null })).toBe('https://x.dev/?gem=B');
     expect(withTooltipPick('https://x.dev/?gem=A&level=5', { kind: 'keyword', id: 'Hit' })).toBe('https://x.dev/?keyword=Hit');
     // A quality, 0 too, a corruption and the advanced view; a change of level only at a level.
-    const corrupted = { kind: 'gem', key: 'SkillGemArc', level: 18, quality: 20, corruption: -1, advanced: true } as const;
+    const corrupted = { kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: 18, quality: 20, corruption: -1, advanced: true } as const;
 
-    expect(readTooltipPick('?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1')).toEqual(corrupted);
-    expect(withTooltipPick('https://x.dev/', corrupted)).toBe('https://x.dev/?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1');
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=18&quality=20&corruption=-1&alt=1')).toEqual(corrupted);
+    expect(withTooltipPick('https://x.dev/', corrupted)).toBe('https://x.dev/?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=18&quality=20&corruption=-1&alt=1');
     // A second corruption, of a corrupted gem only.
-    expect(readTooltipPick('?gem=SkillGemArc&corruption=0&twice=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null, corruption: 0, twiceCorrupted: true });
-    expect(withTooltipPick('https://x.dev/', { kind: 'gem', key: 'SkillGemArc', level: null, corruption: 0, twiceCorrupted: true })).toBe('https://x.dev/?gem=SkillGemArc&corruption=0&twice=1');
-    expect(readTooltipPick('?gem=SkillGemArc&twice=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
-    expect(readTooltipPick('?gem=SkillGemArc&quality=0&corruption=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null, quality: 0, corruption: 0 });
-    expect(readTooltipPick('?gem=SkillGemArc&quality=x&corruption=constructor')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&corruption=0&twice=1')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null, corruption: 0, twiceCorrupted: true });
+    expect(withTooltipPick('https://x.dev/', { kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null, corruption: 0, twiceCorrupted: true })).toBe('https://x.dev/?gem=Metadata%2FItems%2FGems%2FSkillGemArc&corruption=0&twice=1');
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&twice=1')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&quality=0&corruption=1')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null, quality: 0, corruption: 0 });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&quality=x&corruption=constructor')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null });
     // The levels a character's modifiers add, only at a level.
-    const raised = { kind: 'gem', key: 'SkillGemArc', level: 18, globalLevels: 3 } as const;
+    const raised = { kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: 18, globalLevels: 3 } as const;
 
-    expect(readTooltipPick('?gem=SkillGemArc&level=18&global=3')).toEqual(raised);
-    expect(withTooltipPick('https://x.dev/?global=5', raised)).toBe('https://x.dev/?gem=SkillGemArc&level=18&global=3');
-    expect(readTooltipPick('?gem=SkillGemArc&global=3')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
-    expect(readTooltipPick('?gem=SkillGemArc&level=18&global=-3')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: 18 });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=18&global=3')).toEqual(raised);
+    expect(withTooltipPick('https://x.dev/?global=5', raised)).toBe('https://x.dev/?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=18&global=3');
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&global=3')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: null });
+    expect(readTooltipPick('?gem=Metadata%2FItems%2FGems%2FSkillGemArc&level=18&global=-3')).toEqual({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemArc', level: 18 });
     expect([pickId({ kind: 'node', skill: 4 }), pickId({ kind: 'keyword', id: 'Hit' }), pickId({ kind: 'gem', key: 'A', level: null })]).toEqual(['4', 'Hit', 'A']);
   });
 });
@@ -535,18 +535,18 @@ describe('tooltip queries and stages', () => {
 
   it('lists the gems by name, found by name or key', () => {
     expect(gemRows(gemsJson(), '').map((row) => row.name)).toEqual(['Bare', 'Fire Attunement', 'Ice Nova', 'Spectre']);
-    expect(gemRows(gemsJson(), 'nova').map((row) => [row.id, row.kind])).toEqual([['SkillGemIceNova', 'gem']]);
+    expect(gemRows(gemsJson(), 'nova').map((row) => [row.id, row.kind])).toEqual([['Metadata/Items/Gems/SkillGemIceNova', 'gem']]);
     expect(gemRows(gemsJson(), 'supportgem').map((row) => row.name)).toEqual(['Fire Attunement']);
     expect(gemRows({ B: { ...gemsJson()['SkillGemBare']!, name: 'Same' }, A: { ...gemsJson()['SkillGemBare']!, name: 'Same' } }, '').map((row) => row.id)).toEqual(['A', 'B']);
   });
 
   it("gives a gem's tooltip, its three entries and the art it draws with; none for a key the data lacks or before the gems load", async () => {
     const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
-    const stages = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20 }, tree(), tooltipsJson(), gems)!;
+    const stages = tooltipStages({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: 20 }, tree(), tooltipsJson(), gems)!;
 
     expect(stages.title).toBe('Ice Nova');
     expect(stages.badges).toEqual(['gem', 'active', 'level 20']);
-    expect(stages.input).toEqual(gemTooltipInput(gems, 'SkillGemIceNova', 20));
+    expect(stages.input).toEqual(gemTooltipInput(gems, 'Metadata/Items/Gems/SkillGemIceNova', 20));
     expect(stages.used.art).toEqual([
       'Art/GemTitle',
       'Art/2DArt/SkillIcons/IceNova.dds',
@@ -556,21 +556,21 @@ describe('tooltip queries and stages', () => {
       'Art/GemBorder',
       'Art/GemBand',
     ]);
-    expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson(), gems)!.badges).toContain('level range');
-    const corrupted = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, quality: 23, corruption: 1, advanced: true }, tree(), tooltipsJson(), gems)!;
+    expect(tooltipStages({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: null }, tree(), tooltipsJson(), gems)!.badges).toContain('level range');
+    const corrupted = tooltipStages({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: 20, quality: 23, corruption: 1, advanced: true }, tree(), tooltipsJson(), gems)!;
 
     expect(corrupted.badges).toEqual(['gem', 'active', 'level 20', '23% quality', 'corrupted', 'advanced (Alt)']);
     expect(corrupted.input).toMatchObject({ level: 20, quality: 23, corrupted: true, levelFromCorruption: 1, advanced: true });
-    const twice = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, corruption: 0, twiceCorrupted: true }, tree(), tooltipsJson(), gems)!;
+    const twice = tooltipStages({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: 20, corruption: 0, twiceCorrupted: true }, tree(), tooltipsJson(), gems)!;
 
-    const raised = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, globalLevels: 1 }, tree(), tooltipsJson(), gems)!;
+    const raised = tooltipStages({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: 20, globalLevels: 1 }, tree(), tooltipsJson(), gems)!;
 
     expect(raised.badges).toContain('+1 from global modifiers');
     expect(raised.input).toMatchObject({ level: 20, levelFromGlobalModifiers: 1 });
     expect(twice.badges).toContain('twice corrupted');
     expect(twice.input).toMatchObject({ corrupted: true, twiceCorrupted: true });
     expect(tooltipStages({ kind: 'gem', key: 'Nope', level: null }, tree(), tooltipsJson(), gems)).toBeNull();
-    expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson())).toBeNull();
+    expect(tooltipStages({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: null }, tree(), tooltipsJson())).toBeNull();
   });
 
   it("gives buildTooltip a gem's entries under its key, and serves the gem's own art from the gems' icons", async () => {
@@ -601,7 +601,7 @@ describe('tooltip queries and stages', () => {
     // support the fixture knows: the gem counts as one in the inventory, its own 5 in brackets.
     expect(stages.tooltip.sections[0]?.map((line) => line.map((span) => span.text).join('')).slice(-2)).toEqual(['Requires: Level 65', 'Support Requirements: +5 Str (5)']);
     // A sample skill the data has comes in a box; its colours are read like the rest of the tooltip's.
-    const withSpark = { ...gems, gems: { ...gems.gems, SkillGemSpark: { ...gems.gems['SkillGemIceNova']!, name: 'Spark' } } };
+    const withSpark = { ...gems, gems: { ...gems.gems, 'Metadata/Items/Gems/SkillGemSpark': { ...gems.gems['Metadata/Items/Gems/SkillGemIceNova']!, name: 'Spark' } } };
     const spark = tooltipStages({ kind: 'gem', key: 'SupportGemFire', level: 1 }, tree(), tooltipsJson(), withSpark)!;
 
     expect(spark.tooltip.panels?.map((panel) => panel.rows.map((row) => row.name[0]?.text))).toEqual([[], ['Spark']]);
@@ -614,13 +614,13 @@ describe('tooltip queries and stages', () => {
 
     // The fixture has none of the sample's gems: the boxes are empty, and a skill gem gets none.
     expect(gemTooltipInput(gems, 'SupportGemFire')?.supportPanel).toEqual({ supportable: [], unsupportable: [] });
-    expect(gemTooltipInput(gems, 'SkillGemIceNova')?.supportPanel).toBeUndefined();
+    expect(gemTooltipInput(gems, 'Metadata/Items/Gems/SkillGemIceNova')?.supportPanel).toBeUndefined();
     // The brackets: the supports socketed in the sample skills, this one counted once whether socketed or not.
-    const socketed = [{ gem: 'SkillGemIceNova', supports: ['SupportGemFire', 'Missing'] }, { gem: 'SkillGemBare', supports: ['SupportGemFire'] }];
+    const socketed = [{ gem: 'Metadata/Items/Gems/SkillGemIceNova', supports: ['SupportGemFire', 'Missing'] }, { gem: 'SkillGemBare', supports: ['SupportGemFire'] }];
 
     expect(gemTooltipInput(gems, 'SupportGemFire', undefined, socketed)?.supportBrackets).toEqual({ str: 10 });
     expect(gemTooltipInput(gems, 'SupportGemFire')?.supportBrackets).toEqual({ str: 5 });
-    expect(gemTooltipInput(gems, 'SkillGemIceNova')?.supportBrackets).toBeUndefined();
+    expect(gemTooltipInput(gems, 'Metadata/Items/Gems/SkillGemIceNova')?.supportBrackets).toBeUndefined();
     // The skills' icons in its boxes are the gems'; any other DDS path (an inline image, `<<take>>`) is the tooltips'.
     const panel = { supportable: [{ name: 'Spark', icon: 'Art/Spark.dds', grantedSkills: [] }], unsupportable: [{ name: 'Zap', icon: null, grantedSkills: [] }] };
     const boxes = gemTooltipArtUrl('/d/gems', '/d/tooltips', { gem: { hoverImage: null, icon: null, itemArt: null }, supportPanel: panel });
@@ -630,7 +630,7 @@ describe('tooltip queries and stages', () => {
 
   it('reads a sample skill as supportPanel does: its types, the skills it and its supports grant, their rules', async () => {
     const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
-    const skills = samplePanelSkills(gems, [{ gem: 'SkillGemIceNova', supports: ['SupportGemFire', 'Missing'] }, { gem: 'Nope' }, { gem: 'SkillGemSummonSpectre', supports: ['SkillGemBare'] }]);
+    const skills = samplePanelSkills(gems, [{ gem: 'Metadata/Items/Gems/SkillGemIceNova', supports: ['SupportGemFire', 'Missing'] }, { gem: 'Nope' }, { gem: 'Metadata/Items/Gems/SkillGemSummonSpectre', supports: ['SkillGemBare'] }]);
 
     expect(skills.map((skill) => skill.name)).toEqual(['Ice Nova', 'Spectre']);
     expect(skills[0]?.grantedSkills?.map((skill) => skill.name)).toEqual(['Frost Burst', null]);
@@ -656,7 +656,7 @@ describe('tooltip queries and stages', () => {
 
     expect(tables({ kind: 'keyword', id: 'Hit' })).toBe('TOOLTIP_COLUMNS');
     expect(tables({ kind: 'node', skill: 200 })).toBe('[...TOOLTIP_COLUMNS, ...TREE_COLUMNS]');
-    expect(tables({ kind: 'gem', key: 'SkillGemIceNova', level: null })).toBe('[...TOOLTIP_COLUMNS, ...GEM_COLUMNS]');
+    expect(tables({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', level: null })).toBe('[...TOOLTIP_COLUMNS, ...GEM_COLUMNS]');
     expect(tables({ kind: 'augment', id: RUNE.desert, socketed: false, bonded: false, slot: null })).toBe('[...TOOLTIP_COLUMNS, ...RUNE_COLUMNS]');
   });
 });
@@ -761,7 +761,7 @@ describe('Tooltips sheet', () => {
     expect([...host.querySelectorAll('.node-row .name')].map((row) => row.textContent)).toEqual(['Bare', 'Fire Attunement', 'Ice Nova', 'Spectre']);
 
     click(byText(host, '.node-row .name', 'Ice Nova')?.closest('button'));
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
     expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
     expect(host.querySelector('.tooltip-stage .poe2-tooltip')?.getAttribute('data-frame')).toBe('gem');
     expect(host.querySelector('.detail h2')?.textContent).toBe('Ice Nova');
@@ -771,10 +771,10 @@ describe('Tooltips sheet', () => {
     expect(select().value).toBe('range');
     expect([...select().options].map((option) => option.textContent)).toEqual(['Range', '1', '20', '21']);
     change(select(), '20');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20');
     expect(host.querySelector('.detail .badges')?.textContent).toContain('level 20');
     change(select(), 'range');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
 
     // Another gem keeps the level asked for as near as it has one, and none for a gem with no levels.
     change(select(), '20');
@@ -789,18 +789,18 @@ describe('Tooltips sheet', () => {
 
   it('lets a skill of one fixed level be corrupted for its quality, with no change of level, and a support not at all', async () => {
     const source = await loadGemSource('/d/gems', fetchers(gemFiles()));
-    const iceNova = source.gems.SkillGemIceNova!;
-    const fixed = { ...source, gems: { ...source.gems, SkillGemIceNova: { ...iceNova, minLevel: 20, maxLevel: 20 } } };
+    const iceNova = source.gems['Metadata/Items/Gems/SkillGemIceNova']!;
+    const fixed = { ...source, gems: { ...source.gems, 'Metadata/Items/Gems/SkillGemIceNova': { ...iceNova, minLevel: 20, maxLevel: 20 } } };
 
-    expect(corruptionsOf(fixed, { key: 'SkillGemIceNova', level: 20 })).toContain(0);
+    expect(corruptionsOf(fixed, { key: 'Metadata/Items/Gems/SkillGemIceNova', level: 20 })).toContain(0);
     expect(corruptionsOf(fixed, { key: 'SupportGemFire', level: 1 })).toEqual([]);
-    expect(globalLevelsOf(source, { key: 'SkillGemIceNova', level: 1 })).toEqual([19, 20]);
+    expect(globalLevelsOf(source, { key: 'Metadata/Items/Gems/SkillGemIceNova', level: 1 })).toEqual([19, 20]);
     expect(globalLevelsOf(source, { key: 'SupportGemFire', level: 1 })).toEqual([]);
   });
 
   it('leaves out of a link what the gem cannot have', async () => {
     const source = await loadGemSource('/d/gems', fetchers(gemFiles()));
-    const ice = (options: Omit<GemPick, 'kind' | 'key'> & { key?: string }): GemPick => ({ kind: 'gem', key: 'SkillGemIceNova', ...options });
+    const ice = (options: Omit<GemPick, 'kind' | 'key'> & { key?: string }): GemPick => ({ kind: 'gem', key: 'Metadata/Items/Gems/SkillGemIceNova', ...options });
     const expectFitted = (asked: Parameters<typeof ice>[0], fitted: Parameters<typeof ice>[0]) => expect(fittedGem(source, ice(asked))).toEqual(ice(fitted));
 
     expectFitted({ level: 20, quality: 99 }, { level: 20, quality: 20 });
@@ -819,13 +819,13 @@ describe('Tooltips sheet', () => {
     expectFitted({ key: 'SkillGemBare', level: 1, corruption: 1 }, { key: 'SkillGemBare', level: 1, corruption: 0 });
     expectFitted({ key: 'Gone', level: 1, quality: 99 }, { key: 'Gone', level: 1, quality: 99 });
 
-    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20&quality=99', { ...files(), ...gemFiles() });
+    const host = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20&quality=99', { ...files(), ...gemFiles() });
 
     expect(host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent).toContain('Quality: +20%');
   });
 
   it("shows a gem at a quality, corrupted and in the advanced view, as far as gem-core's limits go", async () => {
-    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20', { ...files(), ...gemFiles() });
+    const host = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', { ...files(), ...gemFiles() });
     const selects = () => [...host.querySelectorAll<HTMLSelectElement>('.stage-options select')];
     const values = (at: number) => [...selects()[at]!.options].map((option) => option.textContent);
     const shown = () => host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent;
@@ -836,7 +836,7 @@ describe('Tooltips sheet', () => {
     change(selects()[2], '1');
     expect(values(1).at(-1)).toBe('23%');
     change(selects()[1], '23');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20&quality=23&corruption=1');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20&quality=23&corruption=1');
     expect(shown()).toContain('20 Levels from Gem (Max)');
     expect(shown()).toContain('+1 Level from Corruption');
     expect(shown()).not.toContain('Additional Effects From Quality');
@@ -863,15 +863,15 @@ describe('Tooltips sheet', () => {
 
     // Over the range there is no level to change; what is picked stays otherwise.
     change(selects()[0], 'range');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&quality=23&corruption=0');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&quality=23&corruption=0');
     expect(values(2)).toEqual(['None', 'Corrupted']);
     click(twice());
     // Uncorrupted again, it has 20% at most.
     change(selects()[2], 'none');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&quality=20');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&quality=20');
     expect(shown()).toContain('Quality: +20%');
     change(selects()[1], 'any');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
 
     // A support takes neither.
     click(byText(host, '.node-row .name', 'Fire Attunement')?.closest('button'));
@@ -879,16 +879,16 @@ describe('Tooltips sheet', () => {
   });
 
   it("adds the levels of a character's modifiers to a gem, on a row of their own", async () => {
-    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=1', { ...files(), ...gemFiles() });
+    const host = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=1', { ...files(), ...gemFiles() });
     const select = () => host.querySelectorAll<HTMLSelectElement>('.stage-options select')[3];
     const shown = () => host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent;
 
     expect([...select()!.options].map((option) => option.textContent)).toEqual(['None', '+19 levels', '+20 levels']);
     change(select(), '19');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=1&global=19');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=1&global=19');
     expect(shown()).toContain('+19 Levels from Global Modifiers');
     change(select(), 'none');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=1');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=1');
     expect(shown()).not.toContain('Global Modifiers');
     // At the last level there is data of, none can be added.
     change(host.querySelector<HTMLSelectElement>('.stage-options select')!, '20');
@@ -916,12 +916,12 @@ describe('Tooltips sheet', () => {
     click(byText(host, '.top-bar [role=radio]', 'Keywords'));
     expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
     change(host.querySelector('.stage-options select'), '20');
-    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20');
   });
 
   it('starts another pick centred, and keeps where the tooltip was moved while its options change', async () => {
     layOutStage();
-    const host = await open('?sheet=tooltips&gem=SkillGemIceNova', { ...files(), ...gemFiles() });
+    const host = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova', { ...files(), ...gemFiles() });
     const frame = () => host.querySelector<HTMLElement>('.tooltip-frame')!;
     const pan = () => {
       act(() => {
@@ -941,11 +941,11 @@ describe('Tooltips sheet', () => {
 
   it("says why a gem's tooltip did not build, and keeps the sheet", async () => {
     const served = { ...files(), ...gemFiles(), '/d/tooltips/tooltips.json': { ...tooltipsJson(), strings: {} } };
-    const host = await open('?sheet=tooltips&gem=SkillGemIceNova', served);
+    const host = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova', served);
 
     expect(host.querySelector('.tooltip-stage .caption')?.textContent).toContain('The tooltip did not build: TooltipInputError: no client string');
     expect(host.querySelector('.detail h2')?.textContent).toBe('The tooltip did not build');
-    expect(host.querySelector('.detail .badges')?.textContent).toBe('SkillGemIceNova');
+    expect(host.querySelector('.detail .badges')?.textContent).toBe('Metadata/Items/Gems/SkillGemIceNova');
   });
 
   it('lists the lineage chip only when a gem is one', () => {
@@ -982,7 +982,7 @@ describe('Tooltips sheet', () => {
     const hold = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20', { ...files(), ...gemFiles() }, hold);
+    const host = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', { ...files(), ...gemFiles() }, hold);
 
     expect(byText(host, '[role=radio]', 'Gems')?.getAttribute('aria-checked')).toBe('true');
     expect(host.querySelector('.tooltip-stage .caption')?.textContent).toBe('Loading the gems...');
@@ -992,7 +992,7 @@ describe('Tooltips sheet', () => {
     expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
     expect(host.querySelector('.node-row[aria-current=true] .name')?.textContent).toBe('Ice Nova');
 
-    const failed = await open('?sheet=tooltips&gem=SkillGemIceNova', files());
+    const failed = await open('?sheet=tooltips&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova', files());
 
     expect(failed.querySelector('.tooltip-stage .caption')?.textContent).toContain('missing /d/gems/meta.json');
   });

@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `gems`, `requirements` and `scaling` have each gem by the game's whole id of its item
+  (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
+
 ### Added
 
 - `Gem.hash`: the game's number of the gem's item, `BaseItemTypes.HASH32`, for information: nothing is

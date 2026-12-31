@@ -131,7 +131,7 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   Where a stat comes twice, the two add up. Raw is the game's unit,
   not always the line's: a stat id that ends in `per_minute` is written per second.
 - **`grantedSkill` is the skill the node grants**, by its gem's key in
-  gem-extractor's data (`"SkillGemExsanguinate"` on Blood Barbs), on a node, an
+  gem-extractor's data (`Metadata/Items/Gems/SkillGemExsanguinate` on Blood Barbs), on a node, an
   override's node and a variant pick (`variantEffects`, `skillOverrides`), only when
   it grants one. A passive grants at most one. Read it, not the "Grants Skill" line:
   that has the name alone, which several gems share.

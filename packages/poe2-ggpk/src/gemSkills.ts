@@ -8,7 +8,7 @@ import type { GgpkSource } from './source.js';
 
 /** The skill a gem grants, as an item's tooltip names it. */
 export interface GemSkill {
-  /** The skill's gem, by the key `@poe2-toolkit/gem-extractor` files it under (`SkillGemSkeletalWarriorWeaponSkill`). */
+  /** The skill's gem, by the game's id of its item, `@poe2-toolkit/gem-extractor`'s key (`Metadata/Items/Gems/SkillGemPurityOfFire`). */
   gem: string;
   /** The name the item's tooltip shows (`ActiveSkills.DisplayedName`): "Skeletal Warrior Minion". */
   name: string;
@@ -48,11 +48,6 @@ interface GrantedEffectRow { ActiveSkill?: number | null }
 interface ActiveSkillRow { DisplayedName?: string; Icon_DDSFile?: string }
 interface ItemExperiencePerLevelRow { ItemExperienceType?: number | null; ItemCurrentLevel?: number | null }
 interface BaseItemTypeRow { Id?: string }
-
-/** The last `/` segment of a game id: the key gem-extractor files a gem under. */
-function lastSegment(id: string): string {
-  return id.slice(id.lastIndexOf('/') + 1);
-}
 
 /**
  * The levels of each gem progression (`SkillGems.ItemExperienceType`), from its `ItemExperiencePerLevel` rows' own
@@ -109,7 +104,7 @@ export async function gemSkills(source: GgpkSource): Promise<(gemRow: number) =>
     const levels = progressions.get(gem!.ItemExperienceType ?? -1) ?? { lowest: 1, highest: 1 };
 
     return {
-      gem: lastSegment(id),
+      gem: id,
       name: active.DisplayedName,
       icon: active.Icon_DDSFile || null,
       maxLevel: levels.highest,

@@ -139,7 +139,7 @@ interface SkillGemRow { BaseItemType?: number | null }
 interface BaseItemTypeRow { Id?: string; Name?: string }
 
 /**
- * The gem of the skill a passive grants, by the key gem-extractor files it under: the last segment of its item's id.
+ * The gem of the skill a passive grants, by the key gem-extractor files it under: its item's id.
  * @throws when `BaseItemTypes` was decoded without `Id`, which would read as a passive that grants nothing.
  */
 export function grantedSkillOf(row: PassiveSkillRow, skillGems: SkillGemRow[], baseItemTypes: BaseItemTypeRow[]): { grantedSkill?: string } {
@@ -154,7 +154,7 @@ export function grantedSkillOf(row: PassiveSkillRow, skillGems: SkillGemRow[], b
     throw new Error("BaseItemTypes was decoded without Id: decode the columns tree-extractor's GGPK_COLUMNS lists");
   }
 
-  return { grantedSkill: item.Id.slice(item.Id.lastIndexOf('/') + 1) };
+  return { grantedSkill: item.Id };
 }
 
 /** Lines for effects outside `Stats` (granted skill, granted passive points), matching PoB's export. */
@@ -233,7 +233,7 @@ export interface ExportNode {
   /** What each of {@link ExportNode.statIds} is worth, raw, in the same order and as many. A stat that comes twice adds up. */
   statValues?: number[];
   /**
-   * The skill the node grants, by its gem's key in gem-extractor's data (`"SkillGemExsanguinate"`), only when it grants
+   * The skill the node grants, by its gem's key in gem-extractor's data (`"Metadata/Items/Gems/SkillGemExsanguinate"`), only when it grants
    * one. A variant node's picks and an override's node each have their own.
    */
   grantedSkill?: string;

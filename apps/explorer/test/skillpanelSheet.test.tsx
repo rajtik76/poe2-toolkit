@@ -160,8 +160,8 @@ describe('the skills sheet', () => {
     const gems = files['/d/gems/gems.json'] as Record<string, object>;
     const host = await open('&skill=0', {
       files: {
-        '/d/gems/gems.json': { ...gems, SkillGemExsanguinate: { ...gems.SkillGemBonestorm, name: 'Exsanguinate' } },
-        '/d/gems/gem_requirements.json': { SkillGemExsanguinate: { name: 'Exsanguinate', levels: { 7: { requiredLevel: 22 }, 8: { requiredLevel: 26 } } } },
+        '/d/gems/gems.json': { ...gems, 'Metadata/Items/Gems/SkillGemExsanguinate': { ...gems['Metadata/Items/Gem/SkillGemBonestorm'], name: 'Exsanguinate' } },
+        '/d/gems/gem_requirements.json': { 'Metadata/Items/Gems/SkillGemExsanguinate': { name: 'Exsanguinate', levels: { 7: { requiredLevel: 22 }, 8: { requiredLevel: 26 } } } },
       },
     });
     const detail = () => host.querySelector('.detail')?.textContent;
@@ -247,8 +247,8 @@ describe('the skills sheet', () => {
     const spell = { requires: ['Spell'], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false };
     const host = await open('', {
       files: {
-        '/d/gems/gems.json': { ...gems, SkillGemSpellTotem: { ...gems.SkillGemBonestorm, name: 'Spell Totem', type: 'meta' }, SkillGemContagion: { ...gems.SkillGemBonestorm, name: 'Contagion' } },
-        '/d/gems/gem_scaling.json': { ...scaling, SkillGemSpellTotem: { ...scaling.SkillGemBonestorm, grantedSkills: [{ name: null, skillTypes: null, supportRule: spell }] } },
+        '/d/gems/gems.json': { ...gems, 'Metadata/Items/Gems/SkillGemSpellTotem': { ...gems['Metadata/Items/Gem/SkillGemBonestorm'], name: 'Spell Totem', type: 'meta' }, 'Metadata/Items/Gems/SkillGemContagion': { ...gems['Metadata/Items/Gem/SkillGemBonestorm'], name: 'Contagion' } },
+        '/d/gems/gem_scaling.json': { ...scaling, 'Metadata/Items/Gems/SkillGemSpellTotem': { ...scaling['Metadata/Items/Gem/SkillGemBonestorm'], grantedSkills: [{ name: null, skillTypes: null, supportRule: spell }] } },
       },
     });
 
@@ -314,10 +314,10 @@ describe('the skills sheet', () => {
     const files = await skillpanelSheetFiles();
     const gems = { ...(files['/d/gems/gems.json'] as Record<string, unknown>) };
 
-    delete gems['SupportGemBurgeon'];
+    delete gems['Metadata/Items/Gem/SupportGemBurgeon'];
     const lacking = await open('&skill=1&socket=0', { files: { '/d/gems/gems.json': gems } });
 
-    expect(title(lacking)).toBe('SupportGemBurgeon');
+    expect(title(lacking)).toBe('Metadata/Items/Gem/SupportGemBurgeon');
     expect(lacking.querySelector('.detail-head .badges')?.textContent).toContain('unknown');
   });
 

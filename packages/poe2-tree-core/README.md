@@ -120,7 +120,7 @@ interface TreeNode {
 
   statIds?: string[];              // the stats behind the lines, by id (tree-extractor's data only)
   statValues?: number[];           // what each of them is worth, raw, in the same order
-  grantedSkill?: string;           // the skill it grants, a gem-extractor key: "SkillGemExsanguinate" (tree-extractor's data only)
+  grantedSkill?: string;           // the skill it grants, a gem-extractor key: 'Metadata/Items/Gems/SkillGemExsanguinate' (tree-extractor's data only)
 
   // kind flags (optional; absence = plain small node)
   isNotable?: boolean;
@@ -714,7 +714,7 @@ type AscendancySkill = {
   node: number;         // as a build's `allocated` has it
   ascendancy: string;   // the build key: "Blood Mage"
 } & (
-  | { gem: string }     // a gem-extractor key: "SkillGemExsanguinate"
+  | { gem: string }     // a gem-extractor key: 'Metadata/Items/Gems/SkillGemExsanguinate'
   | { options: { id: number; gem: string | null }[] } // a variant node's picks, in game order
 );
 ```
@@ -735,9 +735,9 @@ import { buildAscendancySkills } from '@poe2-toolkit/tree-core';
 const skills = JSON.parse(readFileSync('./public/tree/ascendancy-skills.json', 'utf8'));
 
 console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415] }));
-// [ 'SkillGemAscendancyLifeRemnants' ]
+// [ 'Metadata/Items/Gem/SkillGemAscendancyLifeRemnants' ]
 console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415, 26282] }));
-// [ 'SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate' ]
+// [ 'Metadata/Items/Gem/SkillGemAscendancyLifeRemnants', 'Metadata/Items/Gems/SkillGemExsanguinate' ]
 ```
 
 These are all the skills the nodes grant, a triggered one and a minion's command among

@@ -83,7 +83,7 @@ export function itemsJson(): ItemData {
       width: 2,
       height: 2,
       grantedSkills: [
-        { gem: 'SkillGemShieldBlock', name: 'Raise Shield', icon: 'Art/2DArt/SkillIcons/Block.dds', maxLevel: 20, source: 'implicit', offHandOnly: false },
+        { gem: 'Metadata/Items/Gem/SkillGemShieldBlock', name: 'Raise Shield', icon: 'Art/2DArt/SkillIcons/Block.dds', maxLevel: 20, source: 'implicit', offHandOnly: false },
       ],
     }),
     // No class line: the base of a unique the data does not link.
@@ -225,7 +225,7 @@ export function itemSheetFiles(): Record<string, unknown> {
     gearCategory: 'Wand',
     icon: 'Art/Wand.dds',
     tags: ['wand', 'default'],
-    grantedSkills: [{ gem: 'SkillGemIceNova', name: 'Ice Nova', icon: null, maxLevel: 20, source: 'inherent', offHandOnly: false }],
+    grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemIceNova', name: 'Ice Nova', icon: null, maxLevel: 20, source: 'inherent', offHandOnly: false }],
   });
   const items: ItemData = {
     ...itemsJson(),

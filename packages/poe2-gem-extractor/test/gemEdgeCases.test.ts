@@ -89,9 +89,9 @@ describe('buildGems with sparse rows', () => {
   it('builds a gem that has only its base item as an active, white, untagged gem with no text, art or scaling', async () => {
     const { gems, requirements, scaling } = await buildGems(source);
 
-    expect(gems.Bare).toMatchObject({ name: '', kind: 'active', type: 'active', color: 'w', tags: [], description: null, icon: null, hoverImage: null, itemArt: null, maxLevel: 1 });
-    expect(requirements.Bare).toBeUndefined();
-    expect(scaling.Bare).toBeUndefined();
+    expect(gems['Metadata/Items/Gems/Bare']).toMatchObject({ name: '', kind: 'active', type: 'active', color: 'w', tags: [], description: null, icon: null, hoverImage: null, itemArt: null, maxLevel: 1 });
+    expect(requirements['Metadata/Items/Gems/Bare']).toBeUndefined();
+    expect(scaling['Metadata/Items/Gems/Bare']).toBeUndefined();
   });
 
   it("gives a gem of the game's meta type its name, and the kind spirit it had first", async () => {
@@ -104,36 +104,36 @@ describe('buildGems with sparse rows', () => {
   it('skips a row with no base item, and drops a tag the table lacks', async () => {
     const { gems } = await buildGems(source);
 
-    expect(Object.keys(gems).sort()).toEqual(['Bare', 'Curve', 'Meta', 'Nameless', 'NoGrant', 'Parent']);
-    expect(gems.NoGrant?.tags).toEqual([]);
+    expect(Object.keys(gems).sort()).toEqual(['Bare', 'Curve', 'Meta', 'Nameless', 'NoGrant', 'Parent'].map((name) => `Metadata/Items/Gems/${name}`));
+    expect(gems['Metadata/Items/Gems/NoGrant']?.tags).toEqual([]);
   });
 
   it('renders the support of a meta gem through the meta file', async () => {
     const { scaling } = await buildGems(source);
 
-    expect(scaling.Meta?.levels[0]?.stats).toEqual([{ text: 'Meta Only +7', min: 7, max: 7 }]);
+    expect(scaling['Metadata/Items/Gems/Meta']?.levels[0]?.stats).toEqual([{ text: 'Meta Only +7', min: 7, max: 7 }]);
   });
 
   it("gives a further skill the game's marked name beside the name the player reads", async () => {
     const { scaling } = await buildGems(source);
-    const [growth] = scaling.Parent!.grantedSkills;
+    const [growth] = scaling['Metadata/Items/Gems/Parent']!.grantedSkills;
 
     expect(growth).toMatchObject({ id: 'Growth', name: 'Accelerated Growth (Spell)', nameMarkup: 'Accelerated Growth (<<support_context_spell>>)' });
   });
 
   it("labels the skills of a gem whose base item has no name with the empty name, rather than failing", async () => {
     const { gems, scaling } = await buildGems(source);
-    const [mute, echo] = scaling.Nameless!.grantedSkills;
+    const [mute, echo] = scaling['Metadata/Items/Gems/Nameless']!.grantedSkills;
 
-    expect(gems.Nameless?.name).toBe('');
-    expect(scaling.Nameless?.label).toBe('');
+    expect(gems['Metadata/Items/Gems/Nameless']?.name).toBe('');
+    expect(scaling['Metadata/Items/Gems/Nameless']?.label).toBe('');
     expect([mute?.label, echo?.label]).toEqual(['', '']);
   });
 
   it('builds a requirement curve from per-level rows in any order, a row with no level skipped and no progression reading as level 1', async () => {
     const { requirements } = await buildGems(source);
 
-    expect(requirements.Curve?.levels).toEqual({
+    expect(requirements['Metadata/Items/Gems/Curve']?.levels).toEqual({
       1: { requiredLevel: 1, str: 0, dex: 0, int: 0 },
       2: { requiredLevel: 1, str: 0, dex: 0, int: 0 },
     });

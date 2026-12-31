@@ -79,12 +79,12 @@ answer which skills a support can support, from `skillTypes` and `supportRule`
 ```ts
 import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-extractor';
 
-const exposure = data.gems.SupportGemStripAway.supportRule!;    // Potent Exposure
-const mark = data.gems.SkillGemFreezingMark.skillTypes!;
+const exposure = data.gems['Metadata/Items/Gem/SupportGemStripAway'].supportRule!;    // Potent Exposure
+const mark = data.gems['Metadata/Items/Gem/SkillGemFreezingMark'].skillTypes!;
 
 canSupport(exposure, mark);                                      // false
 // Charged Mark, socketed in Freezing Mark, grants a triggered Hit of its own:
-const trigger = data.scaling.SupportGemChargedMark.grantedSkills.find((skill) => skill.skillTypes)!;
+const trigger = data.scaling['Metadata/Items/Gems/SupportGemChargedMark'].grantedSkills.find((skill) => skill.skillTypes)!;
 canSupport(exposure, trigger.skillTypes!);                       // true
 
 // The types the skill's other supports add count too:
@@ -105,7 +105,7 @@ supports grant (Charged Mark's trigger) and its supports' rules:
 import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
 
 const skills = build.map(({ gem, supports }) => panelSkill(data, gem, supports)!);
-supportPanel(data.gems.SupportGemStripAway.supportRule!, skills);
+supportPanel(data.gems['Metadata/Items/Gem/SupportGemStripAway'].supportRule!, skills);
 ```
 
 These functions are also
@@ -124,7 +124,7 @@ to know, one entry per socket over all its skills:
 import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
 
 const socketed = build.flatMap(({ supports }) => supports.map((key) => data.gems[key]!));
-supportBrackets(data.gems.SupportGemMomentum, socketed, { isSocketed: false }); // { dex: 20 } with three Dex supports socketed, for tooltip-core
+supportBrackets(data.gems['Metadata/Items/Gems/SupportGemMomentum'], socketed, { isSocketed: false }); // { dex: 20 } with three Dex supports socketed, for tooltip-core
 ```
 
 It, `supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS` are also exported
@@ -138,16 +138,17 @@ this section is the shape and the rules that the types alone don't tell you.
 
 ### `data`: the gems (`GemData`)
 
-`GemData` has three maps, `gems`, `requirements` and `scaling`, all keyed by the **last path segment of the base item
-id** (Path of Building's `normalizeGemId`, e.g. `SkillGemIceNova`); the last
-segment wins on a collision, matching how a consumer looks gems up. Beside them it has `tooltipArt`,
+`GemData` has three maps, `gems`, `requirements` and `scaling`, all keyed by the **game's id of the gem's item**,
+the cell `BaseItemTypes.Id` as it is (`Metadata/Items/Gems/SkillGemIceNova`). It is the unique
+identifier of a gem, the one Path of Building looks a gem up by; every package that names a gem
+takes it. Beside them it has `tooltipArt`,
 `kalguuranSupportLimits` and `grantedSkillSockets`, described below.
 
 `data.gems` maps that key to a `Gem`. An active gem and a support gem, some
 of their fields:
 
 ```json
-"SkillGemIceNova": {
+"Metadata/Items/Gems/SkillGemIceNova": {
   "itemId": "Metadata/Items/Gems/SkillGemIceNova",
   "hash": 2105283778,
   "name": "Ice Nova",
@@ -161,7 +162,7 @@ of their fields:
   "itemArt": "Art/2DItems/Gems/New/IceNovaSkillGem.dds"
 }
 
-"SupportGemFireInfusion": {
+"Metadata/Items/Gems/SupportGemFireInfusion": {
   "itemId": "Metadata/Items/Gems/SupportGemFireInfusion",
   "name": "Fire Attunement",
   "kind": "support",
@@ -179,7 +180,7 @@ of their fields:
 attribute/level curve, keyed by gem level:
 
 ```json
-"SkillGemIceNova": {
+"Metadata/Items/Gems/SkillGemIceNova": {
   "name": "Ice Nova",
   "levels": {
     "1": { "requiredLevel": 1, "str": 0, "dex": 0, "int": 0 },
@@ -194,11 +195,9 @@ The rules the shape alone doesn't tell you:
 - **`hash` is the game's number of the gem's item**, `BaseItemTypes.HASH32`. It is given for
   information only: the id is the identifier, and nothing is keyed or linked by the
   number.
-- **`itemId` is the whole id of the gem's item**, `BaseItemTypes.Id` as the
-  table has it; the key is its last segment. The folder does not follow from the
-  key: most gems are under `Metadata/Items/Gems/` or `Metadata/Items/Gem/`, and
-  a few under `Metadata/items/Gems/`, with a lower-case `i`. Path of Building
-  looks a gem up by this id, so an export writes `itemId`, not the key.
+- **`itemId` is the gem's key again**, `BaseItemTypes.Id` as the table has it, for an entry
+  read without it. Never put an id together from a gem's name: most gems are under `Metadata/Items/Gems/` or `Metadata/Items/Gem/`, and
+  a few under `Metadata/items/Gems/`, with a lower-case `i`.
 - **A gem named after its monster has a `nameTemplate`.** The game names three
   gems with a slot it fills per gem instance: `"Spectre: {0}"`,
   `"Companion: {0}"`, `"Soul Crystal: {0}"`. For those `name` is the part
@@ -395,7 +394,7 @@ scaling per gem level, plus quality bonus lines. Some of its fields, without the
 levels between (each line also has its `markup`, the keyword links kept):
 
 ```json
-"SkillGemArc": {
+"Metadata/Items/Gems/SkillGemArc": {
   "name": "Arc",
   "levels": [
     {
@@ -535,7 +534,7 @@ The rules the shape alone doesn't tell you:
   const scaling = JSON.parse(readFileSync('./public/gems/gem_scaling.json', 'utf8'));
 
   // Arc at level 17 with 20% quality
-  qualityLines(scaling.SkillGemArc.qualityBonuses, 17, 20);
+  qualityLines(scaling['Metadata/Items/Gems/SkillGemArc'].qualityBonuses, 17, 20);
   // [{ set: 0, bonus: ['Chains +2(0-2) times'], own: ['[Chain|Chains] 8 times'], total: ['[Chain|Chains] 10 times'] }]
   ```
 

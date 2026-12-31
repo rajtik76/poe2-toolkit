@@ -143,7 +143,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
         .map((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('').trim()));
     // Blood Strap, a Conqueror's belt: the skill at its level, and the modifier's own line, fractured.
     const belt = shown({
-      name: 'Ornate Belt', rarity: 'rare', grantedSkills: [{ gem: 'SkillGemPurityOfFire', level: 18 }],
+      name: 'Ornate Belt', rarity: 'rare', grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemPurityOfFire', level: 18 }],
       implicits: [{ id: 'BeltImplicitReducedCharmChargesUsed1', values: [-15] }, { id: 'BeltImplicitCharmSlots2', values: [1] }],
       explicits: [{ id: 'ConquerorsBeltPurityOfFire1', values: [1], fractured: true }],
     });
@@ -217,7 +217,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     };
     const { title, subtitle, sections } = buildTooltip({
       ...itemInstanceInput({ items, augments: {}, mods, descriptions }, ego)!,
-      itemLevel: 81, advanced: true, grantedSkills: [{ gem: 'SkillGemPowerSiphon', level: 18 }], character: { level: 60, str: 99, dex: 99, int: 99 },
+      itemLevel: 81, advanced: true, grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemPowerSiphon', level: 18 }], character: { level: 60, str: 99, dex: 99, int: 99 },
     }, data);
     const words = (line: Line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join('').trim();
 
@@ -395,7 +395,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       const { usual, advanced } = shown(rule, {
         itemLevel: 79, quality: 20, corrupted: true,
         explicits: [own('UniqueMaximumLifeIncrease8', 9), own('UniqueGlobalCorruptedSpellSkillLevel1', 2), own('UniqueIncreasedCastSpeed20', 11), own('UniqueIntelligence11', 25), own('UniqueSpellsThatCostLifeGainDamageAsExtraPhys1', 71)],
-      }, { grantedSkills: [{ gem: 'SkillGemMirrorOfRefraction', level: 17 }] });
+      }, { grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemMirrorOfRefraction', level: 17 }] });
 
       expect(advanced.symbol).toBe(data.art.item!.vaalSymbol);
       expect(usual.sections.map((section) => section.map(words))).toEqual([
@@ -779,7 +779,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     const named = (base: string, explicits: string[], grantedSkills: TooltipItemGrantedSkill[]) =>
       itemSkillLines({ item: items[base]!, mods, explicits, grantedSkills }, data).map((line) => line.map((span) => span.text).join('').trim());
 
-    expect(named('Siphoning Wand', ['UniqueGrantsElementalPowerSkill'], [{ gem: 'SkillGemPowerSiphon', level: 18 }])).toEqual([
+    expect(named('Siphoning Wand', ['UniqueGrantsElementalPowerSkill'], [{ gem: 'Metadata/Items/Gems/SkillGemPowerSiphon', level: 18 }])).toEqual([
       'Grants Skill: Level 18 Power Siphon',
       'Grants Skill: Pinnacle of Power',
     ]);

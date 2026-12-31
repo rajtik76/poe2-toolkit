@@ -21,12 +21,12 @@ function gemsJson(): Record<string, Gem> {
   const skill = (name: string, types: string[]) => gem({ name, kind: 'active', color: 'b', icon: `Art/${name}.dds`, itemArt: `Art/${name}Item.dds`, skillTypes: { types, minionTypes: [], cannotBeSupported: false } });
 
   return {
-    SkillGemBonestorm: skill('Bonestorm', ['Spell', 'Hit']),
-    SkillGemSkeletalSniper: skill('Skeletal Sniper', ['Minion', 'Persistent']),
-    SkillGemSkeletalWarriorWeaponSkill: skill('Skeletal Warrior', ['Minion', 'Persistent']),
-    SupportGemBurgeon: supportGem('Burgeon', 'Channelling', ['Spell']),
-    SupportGemBrutality: supportGem('Brutality', 'Brutality', [], { supportRequirement: { str: 5, dex: 0, int: 0 } }),
-    SupportGemAcrimony: supportGem('Acrimony', 'Chaos', ['Spell']),
+    'Metadata/Items/Gem/SkillGemBonestorm': skill('Bonestorm', ['Spell', 'Hit']),
+    'Metadata/Items/Gems/SkillGemSkeletalSniper': skill('Skeletal Sniper', ['Minion', 'Persistent']),
+    'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill': skill('Skeletal Warrior', ['Minion', 'Persistent']),
+    'Metadata/Items/Gem/SupportGemBurgeon': supportGem('Burgeon', 'Channelling', ['Spell']),
+    'Metadata/Items/Gems/SupportGemBrutality': supportGem('Brutality', 'Brutality', [], { supportRequirement: { str: 5, dex: 0, int: 0 } }),
+    'Metadata/Items/Gem/SupportGemAcrimony': supportGem('Acrimony', 'Chaos', ['Spell']),
     SupportGemMinion: supportGem('Minion Mastery', 'Minions', ['Minion'], { lineage: true, socketArt: { backing: 'UI/MinionBacking', item: 'UI/MinionItem' } }),
   };
 }

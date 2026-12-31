@@ -652,7 +652,7 @@ export interface TooltipFlask {
 
 /** A skill an item grants, by its gem's id: its name, icon and levels are the data's (the item's base, else a mod on it, else `ItemTooltipInput.gems`). */
 export interface TooltipItemGrantedSkill {
-  /** The skill gem: gem-extractor's key, `SkillGemPurityOfFire`. */
+  /** The skill gem: the game's id of its item, gem-extractor's key: `Metadata/Items/Gems/SkillGemPurityOfFire`. */
   gem: string;
   /** The item's level of the skill, one its gem has; the gem's levels without it. */
   level?: number;

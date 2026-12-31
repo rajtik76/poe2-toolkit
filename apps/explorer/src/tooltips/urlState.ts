@@ -66,7 +66,7 @@ const CORRUPTIONS: Readonly<Record<string, Corruption>> = { 0: 0, 1: 1, '-1': -1
 
 /**
  * The pick from a query string: `?keyword=Ignite`, `?item=Heavy%20Belt&alt=1&quality=20`, `?augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
- * `?gem=SkillGemArc&level=18&quality=20&corruption=-1&global=3&alt=1`, else `?node=52847`; or none.
+ * `?gem=Metadata/Items/Gems/SkillGemArc&level=18&quality=20&corruption=-1&global=3&alt=1`, else `?node=52847`; or none.
  */
 export function readTooltipPick(search: string): TooltipPick | null {
   const params = new URLSearchParams(search);

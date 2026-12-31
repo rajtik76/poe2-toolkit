@@ -10,21 +10,21 @@ import type { GemSource } from './gemBundle';
  * damage over time) so most supports take something. Gem keys, in the order the boxes list them.
  */
 export const SAMPLE_SKILLS: readonly { gem: string; supports?: readonly string[] }[] = [
-  { gem: 'SkillGemOilGrenade' },
-  { gem: 'SkillGemHeraldOfIce' },
-  { gem: 'SkillGemPermafrostBolts' },
-  { gem: 'SkillGemFragmentationRounds' },
-  { gem: 'SkillGemThunderstorm' },
-  { gem: 'SkillGemWindDancer' },
-  { gem: 'SkillGemPlayerDefaultCrossbow' },
-  { gem: 'SkillGemShardScavenger' },
-  { gem: 'SkillGemEternalRage' },
-  { gem: 'SkillGemFreezingMark', supports: ['SupportGemPersistenceTwo', 'SupportGemEternalMark', 'SupportGemLightningExposure', 'SupportGemChargedMark'] },
-  { gem: 'SkillGemRaiseZombie' },
-  { gem: 'SkillGemInfernalCry' },
-  { gem: 'SkillGemSpark' },
-  { gem: 'SkillGemRollingSlam' },
-  { gem: 'SkillGemContagion' },
+  { gem: 'Metadata/Items/Gem/SkillGemOilGrenade' },
+  { gem: 'Metadata/Items/Gems/SkillGemHeraldOfIce' },
+  { gem: 'Metadata/Items/Gem/SkillGemPermafrostBolts' },
+  { gem: 'Metadata/Items/Gem/SkillGemFragmentationRounds' },
+  { gem: 'Metadata/Items/Gems/SkillGemThunderstorm' },
+  { gem: 'Metadata/Items/Gem/SkillGemWindDancer' },
+  { gem: 'Metadata/Items/Gem/SkillGemPlayerDefaultCrossbow' },
+  { gem: 'Metadata/Items/Gem/SkillGemShardScavenger' },
+  { gem: 'Metadata/Items/Gems/SkillGemEternalRage' },
+  { gem: 'Metadata/Items/Gem/SkillGemFreezingMark', supports: ['Metadata/Items/Gems/SupportGemPersistenceTwo', 'Metadata/Items/Gems/SupportGemEternalMark', 'Metadata/Items/Gems/SupportGemLightningExposure', 'Metadata/Items/Gems/SupportGemChargedMark'] },
+  { gem: 'Metadata/Items/Gems/SkillGemRaiseZombie' },
+  { gem: 'Metadata/Items/Gems/SkillGemInfernalCry' },
+  { gem: 'Metadata/Items/Gems/SkillGemSpark' },
+  { gem: 'Metadata/Items/Gems/SkillGemRollingSlam' },
+  { gem: 'Metadata/Items/Gems/SkillGemContagion' },
 ];
 
 /** The sample skills as gem-extractor's `supportPanel` reads them, each read by gem-core's `panelSkills`, a skill in a meta gem on its own. A key the data does not have is left out. */

@@ -45,7 +45,7 @@ const types = (list: string[], extra: Partial<NonNullable<Gem['skillTypes']>> = 
 /** A miniature gems.json: an active gem with every field set, a support with item art only, a templated spirit gem, one with no levels. */
 export function gemsJson(): Record<string, Gem> {
   return {
-    SkillGemIceNova: gem({
+    'Metadata/Items/Gems/SkillGemIceNova': gem({
       name: 'Ice Nova',
       kind: 'active',
       color: 'b',
@@ -79,7 +79,7 @@ export function gemsJson(): Record<string, Gem> {
       supportRule: { requires: ['Attack'], excludes: ['Triggered', 'Vaal', 'AND'], adds: ['Fire'], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false },
     }),
     // Its icon is its item art, one file under both fields. Gem data from before origins: the field is absent.
-    SkillGemSummonSpectre: withoutOrigins({
+    'Metadata/Items/Gems/SkillGemSummonSpectre': withoutOrigins({
       name: 'Spectre',
       nameTemplate: 'Spectre: {0}',
       kind: 'spirit',
@@ -104,7 +104,7 @@ export function gemsJson(): Record<string, Gem> {
 
 export function requirementsJson(): Record<string, GemRequirement> {
   return {
-    SkillGemIceNova: {
+    'Metadata/Items/Gems/SkillGemIceNova': {
       name: 'Ice Nova',
       levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 20: { requiredLevel: 90, str: 0, dex: 0, int: 157 } },
     },
@@ -113,7 +113,7 @@ export function requirementsJson(): Record<string, GemRequirement> {
       name: 'Fire Attunement',
       levels: { 1: { requiredLevel: 65, str: 0, dex: 0, int: 0 }, 2: { requiredLevel: 65, str: 0, dex: 0, int: 0 } },
     },
-    SkillGemSummonSpectre: {
+    'Metadata/Items/Gems/SkillGemSummonSpectre': {
       name: 'Spectre',
       levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 2: { requiredLevel: 3, str: 0, dex: 0, int: 0 } },
     },
@@ -149,7 +149,7 @@ export function scalingJson(): Record<string, GemScaling> {
   };
 
   return {
-    SkillGemIceNova: {
+    'Metadata/Items/Gems/SkillGemIceNova': {
       name: 'Ice Nova',
       label: 'Ice Nova',
       levels: [

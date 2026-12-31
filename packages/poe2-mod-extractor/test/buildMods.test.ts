@@ -531,8 +531,8 @@ describe('buildMods', () => {
     const mods = await buildMods(fakeSource());
 
     expect(mods.Desecrated?.grantedSkills).toEqual([
-      { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', maxLevel: 2 },
-      { gem: 'SkillGemCastOnBlock', name: 'Cast on Block', icon: 'Art/2DArt/SkillIcons/Missing.dds', maxLevel: 2 },
+      { gem: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', maxLevel: 2 },
+      { gem: 'Metadata/Items/Gems/SkillGemCastOnBlock', name: 'Cast on Block', icon: 'Art/2DArt/SkillIcons/Missing.dds', maxLevel: 2 },
     ]);
     // Row 13 (NoName) is named only by rows that grant nothing to show.
     expect(Object.entries(mods).filter(([, mod]) => mod.grantedSkills !== undefined).map(([id]) => id)).toEqual(['Desecrated']);

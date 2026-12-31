@@ -6,6 +6,11 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `GemSkill.gem` names the gem by the game's whole id of its item
+  (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
+
 ### Fixed
 
 - `renderRolled` writes a range in the order of the roll's ends, as the game's advanced view does (#138):

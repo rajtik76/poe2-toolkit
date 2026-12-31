@@ -106,7 +106,7 @@ describe('GemsScreen', () => {
 
     click(host.querySelector('.gem-grid [aria-label="Ice Nova"]'));
     expect(heading(host)).toBe('Ice Nova');
-    expect(window.location.search).toBe('?sheet=gems&gem=SkillGemIceNova');
+    expect(window.location.search).toBe('?sheet=gems&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
     click(host.querySelector('.bundle-row'));
     expect(heading(host)).toBe('Gem bundle');
     expect(window.location.search).toBe('?sheet=gems');
@@ -124,8 +124,8 @@ describe('GemsScreen', () => {
     const files = gemFiles();
     const gems = files['/d/gems/gems.json'] as Record<string, Gem>;
 
-    gems.SkillGemIceNova = { ...gems.SkillGemIceNova!, minLevel: 20, maxLevel: 20 };
-    window.history.replaceState(null, '', '/?sheet=gems&gem=SkillGemIceNova');
+    gems['Metadata/Items/Gems/SkillGemIceNova'] = { ...gems['Metadata/Items/Gems/SkillGemIceNova']!, minLevel: 20, maxLevel: 20 };
+    window.history.replaceState(null, '', '/?sheet=gems&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
     const host = render(<App base="/d" fetchers={fetchers(files)} />);
 
     await flush();
@@ -133,7 +133,7 @@ describe('GemsScreen', () => {
   });
 
   it('gives the card art in CSS variables an absolute URL, so a relative base is not re-based on the stylesheet', async () => {
-    window.history.replaceState(null, '', '/explorer/?sheet=gems&gem=SkillGemIceNova');
+    window.history.replaceState(null, '', '/explorer/?sheet=gems&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
     const host = render(<App base="./data" fetchers={fetchers(gemFiles('./data/gems'))} />);
     await flush();
 
@@ -180,7 +180,7 @@ describe('GemsScreen', () => {
       .map((field) => [field.querySelector('dt')?.textContent, field.querySelector('dd')?.textContent]));
 
     expect(rangeFields).toMatchObject({ costs: '(7-74) Mana', storedUses: 'null-2', spellCritChance: '12', attackDamage: 'null-150' });
-    expect(host.querySelector('.detail .gem-key')?.textContent).toBe('SkillGemIceNova');
+    expect(host.querySelector('.detail .gem-key')?.textContent).toBe('Metadata/Items/Gems/SkillGemIceNova');
     // The colour shows in its own colour, on the card and in the panel alike.
     expect([...host.querySelectorAll('.ui-badge.gem-color-b')].map((badge) => badge.textContent)).toEqual(['color b', 'color b']);
     expect([...host.querySelectorAll('.detail-head .ui-badge')].map((badge) => badge.textContent)).toEqual(['active', 'color b']);
@@ -192,7 +192,7 @@ describe('GemsScreen', () => {
     ]);
 
     change(level(host), '20');
-    expect(window.location.search).toBe('?sheet=gems&gem=SkillGemIceNova&level=20');
+    expect(window.location.search).toBe('?sheet=gems&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20');
     expect(card().textContent).toContain('Deals 131 to 196 Cold Damage');
     expect(card().textContent).toContain('Cold-Infused · attackDamage 130 · game text');
     // The requirement, Frost Burst's numbers (listed first), then the main skill's; the support has no level 20.
@@ -232,7 +232,7 @@ describe('GemsScreen', () => {
   });
 
   it('keeps the asked level and shows the nearest one a gem has', async () => {
-    const host = await open('&gem=SkillGemIceNova&level=20');
+    const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20');
 
     click(byText(host, '.gem-row', 'Fire Attunement'));
     // Its requirement curve reaches level 2, its scaling only level 1: the asked 20 shows as 2.
@@ -267,7 +267,7 @@ describe('GemsScreen', () => {
   });
 
   it('shows a gem with no scaling from its requirement curve, and one with no levels at all', async () => {
-    const host = await open('&gem=SkillGemSummonSpectre');
+    const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemSummonSpectre');
 
     expect([...level(host)!.options].map((option) => option.value)).toEqual(['1', '2']);
     // One file under icon and itemArt shows once.
@@ -363,7 +363,7 @@ describe('GemsScreen', () => {
 
   it("draws the gem's tooltip at the level shown and over its levels, once the tooltip data loads", async () => {
     const served = { ...gemFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.2' }, '/d/tooltips/tooltips.json': tooltipsJson() };
-    const host = await open('&gem=SkillGemIceNova&level=20', served);
+    const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', served);
 
     click(tab(host, 'Tooltip'));
     expect(caption(host)).toBe("Tooltip · buildTooltip({ kind: 'gem', gem, scaling, requirement, level: 20 }, tooltipData)");
@@ -380,7 +380,7 @@ describe('GemsScreen', () => {
 
   it("says why the gem's tooltip did not build, as with tooltip data from before gem tooltips", async () => {
     const served = { ...gemFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.2' }, '/d/tooltips/tooltips.json': { ...tooltipsJson(), strings: {} } };
-    const host = await open('&gem=SkillGemIceNova&level=20', served);
+    const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', served);
 
     click(tab(host, 'Tooltip'));
     expect(caption(host)).toContain('Tooltip · buildTooltip failed: TooltipInputError: no client string');
@@ -388,7 +388,7 @@ describe('GemsScreen', () => {
   });
 
   it("says the gem's tooltip waits for the tooltip data", async () => {
-    const host = await open('&gem=SkillGemIceNova');
+    const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
 
     click(tab(host, 'Tooltip'));
     expect(caption(host)).toBe("Tooltip · waiting for tooltip-extractor's tooltips.json");

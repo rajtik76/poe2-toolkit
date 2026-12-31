@@ -574,12 +574,12 @@ describe('the tooltip of the gem an item links', () => {
     const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
     const popup = gemPopupOf(gems, tooltipsJson(), '/d/gems', '/d/tooltips');
 
-    expect(popup({ key: 'SkillGemIceNova', level: 1 })?.tooltip.title.map((span) => span.text).join('')).toBe('Ice Nova');
-    expect(popup({ key: 'SkillGemIceNova' })?.artUrl('Art/Other')).toBe('/d/tooltips/icons/Art/Other.png');
+    expect(popup({ key: 'Metadata/Items/Gems/SkillGemIceNova', level: 1 })?.tooltip.title.map((span) => span.text).join('')).toBe('Ice Nova');
+    expect(popup({ key: 'Metadata/Items/Gems/SkillGemIceNova' })?.artUrl('Art/Other')).toBe('/d/tooltips/icons/Art/Other.png');
     expect(popup({ key: 'Nope' })).toBeNull();
-    expect(gemPopupOf(null, tooltipsJson(), '/d/gems', '/d/tooltips')({ key: 'SkillGemIceNova' })).toBeNull();
+    expect(gemPopupOf(null, tooltipsJson(), '/d/gems', '/d/tooltips')({ key: 'Metadata/Items/Gems/SkillGemIceNova' })).toBeNull();
     // Tooltip data without a gem's art: no popup rather than an error.
-    expect(gemPopupOf(gems, { ...tooltipsJson(), art: {} } as never, '/d/gems', '/d/tooltips')({ key: 'SkillGemIceNova' })).toBeNull();
+    expect(gemPopupOf(gems, { ...tooltipsJson(), art: {} } as never, '/d/gems', '/d/tooltips')({ key: 'Metadata/Items/Gems/SkillGemIceNova' })).toBeNull();
   });
 });
 

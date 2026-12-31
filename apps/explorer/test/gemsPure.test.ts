@@ -44,7 +44,7 @@ describe('gemQuery', () => {
   const entries = gemEntries(gemsJson());
 
   it('lists the gems by name', () => {
-    expect(entries.map((entry) => entry.key)).toEqual(['SkillGemBare', 'SupportGemFire', 'SkillGemIceNova', 'SkillGemSummonSpectre']);
+    expect(entries.map((entry) => entry.key)).toEqual(['SkillGemBare', 'SupportGemFire', 'Metadata/Items/Gems/SkillGemIceNova', 'Metadata/Items/Gems/SkillGemSummonSpectre']);
   });
 
   it('keeps two gems of one name in key order', () => {
@@ -62,16 +62,16 @@ describe('gemQuery', () => {
       findGems(entries, query, new Set(kinds) as never, new Set(colors) as never).map((entry) => entry.key);
 
     expect(keys('  ')).toHaveLength(4);
-    expect(keys('ICE')).toEqual(['SkillGemIceNova']);
-    expect(keys('{0}')).toEqual(['SkillGemSummonSpectre']);
+    expect(keys('ICE')).toEqual(['Metadata/Items/Gems/SkillGemIceNova']);
+    expect(keys('{0}')).toEqual(['Metadata/Items/Gems/SkillGemSummonSpectre']);
     expect(keys('supportgem')).toEqual(['SupportGemFire']);
-    expect(keys('cold')).toEqual(['SkillGemIceNova']);
-    expect(keys('', ['active'])).toEqual(['SkillGemBare', 'SkillGemIceNova']);
+    expect(keys('cold')).toEqual(['Metadata/Items/Gems/SkillGemIceNova']);
+    expect(keys('', ['active'])).toEqual(['SkillGemBare', 'Metadata/Items/Gems/SkillGemIceNova']);
     expect(keys('', ['active'], ['g'])).toEqual(['SkillGemBare']);
   });
 
   it("takes a gem's levels from its scaling and its requirement curve together, in order", () => {
-    expect(levelsOf(scalingJson().SkillGemIceNova, requirementsJson().SkillGemIceNova)).toEqual([1, 20, 21]);
+    expect(levelsOf(scalingJson()['Metadata/Items/Gems/SkillGemIceNova'], requirementsJson()['Metadata/Items/Gems/SkillGemIceNova'])).toEqual([1, 20, 21]);
     expect(levelsOf(scalingJson().SupportGemFire, requirementsJson().SupportGemFire)).toEqual([1, 2]);
     expect(levelsOf({
       name: 'x', label: 'x', levels: [{ ...scalingJson().SupportGemFire!.levels[0]!, level: 1 }], qualityStats: [], qualityRange: [], grantedSkills: [], displayOrder: [0],
@@ -79,7 +79,7 @@ describe('gemQuery', () => {
       name: 'x',
       levels: { 8: { requiredLevel: 1, str: 0, dex: 0, int: 0 } },
     })).toEqual([1, 8]);
-    expect(levelsOf(undefined, requirementsJson().SkillGemSummonSpectre)).toEqual([1, 2]);
+    expect(levelsOf(undefined, requirementsJson()['Metadata/Items/Gems/SkillGemSummonSpectre'])).toEqual([1, 2]);
     expect(levelsOf(undefined, undefined)).toEqual([]);
   });
 
@@ -97,25 +97,25 @@ describe('supportableGems', () => {
     const rule = gemsJson().SupportGemFire!.supportRule!;
 
     expect(supportableGems(entries, scalingJson(), rule).map(({ key, ownSkill, grantedSkills }) => ({ key, ownSkill, grantedSkills }))).toEqual([
-      { key: 'SkillGemIceNova', ownSkill: false, grantedSkills: ['Frost Burst'] },
-      { key: 'SkillGemSummonSpectre', ownSkill: true, grantedSkills: [] },
+      { key: 'Metadata/Items/Gems/SkillGemIceNova', ownSkill: false, grantedSkills: ['Frost Burst'] },
+      { key: 'Metadata/Items/Gems/SkillGemSummonSpectre', ownSkill: true, grantedSkills: [] },
     ]);
   });
 
   it('names a nameless granted skill by its id, and needs no scaling', () => {
     const scaling = scalingJson();
-    const burst = scaling.SkillGemIceNova!.grantedSkills[0]!;
+    const burst = scaling['Metadata/Items/Gems/SkillGemIceNova']!.grantedSkills[0]!;
 
-    scaling.SkillGemIceNova!.grantedSkills[0] = { ...burst, name: null };
+    scaling['Metadata/Items/Gems/SkillGemIceNova']!.grantedSkills[0] = { ...burst, name: null };
 
     expect(supportableGems(gemEntries(gemsJson()), scaling, gemsJson().SupportGemFire!.supportRule!)[0]?.grantedSkills).toEqual(['IceNovaFrostBurst']);
-    expect(supportableGems(gemEntries(gemsJson()), {}, gemsJson().SupportGemFire!.supportRule!).map((entry) => entry.key)).toEqual(['SkillGemSummonSpectre']);
+    expect(supportableGems(gemEntries(gemsJson()), {}, gemsJson().SupportGemFire!.supportRule!).map((entry) => entry.key)).toEqual(['Metadata/Items/Gems/SkillGemSummonSpectre']);
   });
 
   it('leaves out a support gem, even one that grants a skill the rule takes', () => {
     const scaling = scalingJson();
 
-    scaling.SupportGemFire = { ...scaling.SupportGemFire!, grantedSkills: [scaling.SkillGemIceNova!.grantedSkills[0]!] };
+    scaling.SupportGemFire = { ...scaling.SupportGemFire!, grantedSkills: [scaling['Metadata/Items/Gems/SkillGemIceNova']!.grantedSkills[0]!] };
 
     expect(supportableGems(gemEntries(gemsJson()), scaling, gemsJson().SupportGemFire!.supportRule!).map((entry) => entry.key)).not.toContain('SupportGemFire');
   });
@@ -123,7 +123,7 @@ describe('supportableGems', () => {
 
 describe('gem url state', () => {
   it('reads the gem and a positive level, and nothing else', () => {
-    expect(readGemPick('?gem=SkillGemIceNova&level=20')).toEqual({ gem: 'SkillGemIceNova', level: 20 });
+    expect(readGemPick('?gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20')).toEqual({ gem: 'Metadata/Items/Gems/SkillGemIceNova', level: 20 });
     expect(readGemPick('?gem=&level=0')).toEqual({ gem: null, level: 1 });
     expect(readGemPick('?level=x')).toEqual({ gem: null, level: 1 });
   });
@@ -137,11 +137,11 @@ describe('gem url state', () => {
 
 describe('gemCode', () => {
   it('names the gem, the level, the patch and its art, or says the data has none', () => {
-    const code = gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 20, true, '1.0.0.2');
+    const code = gemCode('Metadata/Items/Gems/SkillGemIceNova', gemsJson()['Metadata/Items/Gems/SkillGemIceNova']!, 20, true, '1.0.0.2');
 
     expect(code).toContain("const patch = '1.0.0.2';");
     expect(code).toContain('await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });');
-    expect(code).toContain('data.gems["SkillGemIceNova"]');
+    expect(code).toContain('data.gems["Metadata/Items/Gems/SkillGemIceNova"]');
     expect(code).toContain('requirement?.levels[20]');
     expect(code).toContain('icons.icons[iconFile(gem.hoverImage!)]');
     expect(code).toContain('icons.icons[iconFile(gem.itemArt!)]');
@@ -163,11 +163,11 @@ describe('gemCode', () => {
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule!, other.skillTypes)');
     // The brackets with what they need: the import, and the sample character's socketed supports.
     expect(code).toContain("import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';");
-    expect(code).toContain('const socketedSupports = ["SupportGemPersistenceTwo","SupportGemEternalMark","SupportGemLightningExposure","SupportGemChargedMark"]');
+    expect(code).toContain('const socketedSupports = ["Metadata/Items/Gems/SupportGemPersistenceTwo","Metadata/Items/Gems/SupportGemEternalMark","Metadata/Items/Gems/SupportGemLightningExposure","Metadata/Items/Gems/SupportGemChargedMark"]');
     expect(code).toContain('supportBrackets(gem, socketedSupports, { isSocketed: false })');
-    expect(gemCode('SupportGemChargedMark', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('{ isSocketed: true }');
-    expect(gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 1, true, 'p')).toContain('gem.origins; // GemOrigin[]: the ways a player gets it, ["uncut"]');
-    expect(gemCode('SkillGemSummonSpectre', gemsJson().SkillGemSummonSpectre!, 1, true, 'p')).toContain('absent from data before gem-extractor 2.10');
+    expect(gemCode('Metadata/Items/Gems/SupportGemChargedMark', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('{ isSocketed: true }');
+    expect(gemCode('Metadata/Items/Gems/SkillGemIceNova', gemsJson()['Metadata/Items/Gems/SkillGemIceNova']!, 1, true, 'p')).toContain('gem.origins; // GemOrigin[]: the ways a player gets it, ["uncut"]');
+    expect(gemCode('Metadata/Items/Gems/SkillGemSummonSpectre', gemsJson()['Metadata/Items/Gems/SkillGemSummonSpectre']!, 1, true, 'p')).toContain('absent from data before gem-extractor 2.10');
     // No formula for a level the requirement curve does not have.
     expect(gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, false, 'p')).not.toContain('gemStatRequirement(at');
   });
@@ -191,13 +191,13 @@ describe('gemNotes', () => {
     const gems = gemsJson();
     const scaling = scalingJson();
 
-    expect(gemNotes(gems.SkillGemIceNova!, scaling.SkillGemIceNova)).toContain(STAT_SETS_NOTE);
-    expect(gemNotes(gems.SkillGemIceNova!, scaling.SkillGemIceNova)).toContain(RANGE_NOTE);
+    expect(gemNotes(gems['Metadata/Items/Gems/SkillGemIceNova']!, scaling['Metadata/Items/Gems/SkillGemIceNova'])).toContain(STAT_SETS_NOTE);
+    expect(gemNotes(gems['Metadata/Items/Gems/SkillGemIceNova']!, scaling['Metadata/Items/Gems/SkillGemIceNova'])).toContain(RANGE_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(RANGE_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SUPPORT_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(ORIGINS_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(STAT_SETS_NOTE);
-    expect(gemNotes(gems.SkillGemSummonSpectre!, undefined)).toContain(TEMPLATE_NOTE);
+    expect(gemNotes(gems['Metadata/Items/Gems/SkillGemSummonSpectre']!, undefined)).toContain(TEMPLATE_NOTE);
     expect(gemNotes(gems.SkillGemBare!, undefined).slice(-3)).toEqual([SKILL_TYPES_NOTE, ICONS_NOTE, TOOLTIP_ART_NOTE]);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SKILL_TYPES_NOTE);
     expect(gemNotes({ ...gems.SkillGemBare!, skillTypes: null }, undefined)).not.toContain(SKILL_TYPES_NOTE);

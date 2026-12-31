@@ -292,7 +292,7 @@ wording below is what GGG's export and Path of Building show:
 
 | Column | Line |
 |---|---|
-| `GrantedSkill` → `SkillGems.BaseItemType` → `BaseItemTypes.Name` | `Grants Skill: <name>`; the last segment of `BaseItemTypes.Id` is the node's `grantedSkill` |
+| `GrantedSkill` → `SkillGems.BaseItemType` → `BaseItemTypes.Name` | `Grants Skill: <name>`; `BaseItemTypes.Id` is the node's `grantedSkill` |
 | `GrantedItem` → `BaseItemTypes.Name` | `Grants Item: <name>` (only "Maligaro's Perfection" in 1.0) |
 | `SkillPointsGranted` | `Grants N Passive Skill Point(s)` |
 | `WeaponPointsGranted` | `N Passive Skill Points become Weapon Set Skill Points` |

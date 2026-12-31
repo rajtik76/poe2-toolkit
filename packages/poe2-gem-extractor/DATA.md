@@ -50,18 +50,17 @@ does lives in `GrantedEffects` (reached through `GemEffects`); the name comes
 from the item, the description and icon from `ActiveSkills` (or, for a support,
 from `GemEffects` and `SupportGems`), and everything that depends on the gem
 level from three more tables. Foreign keys between tables are row indexes, not
-ids. The extractor keys its output by the last segment of
-`BaseItemTypes.Id` (`SkillGemIceNova`), which is also Path of Building's
-`normalizeGemId`, and keeps the whole id as `itemId`: the folder before that segment
-(`Metadata/Items/Gems/`, `Metadata/Items/Gem/`, `Metadata/items/Gems/`) differs from gem to
-gem.
+ids. The extractor keys its output by
+`BaseItemTypes.Id` (`Metadata/Items/Gems/SkillGemIceNova`), whole, as Path of Building does. The
+folder (`Metadata/Items/Gems/`, `Metadata/Items/Gem/`, `Metadata/items/Gems/`) differs from gem to
+gem, so no part of the id stands for it.
 
 ## Sources
 
 | Source | Kind | Used for |
 |---|---|---|
 | `SkillGems` | table | one row per gem item: kind, colour, attribute weights, level, hover art |
-| `BaseItemTypes` | table | the gem's `Id` (`itemId`, its last segment the output key) and `Name` |
+| `BaseItemTypes` | table | the gem's `Id` (the output key and `itemId`) and `Name` |
 | `GemEffects` | table | the gem's effect, tags, support description |
 | `GemTags` | table | tag ids and display names |
 | `GrantedEffects` | table | the skill or support behind a gem: cast time, stat sets |
@@ -571,8 +570,8 @@ Defensive Training (40002) and Mastery Training (29718), which grant the squire'
 are `WieldableClasses` rows, each pointing at an `ItemClasses` row, where `Any`
 (anything in that hand) and `Unarmed` (an empty one) are rows of their own.
 One attack has one gem per weapon set, and only the pairs tell them apart:
-`SkillGemPlayerDefaultClaw` is `Claw` + `Any` and `Unarmed` + `Claw`,
-`SkillGemPlayerDefaultClawClaw` is `Claw` + `Claw`; `...1HSword` takes a free
+`Metadata/Items/Gem/SkillGemPlayerDefaultClaw` is `Claw` + `Any` and `Unarmed` + `Claw`,
+`Metadata/Items/Gem/SkillGemPlayerDefaultClawClaw` is `Claw` + `Claw`; `...1HSword` takes a free
 off hand (`One Hand Sword` + `Unarmed`), `...SwordShield` anything else
 (`One Hand Sword` + `Any`). `Gem.weaponPairs` lists them.
 
@@ -585,7 +584,7 @@ Upwelling) and renamed the old Fire, Cold and Lightning Penetration
 "Elemental Penetration" beside the new gem of that name. All of them keep
 their `SkillGems` row with an empty `CraftingTypes`. Checked against the uncut
 support gem's list in the game: Elemental Penetration
-(`SupportGemElementalPenetration`, `CraftingTypes` [7]) is in it; Ballistics,
+(`Metadata/Items/Gems/SupportGemElementalPenetration`, `CraftingTypes` [7]) is in it; Ballistics,
 Ancestral Aid, Daze and the old penetration gems (`CraftingTypes` empty) are
 not. A character may still hold one from before (Ballistics was socketed on
 the character checked).
@@ -792,8 +791,8 @@ its flavour text though it is no lineage gem.
 - **The name is not in the effect.** `GemEffects.Name` is empty on every row
   and `SupportName` on all but three; use `BaseItemTypes.Name`. `ActiveSkills.DisplayedName` is
   usually the same but belongs to the skill, not the item.
-- **Three names are templates.** `BaseItemTypes.Name` of `SkillGemSummonSpectre`,
-  `SkillGemSummonBeast` and `SkillGemSoulCrystal` is `Spectre: {0}`,
+- **Three names are templates.** `BaseItemTypes.Name` of `Metadata/Items/Gems/SkillGemSummonSpectre`,
+  `Metadata/Items/Gems/SkillGemSummonBeast` and `Metadata/Items/Gems/SkillGemSoulCrystal` is `Spectre: {0}`,
   `Companion: {0}` and `Soul Crystal: {0}`. The game fills `{0}` with the monster
   bound to that gem instance, which no table holds, and
   `ActiveSkills.DisplayedName` has the same slot (twice with a trailing space).
