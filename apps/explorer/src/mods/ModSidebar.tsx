@@ -36,9 +36,9 @@ export function ModSidebar(props: ModSidebarProps) {
         <SearchField label="Name, key or stat" value={props.query} onChange={props.onQuery} />
         <FilterMenu
           active={[
-            ...activeOf(props.domains, props.pickedDomains, (domain) => props.onDomains(toggled(props.pickedDomains, domain))),
-            ...activeOf(props.types, props.pickedTypes, (type) => props.onTypes(toggled(props.pickedTypes, type))),
-            ...activeOf(props.tags, props.pickedTags, (tag) => props.onTags(toggled(props.pickedTags, tag))),
+            ...activeOf(props.domains, props.pickedDomains, (domain) => props.onDomains(toggled(props.pickedDomains, domain)), (domain) => `domain ${domain}`),
+            ...activeOf(props.types, props.pickedTypes, (type) => props.onTypes(toggled(props.pickedTypes, type)), (type) => `generation ${type}`),
+            ...activeOf(props.tags, props.pickedTags, (tag) => props.onTags(toggled(props.pickedTags, tag)), (tag) => `tag ${tag}`),
           ]}
         >
           <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onChange={props.onDomains} />

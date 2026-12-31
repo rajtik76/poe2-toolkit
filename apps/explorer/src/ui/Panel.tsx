@@ -38,21 +38,25 @@ interface Resizable {
   label: string;
   width: number;
   range: WidthRange;
+  /** Called as the grip is taken: how wide the panel is drawn, which a tight window makes narrower than `width`, and the most the room lets it be. */
+  onGrab: () => { width: number; most: number };
   onResize: (width: number) => void;
 }
 
 /** The grip on a panel's free edge: drag it, or use the arrow keys, to set the width. */
-function ResizeGrip({ side, label, width, range, onResize }: Resizable) {
-  const start = useRef<{ x: number; width: number } | null>(null);
+function ResizeGrip({ side, label, range, onGrab, onResize }: Resizable) {
+  const start = useRef<{ x: number; width: number; most: number } | null>(null);
+
+  const resize = (width: number, most: number) => onResize(clampWidth(width, { ...range, max: Math.min(range.max, most) }));
 
   const down = (event: PointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    start.current = { x: event.clientX, width };
+    start.current = { x: event.clientX, ...onGrab() };
   };
 
   const move = (event: PointerEvent<HTMLButtonElement>) => {
     if (start.current !== null) {
-      onResize(clampWidth(start.current.width + WIDENS[side] * (event.clientX - start.current.x), range));
+      resize(start.current.width + WIDENS[side] * (event.clientX - start.current.x), start.current.most);
     }
   };
 
@@ -66,7 +70,10 @@ function ResizeGrip({ side, label, width, range, onResize }: Resizable) {
 
     if (delta !== undefined) {
       event.preventDefault();
-      onResize(clampWidth(width + WIDENS[side] * delta, range));
+
+      const { width, most } = onGrab();
+
+      resize(width + WIDENS[side] * delta, most);
     }
   };
 

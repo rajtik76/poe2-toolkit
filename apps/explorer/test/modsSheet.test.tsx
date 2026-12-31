@@ -222,7 +222,7 @@ describe('mods sheet', () => {
     press(byText(host, '.ui-multi-option', 'Suffix'));
     await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(1);
-    click(host.querySelector('[aria-label="Turn off Suffix"]'));
+    click(host.querySelector('[aria-label="Turn off generation Suffix"]'));
     act(() => host.querySelectorAll('.ui-multi-box')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await until(() => host.querySelector('.ui-multi-list') === null);
     click(domain);
@@ -230,7 +230,7 @@ describe('mods sheet', () => {
     press(byText(host, '.ui-multi-option', 'Item'));
     await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
-    click(host.querySelector('[aria-label="Turn off Item"]'));
+    click(host.querySelector('[aria-label="Turn off domain Item"]'));
     act(() => host.querySelectorAll('.ui-multi-box')[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await until(() => host.querySelector('.ui-multi-list') === null);
     click(tag);
@@ -240,7 +240,7 @@ describe('mods sheet', () => {
 
     press(option);
     await flush();
-    click(host.querySelector(`[aria-label="Turn off ${name}"]`));
+    click(host.querySelector(`[aria-label="Turn off tag ${name}"]`));
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
     expect(host.querySelector('.ui-active-filters')).toBeNull();
 

@@ -90,8 +90,8 @@ runs on `poe2-toolkit.rajtik.com` alone (`data-domains`), so a local run or a co
 
 The menu on the left has the search box, which opens the search sheet, the
 sheets in three groups (Character, Database, Display), a card that leads to
-exile2exile, and the patch. It hides to a narrow strip; on a narrow screen it is
-a bar on top, closed on every page, and a sheet's drawing comes first, its list and
+exile2exile, and the patch. It hides to a narrow strip. In a window too tight for it beside
+the panels it opens over the sheet, and on a narrow screen it is a bar on top; both start closed on every page, and a sheet's drawing comes first, its list and
 detail under it.
 
 A sheet has its address: `?sheet=classes`. The tree has `?sheet=tree`, and a

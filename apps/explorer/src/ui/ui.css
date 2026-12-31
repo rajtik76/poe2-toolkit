@@ -401,11 +401,11 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* Side panels: each resizes from its free edge, and gives way before the drawing does. */
+/* Side panels: each resizes from its free edge, and gives way before the drawing does. They make no layer of their own:
+   the drawing's tooltips lie over them, their filter menu over the drawing (its layer is in styles.css). */
 
 .ui-side-panel {
   position: relative;
-  z-index: 3;
   display: flex;
   flex: 0 1 var(--panel-width);
   flex-direction: column;
@@ -425,7 +425,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;

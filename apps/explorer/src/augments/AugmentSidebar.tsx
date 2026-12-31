@@ -38,7 +38,7 @@ export function AugmentSidebar(props: AugmentSidebarProps) {
         <FilterMenu
           active={[
             ...activeOf(props.kinds, props.pickedKinds, props.onToggleKind),
-            ...activeOf(props.slots, props.pickedSlots, (slot) => props.onSlots(toggled(props.pickedSlots, slot))),
+            ...activeOf(props.slots, props.pickedSlots, (slot) => props.onSlots(toggled(props.pickedSlots, slot)), (slot) => `slot ${slot}`),
           ]}
         >
           <Chips label="Kind" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />

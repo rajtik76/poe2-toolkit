@@ -170,7 +170,7 @@ describe('augments sheet', () => {
     expect(options()).toEqual(['Boots', 'Sceptres', 'Armour', 'Martial Weapon']);
     key('Escape');
     // One that is on goes by its cross under the search.
-    click(host.querySelector('[aria-label="Turn off Sceptres"]'));
+    click(host.querySelector('[aria-label="Turn off slot Sceptres"]'));
     expect(rows(host)).toEqual(['Desert Rune']);
     // The cross unchecks every value at once, and goes with them.
     expect(host.querySelector('.ui-multi-clear')!.getAttribute('aria-label')).toBe('Clear slot');

@@ -210,7 +210,6 @@
 
 .exile-card .exile-picture {
   height: 72px;
-  object-position: 50% 28%;
 }
 
 .exile-card-text {
@@ -542,16 +541,27 @@
   color: var(--soft);
 }
 
-/* An id in a long list is short, a number: the name beside it gives way. */
+/* An id in a long list, a number most often, keeps its room up to half the row: the name beside it gives way. */
 .ui-virtual-list .node-row > .id {
   flex: none;
+  max-width: 50%;
+}
+
+/* Under a tooltip that reaches across the panel. */
+.workspace:has(.poe2-paperdoll-tooltip, .poe2-skillpanel-tooltip) .ui-grip {
+  z-index: 1;
 }
 
 /* Middle: the drawing on black, exile2exile's strip under it. It keeps some room however wide the panels are. */
 
 .drawing {
   display: flex;
-  flex: 1 0 330px;
+  --drawing-min: 300px;
+
+  position: relative;
+  /* One layer, over the panels its tooltips reach across and under their filter menu. */
+  z-index: 2;
+  flex: 1 0 var(--drawing-min);
   flex-direction: column;
   min-width: 0;
   min-height: 0;
@@ -561,7 +571,6 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
   background: #000;
 }
 
@@ -1263,6 +1272,27 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--soft);
+}
+
+/* A tight window: the menu's strip is always there, and an open menu lies over the sheet. */
+@media (min-width: 901px) and (max-width: 1120px) {
+  .page {
+    position: relative;
+    padding-left: 56px;
+  }
+
+  .sheet-nav {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: 250px;
+  }
+
+  .nav-strip {
+    width: 56px;
+  }
 }
 
 /* A low window: the menu keeps its links in sight before the picture. */

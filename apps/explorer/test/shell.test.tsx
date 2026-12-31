@@ -1,11 +1,12 @@
 /** The site around the sheets: the overview, the menu, the way into exile2exile, and the layout the browser remembers. */
 
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { readSheet } from '../src/shell/sheets';
 import { SheetScreen } from '../src/shell/SheetScreen';
-import { byText, click, flush, render, unmountAll } from './dom';
+import { byText, click, flush, render, setWindowWidth, unmountAll } from './dom';
 
 vi.mock('@poe2-toolkit/tree-react', () => ({ TreeView: () => null, centreSprites: () => ({}) }));
 
@@ -24,7 +25,6 @@ const sheet = (key: 'tree' | 'search') =>
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('readSheet', () => {
@@ -72,8 +72,8 @@ describe('the menu', () => {
     expect(host.querySelector('.sheet-link')).not.toBeNull();
   });
 
-  it('is closed on every page of a narrow screen, whatever a wide one remembers', async () => {
-    vi.stubGlobal('innerWidth', 390);
+  it('is closed on every page of a tight window, whatever a wide one remembers, and follows the window', async () => {
+    setWindowWidth(1024);
     let host = await openOverview();
 
     expect(host.querySelector('.nav-strip')).not.toBeNull();
@@ -82,6 +82,8 @@ describe('the menu', () => {
     unmountAll();
     host = await openOverview();
     expect(host.querySelector('.nav-strip')).not.toBeNull();
+    setWindowWidth(1440);
+    expect(host.querySelector('.sheet-link')).not.toBeNull();
   });
 
   it("sends the search box to the search sheet, by that sheet's own parameters", async () => {
@@ -97,6 +99,37 @@ describe('SheetScreen', () => {
   it('says under a drawing where exile2exile uses it, and nothing under the search', () => {
     expect(sheet('tree').querySelector('.exile-strip a')?.getAttribute('href')).toBe('https://poe2.rajtik.com/tree');
     expect(sheet('search').querySelector('.exile-strip')).toBeNull();
+  });
+
+  it('opens the search with its box, though the lists are hidden', () => {
+    localStorage.setItem('explorer:list-open', 'false');
+
+    expect(sheet('tree').querySelector('.ui-side-panel-left')).toBeNull();
+    expect(sheet('search').querySelector('.ui-side-panel-left')).not.toBeNull();
+  });
+
+  it('widens a panel from the width it is drawn at, by the room of the drawing alone', () => {
+    // A tight window: the panels are drawn narrower than the browser keeps them, the drawing has 60 to give.
+    localStorage.setItem('explorer:list-width', '400');
+    const drawn: Record<string, number> = { 'ui-side-panel ui-side-panel-left': 260, 'ui-side-panel ui-side-panel-right': 350, drawing: 360 };
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return drawn[this.className] ?? 0;
+    });
+    const host = sheet('tree');
+    const width = (side: string) => host.querySelector<HTMLElement>(`.ui-side-panel-${side}`)!.style.getPropertyValue('--panel-width');
+    const press = (side: string, key: string) => act(() => host.querySelector(`.ui-side-panel-${side} .ui-grip`)!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
+
+    press('left', 'ArrowRight');
+    expect([width('left'), width('right')]).toEqual(['284px', '350px']);
+    drawn.drawing = 310;
+    press('right', 'ArrowLeft');
+    expect([width('left'), width('right')]).toEqual(['260px', '360px']);
+    // With the other panel hidden there is only its own.
+    localStorage.setItem('explorer:detail-open', 'false');
+    const alone = sheet('tree');
+
+    act(() => alone.querySelector('.ui-side-panel-left .ui-grip')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    expect(alone.querySelector<HTMLElement>('.ui-side-panel-left')!.style.getPropertyValue('--panel-width')).toBe('270px');
   });
 
   it('starts from its own layout where the browser kept nonsense', () => {

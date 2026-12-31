@@ -1,7 +1,7 @@
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ShowButton, SidePanel } from '../ui/Panel';
-import type { Side } from '../ui/Panel';
-import { clampWidth, DETAIL_WIDTH, LIST_WIDTH } from '../ui/panelWidth';
+import { clampWidth, DETAIL_WIDTH, DRAWING_MIN, LIST_WIDTH } from '../ui/panelWidth';
 import type { WidthRange } from '../ui/panelWidth';
 import { useStored } from '../ui/useStored';
 import { EXILE_USES } from './exile';
@@ -15,19 +15,17 @@ export interface SheetPanel {
   content: (hide: () => void) => ReactNode;
 }
 
-/** A side panel's place on every sheet: whether it is open and how wide, as the browser remembers them. */
-function usePanel(key: string, side: Side, range: WidthRange, { label, content }: SheetPanel) {
-  const [open, setOpen] = useStored<boolean>(`${key}-open`, true);
+/**
+ * A side panel's place on every sheet: how wide, and whether it is open, as the browser remembers them. One the sheet is
+ * nothing without (`needed`) opens with every page.
+ */
+function usePanel(key: string, range: WidthRange, needed: boolean) {
+  const [keptOpen, keepOpen] = useStored<boolean>(`${key}-open`, true);
+  const [openHere, setOpenHere] = useState(true);
   const [kept, setWidth] = useStored(`${key}-width`, range.initial);
+  const [open, setOpen] = needed ? [openHere, setOpenHere] : [keptOpen, keepOpen];
 
-  return {
-    panel: open && (
-      <SidePanel side={side} label={label} width={clampWidth(kept, range)} range={range} onResize={setWidth}>
-        {content(() => setOpen(false))}
-      </SidePanel>
-    ),
-    show: !open && <ShowButton side={side} label={label} onClick={() => setOpen(true)} />,
-  };
+  return { open, setOpen, width: clampWidth(kept, range), setWidth };
 }
 
 /**
@@ -54,21 +52,61 @@ export function SheetScreen({
   right: SheetPanel;
   frozen?: boolean;
 }) {
-  const list = usePanel('list', 'left', LIST_WIDTH, left);
-  const detail = usePanel('detail', 'right', DETAIL_WIDTH, right);
+  // The search sheet's panel holds its query: without it there is nothing to search with.
+  const list = usePanel('list', LIST_WIDTH, sheet === 'search');
+  const detail = usePanel('detail', DETAIL_WIDTH, false);
+  const workspace = useRef<HTMLDivElement>(null);
+
+  // Both panels take the width they are drawn at, so that widening one takes room of the drawing, never of the other.
+  const grab = (own: typeof list): { width: number; most: number } => {
+    const drawn = (selector: string) => workspace.current!.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0;
+    const widths = new Map([
+      [list, drawn('.ui-side-panel-left')],
+      [detail, drawn('.ui-side-panel-right')],
+    ]);
+    const drawing = drawn('.drawing');
+
+    // A page with no layout measures nothing: the kept widths stand.
+    if (drawing === 0) {
+      return { width: own.width, most: Infinity };
+    }
+
+    for (const [panel, width] of widths) {
+      if (panel.open) {
+        panel.setWidth(width);
+      }
+    }
+
+    const width = widths.get(own)!;
+
+    return { width, most: width + Math.max(0, drawing - DRAWING_MIN) };
+  };
 
   return (
     <div className="sheet-screen">
-      <SheetBar sheet={sheet} stats={stats} before={list.show} after={detail.show}>
+      <SheetBar
+        sheet={sheet}
+        stats={stats}
+        before={!list.open && <ShowButton side="left" label={left.label} onClick={() => list.setOpen(true)} />}
+        after={!detail.open && <ShowButton side="right" label={right.label} onClick={() => detail.setOpen(true)} />}
+      >
         {controls}
       </SheetBar>
-      <div className="workspace">
-        {list.panel}
+      <div className="workspace" ref={workspace}>
+        {list.open && (
+          <SidePanel side="left" label={left.label} width={list.width} range={LIST_WIDTH} onGrab={() => grab(list)} onResize={list.setWidth}>
+            {left.content(() => list.setOpen(false))}
+          </SidePanel>
+        )}
         <div className="drawing">
           <main className={frozen ? 'canvas frozen' : 'canvas'}>{canvas}</main>
           {sheet !== 'search' && <ExileStrip use={EXILE_USES[sheet]} />}
         </div>
-        {detail.panel}
+        {detail.open && (
+          <SidePanel side="right" label={right.label} width={detail.width} range={DETAIL_WIDTH} onGrab={() => grab(detail)} onResize={detail.setWidth}>
+            {right.content(() => detail.setOpen(false))}
+          </SidePanel>
+        )}
       </div>
     </div>
   );

@@ -25,7 +25,7 @@ export function OverviewScreen() {
           </div>
         </div>
         <a href={EXILE_SITE} className="overview-picture" {...NEW_TAB}>
-          <img className="exile-picture" src={EXILE_PICTURE} alt="Exile to Exile: free Path of Exile 2 tools, made by a player" width={1200} height={630} />
+          <img className="exile-picture" src={EXILE_PICTURE} alt="Exile to Exile, a Path of Exile 2 build planner" width={1200} height={630} />
         </a>
       </div>
       <h2>From the game files to the app</h2>

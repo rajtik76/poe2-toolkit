@@ -12,6 +12,22 @@ class StubResizeObserver {
   disconnect(): void {}
 }
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver = StubResizeObserver;
+/** The window's width as the media queries see it: a wide one, unless a test sets another. */
+let windowWidth = 1440;
+const mediaListeners = new Set<() => void>();
+
+export function setWindowWidth(width: number): void {
+  windowWidth = width;
+  act(() => mediaListeners.forEach((changed) => changed()));
+}
+
+// Nor has it media queries: `(max-width: Npx)` goes by that width, any other (the doll asks of the pointer) holds not.
+window.matchMedia = (query) =>
+  ({
+    matches: windowWidth <= Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 0),
+    addEventListener: (_: string, changed: () => void) => mediaListeners.add(changed),
+    removeEventListener: (_: string, changed: () => void) => mediaListeners.delete(changed),
+  }) as unknown as MediaQueryList;
 Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 600 });
 
 const mounted: { root: Root; host: HTMLElement }[] = [];
@@ -25,7 +41,10 @@ export function unmountAll(): void {
 
 afterEach(unmountAll);
 // The layout the browser remembers: every test starts from the first visit's.
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  windowWidth = 1440;
+});
 
 export function render(element: ReactNode): HTMLElement {
   const host = document.createElement('div');

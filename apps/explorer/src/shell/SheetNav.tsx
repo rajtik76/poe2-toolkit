@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExternalLink, NEW_TAB } from '../ui/ExternalLink';
 import { IconButton } from '../ui/IconButton';
 import { PanelIcon, SearchIcon } from '../ui/icons';
+import { useMedia } from '../ui/useMedia';
 import { useStored } from '../ui/useStored';
 import { EXILE_LOGO, EXILE_SITE } from './exile';
 import { ExileCard } from './ExileLinks';
@@ -9,15 +10,16 @@ import { AUTHOR_SITE, LEGAL_HREF, TOOLKIT_REPO } from './links';
 import { SHEET_GROUPS, sheetHref, sheetOf, SHEETS } from './sheets';
 import type { Sheet, SheetKey } from './sheets';
 
-/** The breakpoint of styles.css under which the page stacks and the menu is a bar on top. */
-const NARROW = 900;
+/** Where a menu beside the sheet leaves its panels no room: styles.css lays an open one over the sheet. */
+const TIGHT = '(max-width: 1120px)';
 
-/** Whether the menu is open: as the browser remembers it, but on a narrow screen closed on every page, as it covers the sheet. */
+/** Whether the menu is open: as the browser remembers it, but in a tight window closed on every page, as it covers the sheet. */
 function useNavOpen(): [boolean, (open: boolean) => void] {
-  const [narrowOpen, setNarrowOpen] = useState(false);
+  const tight = useMedia(TIGHT);
+  const [tightOpen, setTightOpen] = useState(false);
   const [open, setOpen] = useStored<boolean>('nav-open', true);
 
-  return window.innerWidth <= NARROW ? [narrowOpen, setNarrowOpen] : [open, setOpen];
+  return tight ? [tightOpen, setTightOpen] : [open, setOpen];
 }
 
 function Brand() {

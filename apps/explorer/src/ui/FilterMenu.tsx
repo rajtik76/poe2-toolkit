@@ -4,6 +4,7 @@ import { CrossIcon, FilterIcon } from './icons';
 
 /** A filter that is on: what it keeps, and what turns it off. */
 export interface ActiveFilter {
+  /** Unlike any other of its menu: a value two of the filters have (a mod's domain and generation) says which it is of. */
   label: string;
   onRemove: () => void;
 }
