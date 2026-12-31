@@ -29,8 +29,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 - **Breaking:** `TooltipAugment` has the augment's `name`, and `augmentsFromLines` gives the augments by the game's id (#182).
 - **Breaking:** a skill of `grantedSkills` is named by its gem's id alone (#182): `gem` is required and `name` is gone. In place
-  of `{ name: 'Purity of Fire', level: 18 }` give `{ gem: 'SkillGemPurityOfFire', level: 18 }`; `gems` of the input has the
-  gems neither the base nor a mod of the item grants.
+  of `{ name: 'Purity of Fire', level: 18 }` give `{ gem: 'Metadata/Items/Gems/SkillGemPurityOfFire', level: 18 }`; `gems` of
+  the input has the gems neither the base nor a mod of the item grants.
 - **Breaking:** a `level` or `maxLevel` its gem does not have is refused, and so is a `{ text }` line on an item that is not a
   unique (#182).
 - **Breaking:** a value of a mod past its roll is left out, and so is a quality over the item's limit (#182). On a unique and
