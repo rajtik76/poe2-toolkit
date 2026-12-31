@@ -63,11 +63,12 @@ else is a CSS selector.
 ## Recording
 
 `--record <folder>` writes every picture of the page while the steps run, with a pointer drawn on it, and `frames.txt` with
-the time of each. The pictures are taller than the page: `crop` cuts them to its `--size`. The README's animation is made of it (ffmpeg and gifski, both from Homebrew), in the scratchpad:
+the time of each. The pictures are taller than the page: `crop` cuts them to its `--size`; `setpts` plays them
+at double speed. The README's animation is made of it (ffmpeg and gifski, both from Homebrew), in the scratchpad:
 
 ```sh
-ffmpeg -f concat -i <folder>/frames.txt -vf "fps=12,crop=1440:900:0:0,scale=960:-1:flags=lanczos" <folder>/out/%05d.png
-gifski --fps 12 --quality 80 -o explorer-demo.gif <folder>/out/*.png
+ffmpeg -f concat -i <folder>/frames.txt -vf "setpts=0.5*PTS,fps=15,crop=1440:900:0:0,scale=960:-1:flags=lanczos" <folder>/out/%05d.png
+gifski --fps 15 --quality 80 -o explorer-demo.gif <folder>/out/*.png
 ```
 
 ## Examples
