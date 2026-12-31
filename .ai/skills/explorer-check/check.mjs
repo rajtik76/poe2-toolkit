@@ -5,6 +5,7 @@
  *   node .ai/skills/explorer-check/check.mjs [--phone] [--size 1500x1000] [--port 5173] [--serve <url>=<file>] [--record <folder>] '<address>' '<step>'...
  */
 
+import { Buffer } from 'node:buffer';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -202,6 +203,11 @@ function drawPointer() {
 async function record(page, folder) {
   const frames = [];
   const session = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize();
+  const { windowId } = await session.send('Browser.getWindowForTarget');
+
+  // It shows no more than the window, whose own bars take some of its height.
+  await session.send('Browser.setWindowBounds', { windowId, bounds: { width, height: height + 200 } });
 
   mkdirSync(folder, { recursive: true });
   session.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
@@ -288,6 +294,7 @@ try {
   page.on('pageerror', (error) => console.log(`  PAGE ERROR ${error.message}`));
   // Aborted ones are a page left before it loaded.
   page.on('requestfailed', (request) => request.failure().errorText !== 'net::ERR_ABORTED' && console.log(`  NOT LOADED ${request.url()}: ${request.failure().errorText}`));
+
   if (values.record !== undefined) {
     await page.addInitScript(drawPointer);
   }
