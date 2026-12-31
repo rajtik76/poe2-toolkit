@@ -32,7 +32,7 @@ describe('itemSkillLines', () => {
     expect(text({ item: item(), mods: {}, gems: { SkillGemPinnacleOfPower: power }, grantedSkills: [{ gem: 'SkillGemPinnacleOfPower', level: 20 }] })).toEqual(['Grants Skill: Pinnacle of Power']);
   });
 
-  it('throws for a mod the data does not have', () => {
-    expect(() => itemSkillLines({ item: wand, mods: {}, explicits: ['Missing'] }, DATA)).toThrow();
+  it('leaves out a mod the data does not have', () => {
+    expect(itemSkillLines({ item: wand, mods: {}, explicits: ['Missing'] }, DATA)).toEqual(itemSkillLines({ item: wand, mods: {} }, DATA));
   });
 });

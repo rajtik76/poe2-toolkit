@@ -6,8 +6,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** a skill of `grantedSkills` is named by its gem's id alone (#182): `gem` is required and `name` is gone. In place
+  of `{ name: 'Purity of Fire', level: 18 }` give `{ gem: 'SkillGemPurityOfFire', level: 18 }`; `gems` of the input has the
+  gems neither the base nor a mod of the item grants.
+- **Breaking:** a `level` or `maxLevel` its gem does not have is refused, and so is a `{ text }` line on an item that is not a
+  unique (#182).
+- **Breaking:** a mod the data does not have, or given another number of values than it has rolls, no longer fails the tooltip and
+  `itemSkillLines` (#182): it is left out, and `problems` of the tooltip lists it.
+
 ### Added
 
+- `checkTooltip(input, data)`: whether an item's tooltip can be built, and what is wrong or not certain about its input, each
+  with a code, where it is and its id (`TooltipProblem`, #182). `Tooltip.problems` has the same.
+- `showProblems` of an item's input: a placeholder for what was left out, "(!)" after what is not certain (#182). Off by default.
+- `TooltipInputError`, thrown where the data lacks what a tooltip reads, with the reasons in `problems` (#182).
 - `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
 
 ### Fixed

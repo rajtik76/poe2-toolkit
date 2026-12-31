@@ -1,0 +1,45 @@
+/** What is wrong with a tooltip's input, or not certain about it: one shape for every reason. */
+
+export type TooltipProblemCode =
+  /** No item was given. */
+  | 'missing-item'
+  /** The data lacks what the tooltip reads: a frame, a game text, the descriptions of rolled mods. */
+  | 'missing-data'
+  /** A skill or a mod given without its id: by a name, or as a line of text. */
+  | 'missing-id'
+  /** The data has nothing under the id. */
+  | 'unknown-id'
+  /** A value past what the game has, `min` to `max`. */
+  | 'out-of-range'
+  /** Another number of values or ranges (`value`) than the mod has rolls (`min` and `max`, the same). */
+  | 'wrong-values'
+  /** A skill of the game that neither the item's base nor a mod on it grants, as far as the data says. */
+  | 'unverified-skill'
+  /** A line of a unique given as text: no mod of the data has it. */
+  | 'unverified-mod';
+
+/** One reason. An `error` is left out of the tooltip or stops it, a `warning` shows as it was given. */
+export interface TooltipProblem {
+  severity: 'error' | 'warning';
+  code: TooltipProblemCode;
+  /** Where it is in the input: `explicits[2]`, `grantedSkills[0].level`; `data.` before what the tooltip data lacks. */
+  path: string;
+  id?: string;
+  /** The value given, where that is what is wrong. */
+  value?: number;
+  min?: number;
+  max?: number;
+}
+
+/** A tooltip that cannot be built, every reason in `problems`. */
+export class TooltipInputError extends Error {
+  constructor(message: string, readonly problems: readonly TooltipProblem[]) {
+    super(message);
+    this.name = 'TooltipInputError';
+  }
+}
+
+/** The error of data that lacks what a tooltip reads. */
+export function missingData(message: string, path: string, id?: string): TooltipInputError {
+  return new TooltipInputError(message, [{ severity: 'error', code: 'missing-data', path, ...(id !== undefined && { id }) }]);
+}

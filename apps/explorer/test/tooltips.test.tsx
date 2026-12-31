@@ -362,10 +362,10 @@ describe('item tooltips', () => {
     expect(tooltipStages(pickOf('Nope'), tree(), tooltipsJson(), null, null, items)).toBeNull();
     expect(tooltipStages(pickOf('constructor'), tree(), tooltipsJson(), null, null, items)).toBeNull();
     expect(tooltipStages(pickOf('Heavy Belt'), tree(), tooltipsJson())).toBeNull();
-    // A mod the item names and the mods lack: the tooltip says which.
+    // A mod the item names and the mods lack: left out, and the tooltip says which.
     const gone = { ...items, items: { ...items.items, Odd: { ...items.items['Heavy Belt']!, implicits: ['Gone'] } } };
 
-    expect(() => tooltipStages(pickOf('Odd'), tree(), tooltipsJson(), null, null, gone)).toThrow('no mod "Gone"');
+    expect(tooltipStages(pickOf('Odd'), tree(), tooltipsJson(), null, null, gone)!.tooltip.problems).toMatchObject([{ code: 'unknown-id', id: 'Gone' }]);
   });
 
   it("serves the icons of the skills an item grants from the icons of the bundle that packs them, the rest from the tooltip data's", async () => {
@@ -388,7 +388,7 @@ describe('item tooltips', () => {
     const gems = { ManaDrain: { name: 'Mana Drain', icon: 'Art/Drain.dds', maxLevel: 20 } };
 
     expect(
-      skillIcons({ mods, implicits: ['Herald', 'Gone'], explicits: [{ id: 'Husk' }, 'Plain', { text: 'Sees all' }], grantedSkills: [{ gem: 'ManaDrain' }, { gem: 'None' }, { name: 'Named' }], gems }),
+      skillIcons({ mods, implicits: ['Herald', 'Gone'], explicits: [{ id: 'Husk' }, 'Plain', { text: 'Sees all' }], grantedSkills: [{ gem: 'ManaDrain' }, { gem: 'None' }], gems }),
     ).toEqual({ mods: ['Art/Herald.dds', null], gems: ['Art/Drain.dds'] });
     expect(skillIcons({ mods })).toEqual({ mods: [], gems: [] });
   });
@@ -943,7 +943,7 @@ describe('Tooltips sheet', () => {
     const served = { ...files(), ...gemFiles(), '/d/tooltips/tooltips.json': { ...tooltipsJson(), strings: {} } };
     const host = await open('?sheet=tooltips&gem=SkillGemIceNova', served);
 
-    expect(host.querySelector('.tooltip-stage .caption')?.textContent).toContain('The tooltip did not build: Error: no client string');
+    expect(host.querySelector('.tooltip-stage .caption')?.textContent).toContain('The tooltip did not build: TooltipInputError: no client string');
     expect(host.querySelector('.detail h2')?.textContent).toBe('The tooltip did not build');
     expect(host.querySelector('.detail .badges')?.textContent).toBe('SkillGemIceNova');
   });

@@ -3,6 +3,7 @@ import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { AugmentStat, ModRaise } from '@poe2-toolkit/item-core';
 import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
 import type { NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
+import type { TooltipProblem } from './problems.js';
 
 /** What a tier reads of an Abyssal bone: mod-extractor's `Bone` fits. */
 export type TooltipBone = Pick<Bone, 'itemClasses' | 'tag'>;
@@ -297,6 +298,8 @@ export interface Tooltip {
   border?: string;
   /** The numbered options the player picks one of, under the sections: a quest reward's with a choice. */
   options?: TooltipOptions;
+  /** What was left out of an item's tooltip, and what of it is not certain, with the reasons; empty where all is well. Only an item's has it. */
+  problems?: TooltipProblem[];
 }
 
 /** The options of a tooltip, a row each. */
@@ -490,6 +493,11 @@ export interface ItemTooltipInput {
    */
   gems?: Readonly<Record<string, TooltipSkillGem>>;
   /**
+   * Shows the problems (`Tooltip.problems`) in the tooltip, which the game does not: a line in place of a mod or a skill
+   * left out ("Unknown mod: Strength99"), "(!)" after one that is not certain. For an app in development; off by default.
+   */
+  showProblems?: boolean;
+  /**
    * The game's advanced view, shown while Alt is held: the class line with the item level ("Wand: Item Level 78"), each
    * mod on its own as `value(min-max)` ("50(45-54)% increased Spell Damage"), the prefixes, then the suffixes, each group
    * labelled at the left edge, each mod's tier at the right ("T1", counted as the game counts it: needs the item's
@@ -638,17 +646,13 @@ export interface TooltipFlask {
   buff: { linesMarkup?: string[]; lines: string[] } | null;
 }
 
-/**
- * A skill an item grants. `gem` names a skill gem (gem-extractor's key) and takes its name, icon and levels from the
- * base's skill of that gem, else a mod's of the item, else `ItemTooltipInput.gems`; without it, or for a gem none of
- * those has, `name` is shown, without an icon.
- */
+/** A skill an item grants, by its gem's id: its name, icon and levels are the data's (the item's base, else a mod on it, else `ItemTooltipInput.gems`). */
 export interface TooltipItemGrantedSkill {
-  gem?: string;
-  name?: string;
-  /** The item's level of the skill; the skill's level range without it, or no level for a skill known by `name` alone. */
+  /** The skill gem: gem-extractor's key, `SkillGemPurityOfFire`. */
+  gem: string;
+  /** The item's level of the skill, one its gem has; the gem's levels without it. */
   level?: number;
-  /** The highest level the item allows, where the game shows one: "Level 12 Chaos Bolt (Max Level 17)". */
+  /** The highest level the item allows, one its gem has, where the game shows one: "Level 12 Chaos Bolt (Max Level 17)". */
   maxLevel?: number;
 }
 

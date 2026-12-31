@@ -409,9 +409,10 @@ sceptre and belts, a separator between the groups:
   table holds), the game's "Level 12 Chaos Bolt (Max Level 17)" (`maxLevel`),
   one of a base's several (three amulets list many, an item grants one; none
   shows without it), or a unique's skills, which may differ from its base's
-  (`{ name: 'Purity of Ice' }`, without an icon where the base has not the
-  skill). A skill given by `gem` that the base has not takes its name, icon
-  and levels from a mod of the item that grants it, else from `gems` of the
+  (`{ gem: 'SkillGemPurityOfIce', level: 15 }`). A skill is named by the id of
+  its gem, `gem`, and its `level` and `maxLevel` are ones the gem has: any other is
+  [left out](#what-is-wrong-with-an-items-input). A skill
+  that the base has not takes its name, icon and levels from a mod of the item that grants it, else from `gems` of the
   input (gem-extractor's `gems`: Grasp of Undeath's Mana Drain), named by its
   `skillName` (the skill's name, "Compose Requiem") where it has one, else by
   the gem's. After them,
@@ -421,7 +422,7 @@ sceptre and belts, a separator between the groups:
   Skill: Purity of Fire") has both, as in the game: this one, with the level, and its own among
   the item's mods. The skill's underlined words carry `gem` (`GemLink`:
   the gem's key and the level given, none over its range), as the game shows
-  the gem's tooltip on them; a skill named alone links none;
+  the gem's tooltip on them;
 - the implicit mods, with no separator above them where the item grants a skill: the base's own
   (`item.implicits`) when the input names none;
 - the explicit mods;
@@ -598,6 +599,61 @@ Not shown, as the game shows none of them in this view: the item level, the
 weapon range, a belt's charm slots as a row (they are its implicit "Has 2
 Charm Slots"), a skill granted only in the off hand (`offHandOnly`, a one hand
 sword's Parry) unless `grantedSkills` of the input names it.
+
+#### What is wrong with an item's input
+
+An item's mods and the skills it grants are named by the game's ids and held to
+its data. One that fails never stops the tooltip: it is left out, the rest is
+drawn, and `problems` of the tooltip says why. `checkTooltip(input, data)` gives
+the same without a tooltip to draw, `{ canBuild, problems }`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { buildTooltip, checkTooltip } from '@poe2-toolkit/tooltip-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+const items = read('./public/items/items.json');
+const mods = read('./public/mods/mods.json');
+const tooltipData = read('./public/tooltips/tooltips.json');
+
+const input = {
+  kind: 'item' as const,
+  name: 'Shrine Sceptre',
+  item: items['Shrine Sceptre'],
+  mods,
+  explicits: ['Strength1', 'Nonsense'],
+  grantedSkills: [{ gem: 'SkillGemPurityOfFire', level: 66 }],
+};
+
+console.log(checkTooltip(input, tooltipData));
+// {
+//   canBuild: true,
+//   problems: [
+//     { severity: 'error', code: 'unknown-id', path: 'explicits[1]', id: 'Nonsense' },
+//     { severity: 'error', code: 'out-of-range', path: 'grantedSkills[0].level', id: 'SkillGemPurityOfFire', value: 66, min: 1, max: 20 }
+//   ]
+// }
+
+// The game shows no such lines: for an app in development.
+const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
+```
+
+| `code` | What it is | In the tooltip | With `showProblems` |
+|---|---|---|---|
+| `unknown-id` | a mod or a skill the data does not have | left out | `Unknown mod: <id>`, `Invalid skill: <id>` |
+| `missing-id` | a skill or a mod given without its id | left out | `Invalid skill: missing id`, `Invalid mod: missing id` |
+| `wrong-values` | a mod with another number of `values` or `ranges` than it has rolls | left out | `Invalid mod: <id>` |
+| `out-of-range` | a `level` or `maxLevel` of a skill that its gem does not have | left out; a skill the base or a mod of the item grants shows over its gem's levels | `Invalid skill: <id>`; `(!)` after the line |
+| `unverified-skill` | a warning: a skill neither the base nor a mod of the item grants, as far as the data says | shown | `(!)` after the line |
+| `unverified-mod` | a warning: a `{ text }` line of a unique, whose mods the data does not all have | shown | `(!)` after the line |
+| `missing-item`, `missing-data` | no item, or data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
+
+A `{ text }` line on an item that is not a unique is a mod without an id. Where no
+tooltip can be built, `canBuild` is `false` and `buildTooltip` throws a
+`TooltipInputError` with the same `problems`. A mod's values are not held to its
+rolls yet, and the functions that give numbers (`itemProperties`,
+`itemModIncreases`) and `modLines` throw for a mod they cannot read.
 
 #### Fractured, crafted and desecrated mods
 

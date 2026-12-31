@@ -317,21 +317,14 @@ describe('an item tooltip', () => {
     });
   });
 
-  it("shows the skills the caller gives in place of the base's: a unique's, by name and without an icon where the base has none", () => {
+  it("shows the skills the caller gives in place of the base's: a unique's, by its gem, whether the base has it or not", () => {
     const sceptre = item({ grantedSkills: [{ gem: 'SkillGemPurityOfFire', name: 'Purity of Fire', icon: 'Art/Fire.dds', maxLevel: 20 }] });
 
-    expect(lines(build({ item: sceptre, grantedSkills: [{ name: 'Purity of Ice', level: 15 }, { name: 'Impurity' }, {}] }))).toEqual([
-      ['Grants Skill: Level 15 Purity of Ice', 'Grants Skill: Impurity'],
-    ]);
     expect(lines(build({ item: sceptre, grantedSkills: [] }))).toEqual([]);
-    // A gem the base has not, with a name: the name.
-    expect(lines(build({ item: sceptre, grantedSkills: [{ gem: 'SkillGemOther', name: 'Other', level: 3 }] }))).toEqual([['Grants Skill: Level 3 Other']]);
-    // A skill named alone links no gem; one given by its gem links it, whether the base has it or not.
-    const linked = (skills: Parameters<typeof build>[0]['grantedSkills']) =>
-      build({ item: sceptre, grantedSkills: skills! }).sections[0]!.flat().flatMap((span) => (span.gem ? [span.gem] : []));
+    const other = build({ item: sceptre, gems: { SkillGemOther: { name: 'Other', icon: null, maxLevel: 20 } }, grantedSkills: [{ gem: 'SkillGemOther', level: 3 }] });
 
-    expect(linked([{ name: 'Impurity' }])).toEqual([]);
-    expect(linked([{ gem: 'SkillGemOther', name: 'Other', level: 3 }])).toEqual([{ key: 'SkillGemOther', level: 3 }]);
+    expect(lines(other)).toEqual([['Grants Skill: Level 3 Other']]);
+    expect(other.sections[0]!.flat().flatMap((span) => (span.gem ? [span.gem] : []))).toEqual([{ key: 'SkillGemOther', level: 3 }]);
   });
 
   it("shows one of a base's several skills only when the caller names it", () => {
@@ -510,7 +503,7 @@ describe('enchantments', () => {
 
   it('shows them in a section of their own under the requirements, above the augments and the implicits', () => {
     const rune = { augment: augment({ effects: ['+5 to Strength'] }) };
-    const tooltip = build({ ...amulet, enchants: [{ id: 'Corruption', values: [28] }, instilled, { text: 'A line of the app' }], augments: [rune] });
+    const tooltip = build({ ...amulet, rarity: 'unique', enchants: [{ id: 'Corruption', values: [28] }, instilled, { text: 'A line of the app' }], augments: [rune] });
 
     expect(lines(tooltip)).toEqual([['Amulet', 'Requires: Level 56'], ['Allocates Doomsayer', '+28 to maximum Life', 'A line of the app'], ['+5 to Strength'], ['+15 to maximum Life']]);
     expect(tooltip.sections[1]!.flat().every((span) => span.colour === 'enchanted')).toBe(true);
@@ -518,7 +511,7 @@ describe('enchantments', () => {
   });
 
   it('marks each with "E" in the advanced view, a corruption\'s with its range', () => {
-    const tooltip = build({ ...amulet, advanced: true, enchants: [instilled, { id: 'Corruption', values: [28] }, { text: 'A line of the app' }] });
+    const tooltip = build({ ...amulet, rarity: 'unique', advanced: true, enchants: [instilled, { id: 'Corruption', values: [28] }, { text: 'A line of the app' }] });
 
     expect(lines(tooltip)[1]).toEqual(['EAllocates Doomsayer', 'E+28(20-30) to maximum Life', 'A line of the app']);
     expect(tooltip.sections[1]![1]!.map((span) => [span.edge, span.colour])).toEqual([['right', '#aaaaaa'], [undefined, 'enchanted']]);
@@ -1006,7 +999,8 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
   // Every mod of its own stat; Pool is of the desecrated pool.
   const mods = Object.fromEntries(['Plain', 'Fractured', 'Crafted', 'Desecrated', 'Both'].map((id) => [id, mod([], { stats: [id], level: 50 })]));
   const input = {
-    item: item(),
+    // A unique: no other item has a line of text.
+    item: item({ rarity: 'unique' }),
     mods: { ...mods, Pool: mod([], { stats: ['Pool'], domain: 'Unveiled' }), Last: mod([], { stats: ['Last'], generationType: 'Suffix' }) },
     explicits: [
       { id: 'Crafted', crafted: true }, { id: 'Desecrated', desecrated: true }, 'Pool', 'Plain', { text: 'A line of the app' }, { id: 'Fractured', fractured: true }, 'Last', { id: 'Both', fractured: true, crafted: true },

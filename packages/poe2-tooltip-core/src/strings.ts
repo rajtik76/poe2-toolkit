@@ -3,6 +3,7 @@
  * these rows and nothing else.
  */
 
+import { missingData } from './problems.js';
 import type { TooltipData } from './types.js';
 
 export const TOOLTIP_STRINGS = {
@@ -135,7 +136,7 @@ export function clientString(name: TooltipString, data: TooltipData, ...values: 
   const id = TOOLTIP_STRINGS[name];
 
   if (!hasClientString(name, data)) {
-    throw new Error(`no client string "${id}"`);
+    throw missingData(`no client string "${id}"`, 'data.strings', id);
   }
 
   return data.strings[id]!.replace(/\{\{|\}\}|\{(\d+)\}/g, (slot, index: string | undefined) =>

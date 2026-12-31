@@ -11,6 +11,8 @@ import { TOOLTIP_COLOURS } from './colours.js';
 import { gemTooltip } from './gemTooltip.js';
 import { itemTooltip } from './itemTooltip.js';
 import { markupLines } from './markup.js';
+import { TooltipInputError } from './problems.js';
+import type { TooltipProblem } from './problems.js';
 import { clientString } from './strings.js';
 import type { Line, PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode, TooltipOption, TooltipQuestReward } from './types.js';
 
@@ -38,8 +40,9 @@ export const NODE_FRAMES: Readonly<Record<NodeKind, PassiveFrame>> = {
  * ({@link Span.keyword}): `buildTooltip({ kind: 'keyword', id })` builds that one the same way.
  *
  * @throws when a keyword id is not in `data.keywords`, when a gem's or an augment's tooltip, or that of a quest reward with choices, needs a game text
- * `data.strings` lacks, when a gem's corruption changes its level to one its data lacks, when an augment's or an item's needs a frame `data.frames` lacks, or when an item names a mod
- * its `mods` lack or gives one values without the `descriptions` to render them.
+ * `data.strings` lacks, when a gem's corruption changes its level to one its data lacks, when an augment's or an item's needs a frame `data.frames` lacks, or when an item gives a mod
+ * values without the `descriptions` to render them. For an item the error is a {@link TooltipInputError}, its reasons in `problems`; a mod or a skill of
+ * the item that fails throws nothing: it is left out, and listed in {@link Tooltip.problems}.
  */
 export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
   switch (input.kind) {
@@ -116,4 +119,26 @@ function keywordTooltip(id: string, data: TooltipData): Tooltip {
     anointment: [],
     align: 'center',
   };
+}
+
+/** Whether a tooltip can be built, and what is wrong or not certain about its input. */
+export interface TooltipCheck {
+  canBuild: boolean;
+  problems: readonly TooltipProblem[];
+}
+
+/**
+ * Checks an item's input without a tooltip to draw. `canBuild` is whether {@link buildTooltip} gives one: a mod or a
+ * skill that fails is only left out of it. `problems` are those the tooltip has, or where there is none, the error's.
+ */
+export function checkTooltip(input: Extract<TooltipInput, { kind: 'item' }>, data: TooltipData): TooltipCheck {
+  try {
+    return { canBuild: true, problems: itemTooltip(input, data).problems };
+  } catch (error) {
+    if (error instanceof TooltipInputError) {
+      return { canBuild: false, problems: error.problems };
+    }
+
+    throw error;
+  }
 }

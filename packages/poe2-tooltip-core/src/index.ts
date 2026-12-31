@@ -60,7 +60,10 @@ export type {
 } from './types.js';
 export type { TooltipString } from './strings.js';
 
-export { buildTooltip, NODE_FRAMES } from './buildTooltip.js';
+export { buildTooltip, checkTooltip, NODE_FRAMES } from './buildTooltip.js';
+export type { TooltipCheck } from './buildTooltip.js';
+export { TooltipInputError } from './problems.js';
+export type { TooltipProblem, TooltipProblemCode } from './problems.js';
 export { augmentsFromLines } from './augmentsFromLines.js';
 export { itemInstanceInput } from './instanceInput.js';
 export type { ItemInstanceData } from './instanceInput.js';

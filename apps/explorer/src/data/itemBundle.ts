@@ -105,6 +105,6 @@ export function skillIcons({ mods, implicits = [], explicits = [], grantedSkills
 
   return {
     mods: ids.flatMap((id) => (Object.hasOwn(mods, id) ? (mods[id]!.grantedSkills ?? []).map((skill) => skill.icon) : [])),
-    gems: grantedSkills.flatMap(({ gem }) => (gem !== undefined && Object.hasOwn(gems, gem) ? [gems[gem]!.icon] : [])),
+    gems: grantedSkills.flatMap(({ gem }) => (Object.hasOwn(gems, gem) ? [gems[gem]!.icon] : [])),
   };
 }

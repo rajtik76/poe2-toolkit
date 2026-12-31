@@ -2,6 +2,7 @@
 
 import { statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
+import { missingData } from './problems.js';
 import { clientString, hasClientString } from './strings.js';
 import type { ItemTooltipInput, TooltipData, TooltipMod } from './types.js';
 
@@ -94,7 +95,7 @@ export function jewelSize({ item, mods: known }: Pick<ItemTooltipInput, 'item' |
   const name = data.jewelRadii[radius];
 
   if (name === undefined) {
-    throw new Error(`no jewel size of the radius ${radius}`);
+    throw missingData(`no jewel size of the radius ${radius}`, 'data.jewelRadii', String(radius));
   }
 
   return { name, variable: false };

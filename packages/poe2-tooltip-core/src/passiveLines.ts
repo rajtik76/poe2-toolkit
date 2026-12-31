@@ -6,6 +6,7 @@ import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { TOOLTIP_COLOURS } from './colours.js';
 import type { ItemMod } from './itemMods.js';
 import { markupInline, passiveLink } from './markup.js';
+import { missingData } from './problems.js';
 import type { ItemTooltipInput, Line, TooltipData } from './types.js';
 
 /** What a line shows for a passive's skill id. */
@@ -20,7 +21,7 @@ export type PassiveName = (skill: number) => string;
 export function passiveNames(passives: ItemTooltipInput['passives']): PassiveName {
   return (skill) => {
     if (passives === undefined || !Object.hasOwn(passives, skill)) {
-      throw new Error(`no passive ${skill}, which the item names: give tree-core's nodes and jewelPassives as passives`);
+      throw missingData(`no passive ${skill}, which the item names: give tree-core's nodes and jewelPassives as passives`, 'passives', String(skill));
     }
 
     return passiveLink(skill, passives[skill]!.name);
@@ -41,13 +42,13 @@ export function instilledLine({ id, mod, given }: ItemMod, index: StatIndex | nu
   }
 
   if (index === null) {
-    throw new Error(`mod "${id}" has values, and the input has no descriptions to render them`);
+    throw missingData(`mod "${id}" has values, and the input has no descriptions to render them`, 'descriptions', id);
   }
 
   const line = renderBlock(index, [mod.rolls[0]!.stat], [skill], { markup: true, passiveName }).lines[0];
 
   if (line === undefined) {
-    throw new Error(`mod "${id}" names a notable, and the descriptions have no line for it`);
+    throw missingData(`mod "${id}" names a notable, and the descriptions have no line for it`, 'descriptions', id);
   }
 
   return [markupInline(line, TOOLTIP_COLOURS.itemEnchants, data)];

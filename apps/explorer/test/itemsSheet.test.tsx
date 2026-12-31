@@ -1437,7 +1437,7 @@ describe('Items sheet', () => {
     delete (data.frames as Record<string, unknown>).Normal;
     const host = await open('&item=Heavy%20Belt', { ...served(), '/d/tooltips/tooltips.json': data });
 
-    expect(host.querySelector('.item-stage .caption')?.textContent).toBe('The tooltip did not build: Error: no item frame "Normal"');
+    expect(host.querySelector('.item-stage .caption')?.textContent).toBe('The tooltip did not build: TooltipInputError: no item frame "Normal"');
     click(byText(host, '[role=tab]', 'Tooltip'));
     expect(host.querySelector('.detail .caption')?.textContent).toContain('buildTooltip failed');
   });

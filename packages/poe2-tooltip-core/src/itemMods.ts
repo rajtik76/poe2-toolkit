@@ -8,6 +8,7 @@ import type { ValueUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { modIncrease, modRaises, raisedValue } from '@poe2-toolkit/item-core';
 import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
+import { modFault } from './itemCheck.js';
 import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
@@ -108,20 +109,14 @@ export function lookUpMod(mods: ItemModsInput['mods'], kind: ModKind, entry: Mod
   const { fractured = false, crafted = false, desecrated = false }: TooltipModMarks = kind === 'explicits' ? given : {};
   const values = given.values ?? null;
   const ranges = given.ranges ?? null;
-  // Own keys only: an id like "constructor" must not find the object's prototype.
-  const mod = Object.hasOwn(mods, id) ? mods[id] : undefined;
+  const fault = modFault(mods, given);
 
-  if (!mod) {
-    throw new Error(`no mod "${id}"`);
+  if (fault !== null) {
+    throw new Error(fault.code === 'unknown-id' ? `no mod "${id}"` : `mod "${id}" has ${fault.rolls} rolls, given ${fault.given} ${fault.field}`);
   }
 
-  if (values !== null && values.length !== mod.rolls.length) {
-    throw new Error(`mod "${id}" has ${mod.rolls.length} rolls, given ${values.length} values`);
-  }
-
-  if (ranges !== null && ranges.length !== mod.rolls.length) {
-    throw new Error(`mod "${id}" has ${mod.rolls.length} rolls, given ${ranges.length} ranges`);
-  }
+  // The check has found it.
+  const mod = mods[id]!;
 
   // A mod with nothing to roll has its values already: a ring's "Adds 1 to 4 Physical Damage to Attacks".
   // A mod with no rolls at all is text only: its own line shows.

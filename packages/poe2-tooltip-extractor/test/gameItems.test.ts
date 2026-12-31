@@ -58,6 +58,27 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     return itemProperties({ item: items[base]!, mods, explicits: named, quality });
   }
 
+  it('takes every skill an item or a mod of the game grants by its id, at the levels of its gem alone', () => {
+    const granted = [...Object.values(items), ...Object.values(mods)].flatMap(({ grantedSkills }) => grantedSkills ?? []);
+    const gems = Object.fromEntries(granted.map((skill) => [skill.gem, skill]));
+    const belt = items['Ornate Belt']!;
+    const taken = (gem: string, level: number) => {
+      try {
+        return itemSkillLines({ item: belt, mods, gems, grantedSkills: [{ gem, level }] }, data).length === 1;
+      } catch {
+        return false;
+      }
+    };
+    // What each skill gets wrong: a level of its gem refused, or one past them taken.
+    const wrong = Object.entries(gems).flatMap(([gem, { minLevel = 1, maxLevel }]) => [
+      ...[minLevel, maxLevel].filter((level) => !taken(gem, level)).map((level) => `${gem} refuses ${level}`),
+      ...[minLevel - 1, maxLevel + 1, 66, 99].filter((level) => taken(gem, level)).map((level) => `${gem} takes ${level}`),
+    ]);
+
+    expect(Object.keys(gems).length).toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
+
   it('requires four fifths of the highest level among its mods, rounded down', () => {
     const level = (base: string, ...explicits: string[]) => properties(base, explicits).requirements.level;
 

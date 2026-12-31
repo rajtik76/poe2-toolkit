@@ -383,7 +383,7 @@ describe('GemsScreen', () => {
     const host = await open('&gem=SkillGemIceNova&level=20', served);
 
     click(tab(host, 'Tooltip'));
-    expect(caption(host)).toContain('Tooltip · buildTooltip failed: Error: no client string');
+    expect(caption(host)).toContain('Tooltip · buildTooltip failed: TooltipInputError: no client string');
     expect(host.querySelector('.gem-tooltips')).toBeNull();
   });
 

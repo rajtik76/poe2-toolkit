@@ -17,6 +17,8 @@ import { socketedLines, socketedStats } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
+import { checkItem } from './itemCheck.js';
+import type { CheckedItem } from './itemCheck.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { itemProperties } from './itemProperties.js';
@@ -26,6 +28,7 @@ import { desecrationTexts, JEWEL, jewelLimit, jewelSize } from './jewels.js';
 import { markupInline, markupLines } from './markup.js';
 import { instilledLine, passiveNames } from './passiveLines.js';
 import type { PassiveName } from './passiveLines.js';
+import { missingData, TooltipInputError } from './problems.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
@@ -376,7 +379,7 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
   if (rendered.length > 0 && index === null) {
     const { id, increase } = rendered[0]!;
 
-    throw new Error(`mod "${id}" has values${increase === 0 ? '' : ` the item raises by ${increase}%`}, and the input has no descriptions to render them`);
+    throw missingData(`mod "${id}" has values${increase === 0 ? '' : ` the item raises by ${increase}%`}, and the input has no descriptions to render them`, 'descriptions', id);
   }
 
   return rendered.filter(({ mod }) => mod.rolls.every((roll) => roll.described === false || statOrder(index!, roll.stat) !== null));
@@ -632,10 +635,24 @@ export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[]
 }
 
 /**
- * @throws when the data has no frame for the rarity, or lacks a game text the tooltip reads (tooltip data from before
- * item tooltips); as `itemMods` and {@link summedLines} do, for a mod it cannot look up or render.
+ * An item's tooltip, drawn from what of the input passes {@link checkItem}, with what does not in `problems`.
+ *
+ * @throws {TooltipInputError} without an item, and when the data has no frame for the rarity, lacks a game text the
+ * tooltip reads (tooltip data from before item tooltips) or what a mod's line is rendered with: with every problem of
+ * the input beside it.
  */
-export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip {
+export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip & Required<Pick<Tooltip, 'problems'>> {
+  const checked = checkItem(input);
+
+  try {
+    return { ...drawn(checked, data), problems: checked.problems };
+  } catch (error) {
+    throw error instanceof TooltipInputError ? new TooltipInputError(error.message, [...checked.problems, ...error.problems]) : error;
+  }
+}
+
+/** The tooltip of an input that passed the check. */
+function drawn({ input, skillNotes }: CheckedItem<ItemTooltipInput>, data: TooltipData): Tooltip {
   const rarity = input.rarity ?? input.item.rarity;
   const frames = data.frames ?? {};
   // A runeforged base's runic frame, where the data has it (tooltip data from before it has not).
@@ -644,7 +661,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const frame = Object.hasOwn(frames, frameId) ? frames[frameId] : undefined;
 
   if (!frame) {
-    throw new Error(`no item frame "${frameId}"`);
+    throw missingData(`no item frame "${frameId}"`, 'data.frames', frameId);
   }
 
   const { implicits, explicits, enchants, implicitTexts, explicitTexts, enchantTexts } = itemMods(input);
@@ -664,7 +681,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     augmentLines(input, [...implicits, ...explicits, ...enchants], writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // One section, after the socketed augments, as on Tangletongue and on a Conqueror's belt that grants a skill.
     [
-      ...skillLines(input, [...implicits, ...explicits, ...enchants], data),
+      ...skillLines(input, [...implicits, ...explicits, ...enchants], skillNotes, data),
       // "I", as the game marks an implicit: no text of its data holds it.
       ...(input.advanced
         ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)
