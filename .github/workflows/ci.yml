@@ -39,6 +39,8 @@ jobs:
       # The docs against the code: public functions, tables read, names, links, the examples' types. Needs the build.
       - run: npm run check:docs
       - run: npm run check:versions
+      # The packages the Explorer's image builds, against what they import: `npm run build` above builds them all.
+      - run: npm run check:image
       # Coverage thresholds live in each package's vitest.config.ts; a package
       # dropping below its floor fails this step.
       - id: coverage
