@@ -23,6 +23,7 @@ import type { GemPick } from './gems/urlState';
 import { ItemsScreen } from './items/ItemsScreen';
 import type { ItemsPick } from './items/urlState';
 import { readItemsPick, withItemsPick } from './items/urlState';
+import { modEntries } from './mods/modQuery';
 import { ModsScreen } from './mods/ModsScreen';
 import { readModsPick, withModsPick } from './mods/urlState';
 import type { ModsPick } from './mods/urlState';
@@ -305,7 +306,7 @@ function SearchSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
       tree: tree.source?.data ?? null,
       gems: gems.source?.gems ?? null,
       items: items.source?.items ?? null,
-      mods: items.source?.mods ?? null,
+      mods: items.source === null ? null : modEntries(items.source.mods, items.source.descriptions, tooltips.source?.data ?? null),
       runes: runes.source?.runes ?? null,
       keywords: tooltips.source?.data.keywords ?? null,
     }),

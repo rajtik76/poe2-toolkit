@@ -464,8 +464,8 @@ the items, the mods, the augments and the tooltips.
      (`?sheet=mods&mod=IncreasedLife5&base=Absent%20Amulet&roll=72`).
 10. **Search.** Every sheet's data in one text search, each searched as it
    loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
-   stat line), gems (name, key), items (name), mods (name, key, a stat line),
-   augments (name, an effect) and tooltip keywords (term, key), two letters or
+   stat line), gems (name, key), items (name), mods (name, key, a
+   line as an item shows it), augments (name, an effect) and tooltip keywords (term, key), two letters or
    more, case-insensitive.
    - Left, the query and the kinds to keep, each with its count of hits.
    - Middle, the hits by kind and name, each with the line that matched where

@@ -5,7 +5,6 @@
 
 import type { Gem } from '@poe2-toolkit/gem-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import type { ModData } from '@poe2-toolkit/mod-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { searchNodes } from '@poe2-toolkit/tree-core';
@@ -13,6 +12,7 @@ import type { TreeData } from '@poe2-toolkit/tree-core';
 import { withAugmentsPick } from '../augments/urlState';
 import { withGemPick } from '../gems/urlState';
 import { NO_ITEM, withItemsPick } from '../items/urlState';
+import type { ModEntry } from '../mods/modQuery';
 import { NO_MOD, withModsPick } from '../mods/urlState';
 import { withTooltipPick } from '../tooltips/urlState';
 import { withSelectedNode } from '../tree/urlState';
@@ -37,7 +37,8 @@ export interface SearchSources {
   tree: TreeData | null;
   gems: Readonly<Record<string, Gem>> | null;
   items: ItemData | null;
-  mods: ModData | null;
+  /** The Mods sheet's entries, so both sheets find a mod by the same text. */
+  mods: readonly ModEntry[] | null;
   runes: RuneData | null;
   keywords: TooltipData['keywords'] | null;
 }
@@ -67,7 +68,7 @@ function hitOf(kind: HitKind, id: string, name: string, texts: readonly string[]
 /**
  * Every record whose name, key or a line of it holds the query (case-insensitive), by kind in {@link HIT_KINDS}' order
  * and by name: the passives the tree shows (tree-core's `searchNodes`, its name or a stat line), gems (name, key),
- * items (name), mods (name, key, a stat line), augments (name, an effect) and tooltip keywords (term, key). None under
+ * items (name), mods (name, key, a line as an item shows it), augments (name, an effect) and tooltip keywords (term, key). None under
  * {@link MIN_QUERY} letters.
  */
 export function search(sources: SearchSources, query: string): SearchHit[] {
@@ -92,8 +93,8 @@ export function search(sources: SearchSources, query: string): SearchHit[] {
     ...Object.keys(items ?? {})
       .flatMap((name) => hitOf('item', name, name, [], matches))
       .sort(byName),
-    ...Object.entries(mods ?? {})
-      .flatMap(([id, mod]) => hitOf('mod', id, mod.name ?? id, mod.stats, matches))
+    ...(mods ?? [])
+      .flatMap(({ id, mod, texts }) => hitOf('mod', id, mod.name ?? id, texts, matches))
       .sort(byName),
     ...Object.entries(runes ?? {})
       .flatMap(([name, rune]) => hitOf('augment', name, name, rune.effects, matches))

@@ -4,6 +4,7 @@ import type { Fetchers } from '../src/data/fetchers';
 import { loadItemSource } from '../src/data/itemBundle';
 import { ATLAS_NAMES } from '../src/data/treeBundle';
 import { loadTreeSource } from '../src/data/treeBundle';
+import { modEntries } from '../src/mods/modQuery';
 import { hitHref, search } from '../src/search/searchQuery';
 import type { SearchSources } from '../src/search/searchQuery';
 import { NO_SEARCH, readSearchPick, withSearchPick } from '../src/search/urlState';
@@ -51,7 +52,7 @@ async function sources(): Promise<SearchSources> {
   const items = await loadItemSource('/d', fetchers(itemSheetFiles()));
   const tree = await loadTreeSource('/d/tree', fetchers({ ...served(), ...Object.fromEntries(ATLAS_NAMES.map((name) => [`/d/tree/assets/${name}.json`, { frames: {} }])) }));
 
-  return { tree: tree.data, gems: gemsJson(), items: items.items, mods: items.mods, runes: runesJson(), keywords: tooltipsJson().keywords };
+  return { tree: tree.data, gems: gemsJson(), items: items.items, mods: modEntries(items.mods, items.descriptions, tooltipsJson()), runes: runesJson(), keywords: tooltipsJson().keywords };
 }
 
 const rows = (host: HTMLElement) => [...host.querySelectorAll('.search-row')].map((row) => row.textContent);
@@ -89,6 +90,17 @@ describe('search', () => {
     // A mod with no name by its key; a passive by its name.
     expect(search(all, 'unused').map((hit) => [hit.kind, hit.name])).toEqual([['mod', 'Unused']]);
     expect(search(all, 'swift')[0]).toMatchObject({ kind: 'node', name: 'Swift Hunter', line: null });
+  });
+
+  it("finds a mod by its line as an item shows it, a jewel's radius line too", async () => {
+    const all = await sources();
+    const items = await loadItemSource('/d', fetchers(itemSheetFiles()));
+    const tooltips = tooltipsJson();
+
+    tooltips.strings.ModStatJewelAddToSmall = 'Small Passive Skills in Radius also grant {0}';
+    const mods = modEntries({ Small: { ...items.mods.Hybrid1!, radiusPassives: 'small' } }, items.descriptions, tooltips);
+
+    expect(search({ ...all, mods }, 'small passive skills in radius').map((hit) => [hit.kind, hit.id])).toEqual([['mod', 'Small']]);
   });
 
   it('lists hits of one name by their key', async () => {
@@ -143,6 +155,18 @@ describe('search sheet', () => {
 
     click(byText(host, '.ui-chip', 'Keyword'));
     expect(rows(host)).toHaveLength(2);
+  });
+
+  it('finds a mod by its own stat line while the tooltip data loads', async () => {
+    window.history.replaceState(null, '', '/?sheet=search&q=spell%20damage&kinds=mod');
+    const { json, image } = fetchers(served());
+    const waiting: Fetchers = { json: (url) => (url.includes('/tooltips/') ? new Promise(() => {}) : json(url)), image };
+    const host = render(<App base="/d" fetchers={waiting} />);
+
+    await flush();
+    expect(host.querySelector('.search-loading')!.textContent).toBe('Loading: Keyword');
+    expect(rows(host)).toHaveLength(1);
+    expect(rows(host)[0]).toContain('(5-9)% increased Spell Damage');
   });
 
   it('says what did not load', async () => {
