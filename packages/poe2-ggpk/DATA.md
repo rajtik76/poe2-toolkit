@@ -208,6 +208,12 @@ level only:
 | DX10, DXGI 28-29 | uncompressed R8G8B8A8 |
 | DX10, DXGI 87-88 | uncompressed B8G8R8A8 |
 
+The textures hold their colours **multiplied by the alpha** (UI sprites, item icons, the tree's art): next to no half
+transparent pixel is brighter than its alpha, and the game adds them to what is behind. A PNG has straight alpha, so the
+decoder divides by it. Measured on the game (1.0.1.2.2): the line of an item's dark band is `58,54,44` over black, the
+texture's own value at an alpha of 116, and the separators of three items follow the divided image over their whole length.
+GGG's own export of the passive tree has the multiplied colours too.
+
 Item and rune icons are uncompressed R8G8B8A8 (DXGI 28). An earlier decoder
 without that format reported every one of them as missing, which looked like
 the CDN not hosting them.

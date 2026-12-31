@@ -156,10 +156,6 @@ and one behind each mod's at the right, where a desecrated one has its own alone
 desecrated mods with a spawn weight on `breach_desecration`, all `GenesisTree*` (mod-extractor's
 [DATA.md](../poe2-mod-extractor/DATA.md)); seen on one of them.
 
-The textures hold their colours multiplied by the alpha: the game's line of the dark band measures
-`58,54,44` over black, which is the texture's own value at an alpha of 116. The PNGs have straight
-alpha, so the extractor divides by it.
-
 Two more images of an item's tooltip are in no table either, found by their look on the game's tooltips of
 Soul Tether, Atziri's Rule and Temporalis (1.0.1.2.2):
 

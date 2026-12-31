@@ -240,16 +240,6 @@ describe('buildTooltipIcons', () => {
     expect((await buildTooltipIcons(source(), {}, art)).report).toEqual({ packed: 44, missing: 0, missingRefs: [] });
   });
 
-  it("writes the bands of an item's mods in the colours a PNG has, not multiplied by their alpha", async () => {
-    // The game's line of a band, one of its fully transparent pixels, and one brighter than its alpha.
-    const line = { width: 3, height: 1, rgba: new Uint8Array([58, 54, 44, 116, 0, 0, 0, 0, 200, 0, 0, 100]) };
-    const { modBand } = TOOLTIP_ART.item!;
-    const { icons, report } = await buildTooltipIcons({ ...source(['Art/2DArt/UIImages/InGame/SmartHover/HoverModBgBreach']), uiSprite: async (name) => (name === modBand ? line : name === TOOLTIP_ART.item!.breachBand ? null : PIXEL) }, {});
-
-    expect([...decodePng(icons[iconFile(modBand)]!).rgba]).toEqual([128, 119, 97, 116, 0, 0, 0, 0, 255, 0, 0, 100]);
-    expect(report.missingRefs).toEqual([TOOLTIP_ART.item!.breachBand]);
-  });
-
   it("asks for no 4K pin of an art written before it had one", async () => {
     const { pin4k, close4k, ...pin } = TOOLTIP_ART.pin;
     const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, pin });

@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - **Breaking:** `jewelSockets.fills` is keyed by the ids of the jewels' bases, not their names (#182).
 
+### Fixed
+
+- The PNGs have the game's colours where they are half transparent, which were too dark (#144). Extract the art again.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

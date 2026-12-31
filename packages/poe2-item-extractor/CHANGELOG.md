@@ -28,6 +28,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - **Breaking:** `Item.internalName` and `ItemUnique.internalName`, now the key, and `ItemBaseVariant` (#182).
 
+### Fixed
+
+- The PNGs have the game's colours where they are half transparent, which were too dark (#144). Extract the art again.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

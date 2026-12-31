@@ -1,4 +1,4 @@
-/** In-process DDS decode (BC1/BC2/BC3/BC7, uncompressed RGBA/BGRA8) to straight RGBA8. No ImageMagick or native dependencies, which keeps extraction portable in CI. */
+/** In-process DDS decode (BC1/BC2/BC3/BC7, uncompressed RGBA/BGRA8) to RGBA8 with straight alpha. No ImageMagick or native dependencies, which keeps extraction portable in CI. */
 
 import { decodeBc7Block } from './bc7.js';
 import type { RgbaImage } from './types.js';
@@ -15,12 +15,38 @@ const DXGI_BGRA8 = new Set([87, 88]); // B8G8R8A8_UNORM(_SRGB)
 const MAX_DIMENSION = 8192; // generous upper bound for any real PoE2 texture
 
 /**
- * Only the base mip level is returned.
+ * Only the base mip level is returned, its colours as a PNG has them ({@link straightAlpha}).
  *
  * @param buf - Raw DDS file bytes.
  * @throws If the buffer is not a DDS or its format is unsupported.
  */
 export function decodeDds(buf: Uint8Array): RgbaImage {
+  return straightAlpha(decodeTexture(buf));
+}
+
+/**
+ * The image with straight alpha. The game's textures hold their colours multiplied by the alpha, and the game adds them to
+ * what is behind: a PNG of them as they are comes out too dark where it is half transparent. A colour brighter than its
+ * alpha, a glow, ends at the brightest a PNG can hold. Changes the pixels in place.
+ */
+function straightAlpha(image: RgbaImage): RgbaImage {
+  const { rgba } = image;
+
+  for (let i = 0; i < rgba.length; i += 4) {
+    const alpha = rgba[i + 3]!;
+
+    if (alpha !== 0 && alpha !== 255) {
+      for (let channel = i; channel < i + 3; channel += 1) {
+        rgba[channel] = Math.min(255, Math.round((rgba[channel]! * 255) / alpha));
+      }
+    }
+  }
+
+  return image;
+}
+
+/** The base mip level as the texture holds it. */
+function decodeTexture(buf: Uint8Array): RgbaImage {
   if (buf.byteLength < 128) {
     throw new Error(`truncated DDS header: need at least 128 bytes, have ${buf.byteLength}`);
   }

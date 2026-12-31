@@ -2,7 +2,7 @@
 
 import { decodeDdsIcons, decodeSpriteIcons, encodePng, iconFile, iconsResult, mergeIcons } from '@poe2-toolkit/ggpk';
 import type { DdsIconsResult, DdsSource, RgbaImage, SpriteSource } from '@poe2-toolkit/ggpk';
-import type { AnointmentItem, HeaderArt, ItemArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, HeaderArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
 const SMART_HOVER = `${IN_GAME}/SmartHover`;
@@ -151,33 +151,6 @@ async function supportBoxes(source: SpriteSource, box: SupportBoxArt): Promise<T
 }
 
 /**
- * The image with its colours as a PNG has them. The game's texture holds them multiplied by the alpha, and adds them to
- * what is behind: a PNG of it as it is comes out too dark where it is half transparent, which a band is all over.
- */
-function straightAlpha({ width, height, rgba }: RgbaImage): RgbaImage {
-  return {
-    width,
-    height,
-    rgba: rgba.map((value, i) => {
-      const alpha = rgba[i - (i % 4) + 3]!;
-
-      return i % 4 === 3 || alpha === 0 ? value : Math.min(255, Math.round((value * 255) / alpha));
-    }),
-  };
-}
-
-/** The symbols of an item's header, the bands of its mods and the eye of Hinekora's Lock, in {@link straightAlpha}. */
-function itemIcons(source: SpriteSource, item: ItemArt): Promise<TooltipIconsResult> {
-  const uiSprite = async (name: string): Promise<RgbaImage | null> => {
-    const image = await source.uiSprite(name);
-
-    return image && straightAlpha(image);
-  };
-
-  return decodeSpriteIcons({ uiSprite }, Object.values(item));
-}
-
-/**
  * Every sprite of `art` and of the item `frames`, every inline image (`images`) and every anointment item's icon as a PNG,
  * keyed by `iconFile` of its name or path: a UI sprite through the sprite index, a DDS path (an item's icon, some inline images) decoded as it
  * is. An image the patch lacks is skipped and reported.
@@ -209,7 +182,7 @@ export async function buildTooltipIcons(
     ...(await Promise.all([
       decodeSpriteIcons(source, names),
       decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
-      art.item ? itemIcons(source, art.item) : iconsResult({}, []),
+      art.item ? decodeSpriteIcons(source, Object.values(art.item)) : iconsResult({}, []),
       art.gem.supportBox ? supportBoxes(source, art.gem.supportBox) : iconsResult({}, []),
     ])),
   );

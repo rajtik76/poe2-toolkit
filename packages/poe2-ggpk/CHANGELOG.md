@@ -21,6 +21,9 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 ### Fixed
 
+- **Every PNG of the game's art changes where it is half transparent** (#144): `decodeDds`, and with it `dds`, `uiSprite`,
+  `decodeDdsIcons` and `decodeSpriteIcons`, gives straight alpha, as `RgbaImage` says. The game's textures hold their colours
+  multiplied by the alpha, so the edges of item icons, frames and glows came out too dark. Extract the art again.
 - `renderRolled` writes a range in the order of the roll's ends, as the game's advanced view does (#138):
   "12(15-10)% reduced Charm Charges used" for a roll of -15 to -10, not "12(10-15)%".
 

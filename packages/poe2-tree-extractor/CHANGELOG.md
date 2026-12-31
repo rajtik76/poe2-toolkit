@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Breaking:** `grantedSkill` names the gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 
+### Fixed
+
+- The PNGs have the game's colours where they are half transparent, which were too dark (#144). Extract the art again.
+
 ## [5.10.0] - 2026-12-30
 
 ### Added

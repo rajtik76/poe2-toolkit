@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Every PNG has the game's colours where it is half transparent, not the item's bands and symbols alone (#144): the header art,
+  the frames, the separators, the art behind a gem and its stat lines were too dark. ggpk's decoder does it now.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

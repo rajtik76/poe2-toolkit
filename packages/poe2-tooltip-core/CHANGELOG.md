@@ -329,7 +329,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Depends on `@poe2-toolkit/item-core` 0.4 and `@poe2-toolkit/mod-extractor` 1.9.
 
-
 ## [0.10.0] - 2026-12-21
 
 ### Added

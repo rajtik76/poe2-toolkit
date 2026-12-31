@@ -16,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `Gem.hash`: the game's number of the gem's item, `BaseItemTypes.HASH32`, for information: nothing is
   keyed or linked by it (#182). Decode the tables again before extracting.
 
+### Fixed
+
+- The PNGs have the game's colours where they are half transparent, which were too dark (#144). Extract the art again.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

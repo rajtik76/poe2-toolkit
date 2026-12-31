@@ -361,10 +361,10 @@ describe('decodeDds BC7', () => {
 
     expect(image.width).toBe(8);
     expect(image.height).toBe(8);
-    expect(pixel(image.rgba, 0)).toEqual([254, 0, 0, 254]);
-    expect(pixel(image.rgba, 4)).toEqual([0, 254, 0, 254]);
-    expect(pixel(image.rgba, 4 * 8)).toEqual([0, 0, 254, 254]);
-    expect(pixel(image.rgba, 7 * 8 + 7)).toEqual([128, 128, 128, 128]);
+    expect(pixel(image.rgba, 0)).toEqual([255, 0, 0, 254]);
+    expect(pixel(image.rgba, 4)).toEqual([0, 255, 0, 254]);
+    expect(pixel(image.rgba, 4 * 8)).toEqual([0, 0, 255, 254]);
+    expect(pixel(image.rgba, 7 * 8 + 7)).toEqual([255, 255, 255, 128]);
   });
 
   it('rejects a BC7 surface cut short', () => {

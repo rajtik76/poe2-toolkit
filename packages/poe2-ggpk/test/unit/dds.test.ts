@@ -28,6 +28,13 @@ describe('decodeDds uncompressed', () => {
     expect([...img.rgba]).toEqual(px);
   });
 
+  it('gives straight alpha: the colours of the texture are multiplied by it', () => {
+    // The game's line of an item's dark band, one of its fully transparent pixels, one brighter than its alpha and an opaque one.
+    const img = decodeDds(makeDx10(4, 1, 28, [58, 54, 44, 116, 10, 0, 0, 0, 200, 0, 0, 100, 1, 2, 3, 255]));
+
+    expect([...img.rgba]).toEqual([128, 119, 97, 116, 10, 0, 0, 0, 255, 0, 0, 100, 1, 2, 3, 255]);
+  });
+
   it('swaps B8G8R8A8 (dxgi 87) into RGBA order', () => {
     // Source BGRA for red-opaque then green-half.
     const bgra = [0, 0, 255, 255, 0, 255, 0, 128];
@@ -38,13 +45,13 @@ describe('decodeDds uncompressed', () => {
 
   it('takes only the base mip when trailing mip data follows', () => {
     // 1x1 base pixel + extra trailing bytes (as real mipmapped icons carry).
-    const buf = makeDx10(1, 1, 28, [10, 20, 30, 40]);
+    const buf = makeDx10(1, 1, 28, [10, 20, 30, 255]);
     const withMips = new Uint8Array(buf.byteLength + 64);
     withMips.set(buf);
 
     const img = decodeDds(withMips);
     expect(img.rgba.length).toBe(4);
-    expect([...img.rgba]).toEqual([10, 20, 30, 40]);
+    expect([...img.rgba]).toEqual([10, 20, 30, 255]);
   });
 
   it('throws on a truncated surface', () => {

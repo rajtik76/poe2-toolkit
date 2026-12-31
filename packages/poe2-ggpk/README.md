@@ -93,7 +93,7 @@ extraction:
 
 ```ts
 interface GgpkImageSource {
-  /** Decode a DDS by its GGPK path (BC1/BC2/BC3/BC7, uncompressed RGBA8/BGRA8), cached. */
+  /** Decode a DDS by its GGPK path (BC1/BC2/BC3/BC7, uncompressed RGBA8/BGRA8) to straight alpha, cached. */
   dds(path: string): Promise<RgbaImage | null>;
   /** Resolve a UIImages logical name to its backing DDS and rect. */
   resolveSprite(name: string): Promise<SpriteRef | null>;
@@ -251,7 +251,7 @@ one place rather than being reimplemented per extractor:
 
 | Export | What it does |
 | --- | --- |
-| `decodeDds(bytes)` | Decode a DDS buffer (BC1/BC2/BC3/BC7, uncompressed RGBA8/BGRA8) to straight RGBA8. |
+| `decodeDds(bytes)` | Decode a DDS buffer (BC1/BC2/BC3/BC7, uncompressed RGBA8/BGRA8) to RGBA8 with straight alpha, as a PNG has it: the game's textures hold their colours multiplied by the alpha. |
 | `encodePng(width, height, rgba)` | Encode RGBA8 to a PNG buffer (Node zlib, no native deps). |
 | `decodePng(bytes)` | Decode an 8-bit RGBA/RGB PNG to RGBA8. |
 | `buildStatIndex(csd)` | Parse a `stat_descriptions.csd` (UTF-16 text) into a per-stat index. |
