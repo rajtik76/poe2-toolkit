@@ -1,6 +1,7 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
+import type { TooltipProblem } from '@poe2-toolkit/tooltip-core';
 import { useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
 import { Field } from '../ui/Field';
@@ -25,8 +26,8 @@ export interface ItemCrafterProps {
   runes: RuneData | null;
   /** tree-core's nodes, null until they load: the notables an amulet can be instilled with. */
   passives: Passives | null;
-  /** How many problems its tooltip has. */
-  problems: number;
+  /** The problems of its tooltip. */
+  problems: readonly TooltipProblem[] | undefined;
   onChange: (pick: ItemsPick) => void;
   /** Rolls the item at random, as the game rolls: the slots left, or with `fresh` every mod again. */
   onRoll: (fresh: boolean) => void;
@@ -144,7 +145,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, pro
                 {quality}% quality
               </ToggleChip>
             )}
-            <ProblemsChip count={problems} pressed={pick.showProblems} onClick={() => onChange({ ...pick, showProblems: !pick.showProblems })} />
+            <ProblemsChip problems={problems} pressed={pick.showProblems} onClick={() => onChange({ ...pick, showProblems: !pick.showProblems })} />
           </div>
         )}
       </Field>

@@ -183,7 +183,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           instance={instance}
           runes={augments}
           passives={passives.source}
-          problems={built.tooltip?.problems?.length ?? 0}
+          problems={built.tooltip?.problems}
           onChange={select}
           // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>

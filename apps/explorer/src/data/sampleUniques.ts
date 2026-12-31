@@ -10,6 +10,14 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
   // body.lua: "Sockets: J J J J J J" (poe2db: "Has 6 Jewel Sockets (Hidden)"); its own mod takes its base's energy
   // shield and requirements away (the game's tooltip shows neither).
   { unique: 'Tabula Rasa', base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
+  // helmet.lua, its current variant: "Has 4 Augment Sockets" is no modifier of the game's data (its line for the count of
+  // sockets is "Has 3 Sockets"), so it is a text, which a tooltip marks.
+  {
+    unique: 'Greymake',
+    base: 'Metadata/Items/Armours/Helmets/FourHelmetStrDex1',
+    sockets: 4,
+    explicits: [{ id: 'UniqueStrength1' }, { id: 'UniqueDexterity1' }, { id: 'UniqueIntelligence1' }, { id: 'UniqueAllAttributesPerLevel1' }, { text: 'Has 4 Augment Sockets' }],
+  },
   // belt.lua, its current variant: one or two charm slots, where its base has up to three. A Vaal unique.
   {
     unique: 'Soul Tether',

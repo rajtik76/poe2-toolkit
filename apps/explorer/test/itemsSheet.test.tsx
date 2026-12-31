@@ -37,6 +37,7 @@ import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { baseLabel, findItems, gearCategories, itemEntries, toldApart } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
+import { ProblemsChip } from '../src/ui/ProblemsChip';
 import { byText, change, click, flush, render, until } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles } from './gemFixture';
@@ -1080,6 +1081,14 @@ describe('Items sheet', () => {
     const belt = await open('&item=Heavy%20Belt');
 
     expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)', 'mirrored', "Hinekora's Lock"]);
+  });
+
+  it('has no chip of the problems for a line of text alone, which is marked without it', () => {
+    const text = { severity: 'warning', code: 'unverified-mod', path: 'explicits[0]' } as const;
+    const shown = (problems: Parameters<typeof ProblemsChip>[0]['problems']) => render(<ProblemsChip problems={problems} pressed={false} onClick={() => {}} />).textContent;
+
+    expect(shown([text])).toBe('');
+    expect(shown([text, { severity: 'error', code: 'unknown-id', path: 'explicits[1]' }])).toBe('show problems (1)');
   });
 
   it('shows in the tooltip what is wrong with its input, with a chip only where something is', async () => {

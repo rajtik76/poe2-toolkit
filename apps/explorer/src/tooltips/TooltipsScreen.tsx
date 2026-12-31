@@ -289,7 +289,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
               {QUALITY}% quality
             </ToggleChip>
             <ProblemsChip
-              count={stages?.tooltip.problems?.length ?? 0}
+              problems={stages?.tooltip.problems}
               pressed={pick.showProblems === true}
               onClick={() => choose({ kind: 'item', id: pick.id, advanced: pick.advanced, quality: pick.quality, ...(!pick.showProblems && { showProblems: true }) })}
             />

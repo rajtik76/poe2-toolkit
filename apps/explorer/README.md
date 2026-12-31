@@ -310,13 +310,13 @@ the items, the mods, the augments and the tooltips.
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's. A unique the explorer defines (`src/data/sampleUniques.ts`: Tabula
      Rasa, Safrin's Resolve, Atziri's Splendour, Grand Spectrum, Guiding Palm, Palm of the Dreamer, The Coming Calamity,
-     Grasp of Undeath, taken from Path of Building, as an app
+     Grasp of Undeath, Greymake, taken from Path of Building, as an app
      supplies definitions to `item-core`; those `checkUniqueDefinitions` finds a problem in are left
      out) is made by `newUnique` on its base, its mods at the top of their ranges, its sockets and
      jewel sockets: its choices pick its options (Grand Spectrum's jewel, Atziri's Splendour's slot
      and defence; its art the variant an option picks, `uniqueVariant`; its base, Guiding Palm's
      Purity), its tooltip shows its properties computed from its mods, its own ranges and text
-     lines, a "Grants Skill" line for each skill its mods grant (mod-extractor's `grantedSkills`: The Coming
+     lines (Greymake's "Has 4 Augment Sockets", no modifier of the data, with a "(?)"), a "Grants Skill" line for each skill its mods grant (mod-extractor's `grantedSkills`: The Coming
      Calamity's three Heralds, Grasp of Undeath's Raise Husk, their icons from mod-extractor's) and for each skill
      its definition names that no mod gives (a `skill` line: Grasp of Undeath's Mana Drain, in place of its base's
      Galvanic Field, named and drawn from gem-extractor's gems once they load); its Code tab takes
