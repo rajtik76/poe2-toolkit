@@ -355,6 +355,21 @@ describe('the values of a mod', () => {
   });
 });
 
+describe('a value that stands for a name', () => {
+  const descriptions = { stats: { legacy: 0 }, blocks: [{ stats: ['legacy'], lines: ['# "Legacy of {0}" mages_legacy_index 1'], order: 1 }], names: { mages_legacy_index: { 7: '[Jade]' } } };
+  const given = (value: number, extra: Partial<ItemEntriesInput> = {}) => input({ mods: { Legacy: mod([['legacy', 0, 0]]) }, descriptions, explicits: [{ id: 'Legacy', values: [value] }], ...extra });
+
+  it('may be any with a name, whatever the roll, and shows it', () => {
+    expect(check(given(7))).toEqual([]);
+    expect(lines(given(7))).toEqual(['Legacy of Jade']);
+    expect(lines(given(7, { mods: { Legacy: mod([['legacy', 1, 14]], { generationType: 'Unique' }) }, advanced: true }))).toEqual(['UniqueULegacy of Jade(...)']);
+  });
+
+  it('is held to the roll without one', () => {
+    expect(check(given(8))).toMatchObject([{ severity: 'error', code: 'out-of-range', value: 8 }]);
+  });
+});
+
 describe('a passive a mod names', () => {
   const mods = {
     ...MODS,

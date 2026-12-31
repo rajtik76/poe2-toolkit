@@ -38,7 +38,15 @@ interface StatRecord {
 /** Opaque handle from {@link buildStatIndex}, consumed by {@link renderBlock}. */
 export interface StatIndex {
   byStat: Map<string, StatRecord>;
+  /** What the lines show for the values some stats look up, see {@link StatDescriptions.names}. */
+  names?: StatValueNames;
 }
+
+/**
+ * The names a value of a stat stands for, by the lookup its line has (`mages_legacy_index`) and the value: 7 is "Jade" in
+ * Mageblood's "Legacy of Jade". As the game writes them, keyword links in them.
+ */
+export type StatValueNames = Readonly<Record<string, Readonly<Record<number, string>>>>;
 
 export interface RenderOptions {
   /**
@@ -331,7 +339,8 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
 
 /**
  * The names after a line that count nothing: the marks of the line itself, and the lookups the client fills with a text
- * (a passive's, a monster mod's, a skill's name), which leave the number in the line.
+ * (a passive's, a monster mod's, a skill's name), which leave the number in the line where
+ * nothing gives the name ({@link StatDescriptions.names}, {@link RenderOptions.passiveName}).
  */
 const TEXT_HANDLERS: ReadonlySet<string> = new Set([
   'canonical_line', 'canonical_stat',
@@ -388,8 +397,28 @@ export function inUnit({ divisor, decimals, rounding }: ValueUnit, value: number
   return written + 0;
 }
 
+/** What a line shows in place of a value its handler looks up, `undefined` for the value itself. */
+type NameOf = (handler: string, value: number) => string | undefined;
+
+const chainOf = (index: StatIndex | StatIndex[]): StatIndex[] => (Array.isArray(index) ? index : [index]);
+
+/** The names a lookup gives, by value: those of the first index that has them. */
+function lookupOf(index: StatIndex | StatIndex[], handler: string): Readonly<Record<number, string>> | undefined {
+  return chainOf(index).find(({ names }) => names !== undefined && Object.hasOwn(names, handler))?.names![handler];
+}
+
+/** The passives alone, by {@link RenderOptions.passiveName}. */
+const passiveNaming = ({ passiveName }: Pick<RenderOptions, 'passiveName'>): NameOf => (handler, value) => (handler === PASSIVE_HANDLER ? passiveName?.(value) : undefined);
+
+/** The passives and what the index has names for. */
+function naming(index: StatIndex | StatIndex[], options: Pick<RenderOptions, 'passiveName'>): NameOf {
+  const passive = passiveNaming(options);
+
+  return (handler, value) => passive(handler, value) ?? lookupOf(index, handler)?.[value];
+}
+
 /** Runs a line's handlers in order. They come as `name argument` pairs, except the bare marker `canonical_line`. */
-function applyHandlers(values: number[], handlers: string[], passiveName?: RenderOptions['passiveName']): DisplayValue[] {
+function applyHandlers(values: number[], handlers: string[], nameOf?: NameOf): DisplayValue[] {
   const out = values.map((value): DisplayValue => ({ value, format: 'd' }));
 
   let h = 0;
@@ -413,8 +442,10 @@ function applyHandlers(values: number[], handlers: string[], passiveName?: Rende
 
     const current = out[index]!;
 
-    if (name === PASSIVE_HANDLER && passiveName) {
-      out[index] = { ...current, text: passiveName(current.value) };
+    const text = nameOf?.(name, current.value);
+
+    if (text !== undefined) {
+      out[index] = { ...current, text };
       continue;
     }
 
@@ -560,13 +591,27 @@ export function blockStats(index: StatIndex | StatIndex[], statId: string): stri
  * {@link RenderOptions.passiveName} names. False for a stat the index does not describe.
  */
 export function isPassiveStat(index: StatIndex, statId: string): boolean {
-  const record = findRecord(index, statId);
+  return lookupsOf(index, statId).includes(PASSIVE_HANDLER);
+}
 
-  return record?.variants.some(({ handlers }) => handlers.some((name, at) => {
-    const named = name === PASSIVE_HANDLER ? record.statIds[Number(handlers[at + 1]) - 1] : undefined;
+/** The handlers that look a value up, of the lines that write the stat's. */
+function lookupsOf(index: StatIndex | StatIndex[], statId: string): string[] {
+  const record = resolveRecord(chainOf(index), statId)?.record;
 
-    return named === statId || named === `base_${statId}`;
-  })) ?? false;
+  return record?.variants.flatMap(({ handlers }) => handlers.filter((name, at) => {
+    const named = TEXT_HANDLERS.has(name) ? record.statIds[Number(handlers[at + 1]) - 1] : undefined;
+
+    return named !== undefined && (named === statId || named === `base_${statId}`);
+  })) ?? [];
+}
+
+/**
+ * The names the values of a stat stand for, by value ({@link StatDescriptions.names}): a line shows the name, not the number.
+ * `null` for a stat whose values are amounts, and for one the index has no names of. The way back from a name on an item
+ * to the value of its mod.
+ */
+export function statValueNames(index: StatIndex | StatIndex[], statId: string): Readonly<Record<number, string>> | null {
+  return lookupsOf(index, statId).map((handler) => lookupOf(index, handler)).find((names) => names !== undefined) ?? null;
 }
 
 /** One description block as plain data: the stats it renders together and its lines, as the file writes them. */
@@ -598,6 +643,12 @@ export interface StatDescriptions {
    * is the one kept here, not every block that names it.
    */
   stats: Record<string, number>;
+  /**
+   * The names of the values the lines look up, by the lookup's name in `lines` and the value: `renderBlock` writes them in
+   * place of the numbers. The description file has none, they are other tables' (mod-extractor adds them to its
+   * `descriptions`). Without them the number stays.
+   */
+  names?: StatValueNames;
 }
 
 /**
@@ -652,7 +703,15 @@ export function pickStatDescriptions(index: StatIndex | StatIndex[], statIds: It
     stats[statId] = indexAt.get(at)!;
   }
 
+  const handlers = new Set(ordered.flatMap(([, { record }]) => record.variants.flatMap((variant) => variant.handlers)));
+  const names = Object.fromEntries([...TEXT_HANDLERS].flatMap((handler) => {
+    const known = handlers.has(handler) ? lookupOf(chain, handler) : undefined;
+
+    return known === undefined ? [] : [[handler, known]];
+  }));
+
   return {
+    ...(Object.keys(names).length > 0 && { names }),
     blocks: ordered.map(([, { record, depth }]) => ({
       stats: [...record.statIds],
       lines: record.variants.map((variant) => variant.source),
@@ -684,6 +743,7 @@ export function statIndexOf(descriptions: StatDescriptions | readonly StatDescri
   }
 
   const byStat = new Map<string, StatRecord>();
+  const names = Object.assign({}, ...(descriptions as readonly StatDescriptions[]).map((set) => set.names).reverse()) as StatValueNames;
 
   for (const set of descriptions as readonly StatDescriptions[]) {
     for (const [statId, record] of indexOfSet(set).byStat) {
@@ -693,7 +753,7 @@ export function statIndexOf(descriptions: StatDescriptions | readonly StatDescri
     }
   }
 
-  return { byStat };
+  return { byStat, names };
 }
 
 function indexOfSet(descriptions: StatDescriptions): StatIndex {
@@ -718,7 +778,7 @@ function indexOfSet(descriptions: StatDescriptions): StatIndex {
     byStat.set(statId, record);
   }
 
-  const index = { byStat };
+  const index = { byStat, ...(descriptions.names && { names: descriptions.names }) };
 
   indexes.set(descriptions, index);
 
@@ -744,12 +804,17 @@ export function renderBlock(
   vals: number[],
   options: RenderOptions = {},
 ): RenderedBlock {
+  return drawBlock(index, statIds, vals, options, naming(index, options));
+}
+
+/** {@link renderBlock}, the values looked up shown as `nameOf` says. */
+function drawBlock(index: StatIndex | StatIndex[], statIds: string[], vals: number[], options: RenderOptions, nameOf: NameOf): RenderedBlock {
   const rendered: { line: string; stats: string[]; depth: number; order: number }[] = [];
   const unresolved = eachBlock(index, statIds, vals, options, ({ record, variant, rawValues, supplied, depth }) => {
     if (variant?.text) {
       rendered.push({
         // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
-        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers, options.passiveName)), options.markup).replace(
+        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers, nameOf)), options.markup).replace(
           /\\n/g,
           '\n',
         ),
@@ -1061,7 +1126,8 @@ export function shownRange(
  * ({@link mergeRangeLine}). For a roll, a zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the
  * line of the other end: `(0-2)` picks as 2, keeping "+(0-2) Charm Slots" on one template; `zeroTakesOtherEnd: false`
  * turns that off for level ranges. The two ends pair by the stats each line renders, not by position: a line only one
- * end draws stays as that end renders it, in its place among the others.
+ * end draws stays as that end renders it, in its place among the others. A value looked up stays a number, as the ends of
+ * a range of names are no range of them: "Legacy of (1-14)".
  */
 export function renderRange(
   index: StatIndex | StatIndex[],
@@ -1070,10 +1136,15 @@ export function renderRange(
   maxs: number[],
   options: RangeOptions = {},
 ): RenderedBlock {
+  return drawRange(index, statIds, mins, maxs, options, passiveNaming(options));
+}
+
+/** {@link renderRange}, the values looked up shown as `nameOf` says. */
+function drawRange(index: StatIndex | StatIndex[], statIds: string[], mins: number[], maxs: number[], options: RangeOptions, nameOf: NameOf): RenderedBlock {
   const { zeroTakesOtherEnd = true, ascending = true, ...renderOptions } = options;
   const ends = rangeEnds(mins, maxs, zeroTakesOtherEnd, renderOptions);
-  const low = renderBlock(index, statIds, mins, ends.low);
-  const high = renderBlock(index, statIds, maxs, ends.high);
+  const low = drawBlock(index, statIds, mins, ends.low, nameOf);
+  const high = drawBlock(index, statIds, maxs, ends.high, nameOf);
 
   const key = (stats: string[]): string => stats.join('\u0000');
   const lowIndex = new Map(low.lineStatIds.map((stats, i) => [key(stats), i]));
@@ -1138,7 +1209,7 @@ export function mergeRolledLine(valueLine: string, rangeLine: string): string {
   }, valueSegments[0]!);
 }
 
-/** Stands for a passive's name, to tell the lines that have one: no text of the game has it. */
+/** Stands for the name of a value looked up, to tell the lines that have one: no text of the game has it. */
 const NAMED = '\u0000';
 
 /**
@@ -1147,6 +1218,7 @@ const NAMED = '\u0000';
  * order of the roll's ends, so a roll of -15 to -10 is "12(15-10)% reduced Charm Charges used". Renders the values
  * ({@link renderBlock}) and the range ({@link renderRange}) and merges each line with the range line of the same stats
  * ({@link mergeRolledLine}); a line the range has not stays as the values render it, and so does one with a passive's name.
+ * A name of {@link StatDescriptions.names} has "(...)" for its range, as the game writes it: "Grants Lesser Molten Affinity(...)".
  */
 export function renderRolled(
   index: StatIndex | StatIndex[],
@@ -1156,11 +1228,13 @@ export function renderRolled(
   maxs: number[],
   options: Omit<RenderOptions, 'selectBy' | 'selectWith' | 'selectFirst'> = {},
 ): RenderedBlock {
-  const { passiveName, ...unnamed } = options;
-  const rolled = renderBlock(index, statIds, values, options);
+  const nameOf = naming(index, options);
+  const rolled = drawBlock(index, statIds, values, options, nameOf);
+  // The same lines with a mark in place of each name, in the range too, so that the numbers beside a name still pair.
+  const places = drawBlock(index, statIds, values, options, (handler, value) => (nameOf(handler, value) === undefined ? undefined : NAMED)).lines;
   // The ends of a range are no passives, so nothing names them; a line that names one is kept whole, as it rolled.
-  const range = renderRange(index, statIds, mins, maxs, { ...unnamed, ascending: false });
-  const naming = passiveName ? renderBlock(index, statIds, values, { ...unnamed, passiveName: () => NAMED }).lines : [];
+  const range = drawRange(index, statIds, mins, maxs, { ...options, ascending: false }, (handler) => (lookupOf(index, handler) === undefined ? undefined : NAMED));
+  const varies = (stat: string): boolean => mins[statIds.indexOf(stat)] !== maxs[statIds.indexOf(stat)] && statValueNames(index, stat) !== null;
   const key = (stats: string[]): string => stats.join('\u0000');
   const rangeLines = new Map(range.lineStatIds.map((stats, i) => [key(stats), range.lines[i]!]));
 
@@ -1169,7 +1243,24 @@ export function renderRolled(
     lines: rolled.lines.map((line, i) => {
       const other = rangeLines.get(key(rolled.lineStatIds[i]!));
 
-      return other === undefined || naming[i]?.includes(NAMED) ? line : mergeRolledLine(line, other);
+      if (other === undefined) {
+        return line;
+      }
+
+      const [before, after] = places[i]!.split(NAMED);
+
+      if (after === undefined) {
+        return mergeRolledLine(line, other);
+      }
+
+      if (!other.includes(NAMED)) {
+        return line;
+      }
+
+      // No line of the game's files looks up two values.
+      const name = line.slice(before!.length, line.length - after.length);
+
+      return mergeRolledLine(places[i]!, other).replace(NAMED, () => `${name}${rolled.lineStatIds[i]!.some(varies) ? '(...)' : ''}`);
     }),
   };
 }

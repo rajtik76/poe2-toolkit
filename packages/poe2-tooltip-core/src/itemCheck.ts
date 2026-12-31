@@ -3,6 +3,7 @@
  * fails is taken out of the input, so the tooltip is drawn from what passed, and listed with the reason.
  */
 
+import { statIndexOf, statValueNames } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { qualityLimitOf, sanctifiedRange } from '@poe2-toolkit/item-core';
 import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
@@ -16,7 +17,7 @@ import type { TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSki
 /** What the check reads of an item's input. */
 export type ItemCheckInput = Pick<
   ResolvedItemInput,
-  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentData' | 'augmentSlots' | 'passives'
+  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentData' | 'augmentSlots' | 'passives' | 'descriptions'
 >;
 
 /** A mod that passed, `uncertain` where its lines are to be marked so. */
@@ -108,15 +109,18 @@ interface ValueRules {
   unique: boolean;
   corrupted: boolean;
   sanctified: boolean;
+  /** Whether the value of a stat stands for a name. */
+  isNamed: (stat: string, value: number) => boolean;
 }
 
 /**
  * The values of a mod past its rolls, or past the ranges a unique has of it. Sanctifying takes them to 78% to 122%, and
  * so does a corruption those of a unique: no text of the game says it, but each of the 209 such values seen on players'
  * items fits (#156). Any other on a unique or a corrupted item may still be real, one from before the game changed the
- * roll; on another item it is not. One that names a passive is held to `passives` instead, where the input has them.
+ * roll; on another item it is not. One that names a passive is held to `passives` instead, where the input has them; one that
+ * stands for a name (Mageblood's legacy, the skill of a Prism of Belief) may be any the descriptions have a name of.
  */
-function valueProblems(path: string, { id, values = [], ranges }: { id: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[] }, mod: TooltipMod, { unique, corrupted, sanctified }: ValueRules, passives: ItemCheckInput['passives']): TooltipProblem[] {
+function valueProblems(path: string, { id, values = [], ranges }: { id: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[] }, mod: TooltipMod, { unique, corrupted, sanctified, isNamed }: ValueRules, passives: ItemCheckInput['passives']): TooltipProblem[] {
   // A passive's skill id is no amount: the roll of an instilled notable is 0 to 0.
   const instilled = enchantmentKind(id, mod) === 'instilled';
 
@@ -132,7 +136,7 @@ function valueProblems(path: string, { id, values = [], ranges }: { id: string; 
       return [{ severity: 'error', code: 'unknown-id', path: `${path}.values[${i}]`, id: String(value) }];
     }
 
-    if (Number.isFinite(value) && (names || within(range) || ((sanctified || (corrupted && unique)) && within(sanctifiedRange(range))))) {
+    if (Number.isFinite(value) && (names || isNamed(roll.stat, value) || within(range) || ((sanctified || (corrupted && unique)) && within(sanctifiedRange(range))))) {
       return [];
     }
 
@@ -264,7 +268,9 @@ function qualityProblem(input: ItemCheckInput, onItem: readonly { mod: TooltipMo
 export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
   const { item, mods, rarity = item.rarity, showProblems = false } = input;
   const corrupted = input.corrupted === true || input.twiceCorrupted === true;
-  const rules: ValueRules = { unique: rarity === 'unique', corrupted, sanctified: input.sanctified === true };
+  const index = input.descriptions === undefined ? null : statIndexOf(input.descriptions);
+  const isNamed = (stat: string, value: number): boolean => index !== null && own(statValueNames(index, stat) ?? {}, String(value)) !== undefined;
+  const rules: ValueRules = { unique: rarity === 'unique', corrupted, sanctified: input.sanctified === true, isNamed };
   const problems: TooltipProblem[] = [];
   const kept: Partial<Record<(typeof MOD_KINDS)[number], TooltipItemMod[]>> = {};
 

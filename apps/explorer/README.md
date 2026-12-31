@@ -451,7 +451,7 @@ the items, the mods, the augments and the tooltips.
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
      its line shows it (`displayMin`, `displayMax`) and the unit it writes it in (`unit`), a value for each roll (the
      top of its range until set)
-     and its lines there (`renderBlock`), then as an item shows them (`modLines`: "Small
+     and its lines there (`renderBlock`; a value that stands for a name by it, 7 as "Legacy of Jade"), then as an item shows them (`modLines`: "Small
      Passive Skills in Radius also grant ..."), all in the game's text, the numbers those
      lines show (`shownValues`) and the raw values `rawModValues` reads back
      from them; then a base it rolls on (`canRoll`, the domain matched by its

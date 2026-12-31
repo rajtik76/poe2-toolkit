@@ -17,6 +17,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `Mod.hash`: the game's number of the mod, `Mods.HASH32`, for information: nothing is
   keyed or linked by it (#182). Decode the tables again before extracting.
+- `descriptions.names`: the names of Mageblood's legacies, a Flesh Crucible's keystone, the affinities of Pale Sovereign's
+  Demand and the skill of a Prism of Belief, which the renderer writes in place of the number (#161, #178). It reads five
+  more tables: decode them before extracting.
 
 ## [5.10.0] - 2026-12-30
 

@@ -11,6 +11,14 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 - **Breaking:** `GemSkill.gem` names the gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 
+### Added
+
+- `StatDescriptions.names`: the names some values stand for, which `renderBlock` and `renderRolled` write in place of the
+  number (#161, #178): "Legacy of Jade", with "(...)" for the range beside a rolled value, as the game has it. mod-extractor's
+  `descriptions` have them.
+- `statValueNames(index, statId)`: the names of a stat's values, by value; the type `StatValueNames`.
+- `gemNameWithoutSlots(name)`: "Spectre" of "Spectre: {0}".
+
 ### Fixed
 
 - `renderRolled` writes a range in the order of the roll's ends, as the game's advanced view does (#138):

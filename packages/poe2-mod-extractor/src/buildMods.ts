@@ -7,6 +7,8 @@
 import { buildStatIndex, gemSkills, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, shownUnits, statOrder } from '@poe2-toolkit/ggpk';
 import type { GemSkill, GgpkSource, StatDescriptions, StatIndex, ValueUnit } from '@poe2-toolkit/ggpk';
 
+import { buildValueNames } from './valueNames.js';
+
 /** Which mods of its item a roll raises: see {@link ModRoll.raises}. */
 export interface ModRaise {
   /** It raises a mod with any of these tags ({@link Mod.tagIds}); every mod where there are none. */
@@ -664,10 +666,12 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
 /**
  * The blocks of `stat_descriptions.csd` that render the stats of the mods' rolls, as `@poe2-toolkit/ggpk`'s
  * `pickStatDescriptions` gives them: `statIndexOf` from `@poe2-toolkit/ggpk/stat-descriptions` makes an index of them,
- * and `renderBlock` through it renders a mod at the values it rolled.
+ * and `renderBlock` through it renders a mod at the values it rolled. With the names of the values its lines look up
+ * (`names`): "Legacy of Jade" for 7.
  */
 export async function buildModDescriptions(source: GgpkSource, mods: ModData): Promise<StatDescriptions> {
   const stats = new Set(Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat)));
 
-  return pickStatDescriptions(await statIndexOfSource(source), stats);
+  // The names come with the blocks alone: `buildMods` writes a mod's whole range, which has none.
+  return pickStatDescriptions({ ...(await statIndexOfSource(source)), names: await buildValueNames(source) }, stats);
 }

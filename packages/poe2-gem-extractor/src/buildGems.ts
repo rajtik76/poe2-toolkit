@@ -4,7 +4,7 @@
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
-import { gemProgressions, itemTemplateChain, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
+import { gemNameWithoutSlots, gemProgressions, itemTemplateChain, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
@@ -316,8 +316,6 @@ export function isPlaceholderGem(name: string): boolean {
 
 /** A slot the game fills per gem instance: the bound monster of "Spectre: {0}". */
 const NAME_SLOT = /\{\d+\}/;
-/** A slot with the separator before it, as in ": {0}". */
-const NAME_SLOT_WITH_SEPARATOR = /\s*:?\s*\{\d+\}/g;
 
 /** Splits a templated item name into a display name and the template; an ordinary name comes back as is. */
 export function gemName(raw: string): Pick<Gem, 'name' | 'nameTemplate'> {
@@ -325,7 +323,7 @@ export function gemName(raw: string): Pick<Gem, 'name' | 'nameTemplate'> {
     return { name: raw };
   }
 
-  return { name: raw.replace(NAME_SLOT_WITH_SEPARATOR, '').trim(), nameTemplate: raw.trim() };
+  return { name: gemNameWithoutSlots(raw), nameTemplate: raw.trim() };
 }
 
 /**

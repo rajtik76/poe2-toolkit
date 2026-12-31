@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { buildModDescriptions, buildMods } from '../src/buildMods';
 import { buildBones, buildModIcons, extractMods, modLadders } from '../src/index';
 import type { ModData } from '../src/index';
+import { buildValueNames } from '../src/valueNames';
 
 /** A stat-description file the engine can parse. */
 const CSD = [
@@ -556,6 +557,26 @@ describe('buildModDescriptions', () => {
       'Adds 2 to 5 Fire Damage',
       '172% increased [Physical] Damage',
     ]);
+  });
+
+  it('has the names of the values the lines look up, by their lookup', async () => {
+    const tables: Record<string, TableRow[]> = {
+      UniqueMagesLegacy: [{ DisplayText: '[LegacyOfAmethyst|Amethyst]' }, { DisplayText: '[LegacyOfBasalt|Basalt]' }],
+      PassiveKeystoneList: [{ DisplayText: "[GiantsBlood|Giant's Blood]" }],
+      AffinityTiers: [{ Id: 'Lesser' }, { Id: 'Medium' }],
+      Affinities: [{ AffinityTier: 0, Key: 1, Id: 'Lesser Molten Affinity' }, { AffinityTier: 1, Key: 1, Id: 'Moderate Molten Affinity' }],
+      SkillGemsForUniqueStat: [{ Index: 4, SkillGems: [1] }],
+      SkillGems: [{ BaseItemType: 0 }, { BaseItemType: 1 }],
+      BaseItemTypes: [{ Name: 'Ice Nova' }, { Name: 'Spectre: {0}' }],
+    };
+
+    expect(await buildValueNames({ table: (name) => Promise.resolve(tables[name]!), file: () => Promise.resolve(null) })).toEqual({
+      mages_legacy_index: { 1: '[LegacyOfAmethyst|Amethyst]', 2: '[LegacyOfBasalt|Basalt]' },
+      passive_keystone_index: { 1: "[GiantsBlood|Giant's Blood]" },
+      lesser_affinity: { 1: 'Lesser Molten Affinity' },
+      medium_affinity: { 1: 'Moderate Molten Affinity' },
+      specific_skill: { 4: 'Spectre' },
+    });
   });
 
   it('reads the description file again after a failed read', async () => {

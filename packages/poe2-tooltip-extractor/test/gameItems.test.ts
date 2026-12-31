@@ -141,6 +141,21 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     }
   });
 
+  it('writes the names some values stand for, with "(...)" for their range in the advanced view', () => {
+    const last = (mod: string, values: number[], advanced: boolean) =>
+      buildTooltip({ kind: 'item', base: id('Diamond'), rarity: 'unique', items, mods, descriptions, explicits: [{ id: mod, values }], advanced }, data)
+        .sections[1]!.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
+
+    // Two Flesh Crucibles and a Pale Sovereign's Demand of the game (1.0.1.2.3).
+    for (const [mod, value, line] of [
+      ['UniqueRandomKeystoneFromTable1', 22, 'Glancing Blows'], ['UniqueMutatedVaalRandomKeystoneFromTable', 30, 'Scarred Faith'],
+      ['UniqueConquerorJewelLesserAffinity1', 1, 'Grants Lesser Molten Affinity'],
+    ] as const) {
+      expect(last(mod, [value], false)).toEqual([line]);
+      expect(last(mod, [value], true)).toEqual([`${line}(...)`]);
+    }
+  });
+
   it('shows the skill an item grants in one section with its implicits', () => {
     const shown = ({ name, ...input }: Partial<ItemTooltipInput> & { name: string }): string[][] =>
       buildTooltip({ kind: 'item', base: id(name), items, mods, descriptions, ...input }, data).sections

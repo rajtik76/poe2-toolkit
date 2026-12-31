@@ -38,6 +38,7 @@ export {
   shownValues,
   statIndexOf,
   statOrder,
+  statValueNames,
   unknownHandlers,
 } from './statDescriptions.js';
 export type {
@@ -48,6 +49,7 @@ export type {
   StatDescriptionBlock,
   StatDescriptions,
   StatIndex,
+  StatValueNames,
   ValueUnit,
 } from './statDescriptions.js';
 
@@ -59,7 +61,7 @@ export type { SpriteSource } from './decodeSpriteIcons.js';
 
 export { iconFile } from './iconFile/index.js';
 
-export { GEM_SKILL_COLUMNS, gemProgressions, gemSkills } from './gemSkills.js';
+export { GEM_SKILL_COLUMNS, gemNameWithoutSlots, gemProgressions, gemSkills } from './gemSkills.js';
 export type { GemLevels, GemSkill } from './gemSkills.js';
 
 export { itemTemplateChain, parseItemTemplate, templateField, templateMaxQuality, templateMaxSockets, templatePath } from './itemTemplates.js';

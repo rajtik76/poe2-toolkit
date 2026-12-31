@@ -75,6 +75,12 @@ export function gemProgressions(rows: readonly { ItemExperienceType?: number | n
   return progressions;
 }
 
+/** The slots the game fills for each gem, with the separator before them: the bound monster of "Spectre: {0}". */
+const NAME_SLOTS = /\s*:?\s*\{\d+\}/g;
+
+/** A gem's name without the slots the game fills for each gem: "Spectre" of "Spectre: {0}". */
+export const gemNameWithoutSlots = (name: string): string => name.replace(NAME_SLOTS, '').trim();
+
 /**
  * The skill of a `SkillGems` row, by its index: its gem's first effect, as the game's tooltip names it. `null` for a row
  * without a gem item or an active skill with a name: nothing an item could show.

@@ -21,6 +21,7 @@ import {
   shownValues,
   statIndexOf,
   statOrder,
+  statValueNames,
 } from '../../src/statDescriptions';
 
 const SAMPLE = [
@@ -720,6 +721,52 @@ describe('renderRolled', () => {
 
     // The range's ends are both 0: it has no line, the rolled value has.
     expect(renderRolled(index, ['maximum_life'], [5], [0], [0]).lines).toEqual(['+5 to maximum Life']);
+  });
+});
+
+describe('the names of the values a line looks up', () => {
+  const FILE = [
+    'description', '\t1 legacy', '\t1', '\t\t# "Legacy of {0}" mages_legacy_index 1',
+    'description', '\t2 level skill', '\t1', '\t\t# # "{0:+d} to Level of all {1} Skills" specific_skill 2',
+    'description', '\t1 amount', '\t1', '\t\t# "{0} Amount"',
+    'description', '\t1 lesser', '\t1', '\t\t# "Grants {0}" lesser_affinity 1',
+    '',
+  ].join('\n');
+  const names = { mages_legacy_index: { 7: '[LegacyOfJade|Jade]' }, specific_skill: { 57: 'Ice Nova 2' }, tempest_mod_text: { 1: 'Unused' } };
+  const set = pickStatDescriptions({ ...buildStatIndex(FILE), names }, ['legacy', 'level', 'skill', 'amount', 'lesser']);
+  const index = statIndexOf(set);
+
+  it('come with the blocks that look them up, and no other', () => {
+    expect(set.names).toEqual({ mages_legacy_index: names.mages_legacy_index, specific_skill: names.specific_skill });
+    expect(pickStatDescriptions(index, ['amount'])).not.toHaveProperty('names');
+    expect(pickStatDescriptions(index, ['legacy']).names).toEqual({ mages_legacy_index: names.mages_legacy_index });
+  });
+
+  it('show in place of the numbers, a value without a name as it is', () => {
+    expect(renderBlock(index, ['legacy'], [7], { markup: true }).lines).toEqual(['Legacy of [LegacyOfJade|Jade]']);
+    expect(renderBlock(index, ['legacy', 'level', 'skill'], [7, 2, 57]).lines).toEqual(['Legacy of Jade', '+2 to Level of all Ice Nova 2 Skills']);
+    expect(renderBlock(index, ['legacy', 'lesser'], [8, 3]).lines).toEqual(['Legacy of 8', 'Grants 3']);
+    // A range has no names: its ends are no range of them.
+    expect(renderRange(index, ['legacy'], [1], [14]).lines).toEqual(['Legacy of (1-14)']);
+  });
+
+  it('have "(...)" for their range beside the rolled value, the numbers of the line their own', () => {
+    expect(renderRolled(index, ['legacy'], [7], [1], [14], { markup: true }).lines).toEqual(['Legacy of [LegacyOfJade|Jade](...)']);
+    expect(renderRolled(index, ['level', 'skill'], [2, 57], [1, 0], [3, 0]).lines).toEqual(['+2(1-3) to Level of all Ice Nova 2 Skills']);
+    expect(renderRolled(index, ['level', 'skill'], [2, 57], [1, 1], [3, 301]).lines).toEqual(['+2(1-3) to Level of all Ice Nova 2(...) Skills']);
+    expect(renderRolled(index, ['legacy'], [8], [1], [14]).lines).toEqual(['Legacy of 8']);
+  });
+
+  it('are read by the stat, null for one that has none', () => {
+    expect(statValueNames(index, 'legacy')).toEqual({ 7: '[LegacyOfJade|Jade]' });
+    expect(['level', 'amount', 'lesser', 'unknown'].map((stat) => statValueNames(index, stat))).toEqual([null, null, null, null]);
+  });
+
+  it('are those of every set an index is made of, the first with a lookup before the others', () => {
+    const other = { ...pickStatDescriptions(buildStatIndex(FILE), ['lesser']), names: { lesser_affinity: { 3: 'Lesser Vitae Affinity' }, mages_legacy_index: { 7: 'Another' } } };
+
+    expect(renderBlock(statIndexOf([set, other]), ['legacy', 'lesser'], [7, 3]).lines).toEqual(['Legacy of Jade', 'Grants Lesser Vitae Affinity']);
+    expect(renderBlock([buildStatIndex(FILE), index], ['legacy'], [7]).lines).toEqual(['Legacy of Jade']);
   });
 });
 

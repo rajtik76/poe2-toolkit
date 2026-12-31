@@ -36,6 +36,7 @@ flowchart LR
     granted["<b>ModGrantedSkills</b><br/>the skill a mod grants"]
     bones["<b>AbyssBenchTicketTypes</b><br/>the Abyssal bones"]
     gems["<b>SkillGems</b> to <b>ActiveSkills</b><br/>the skill's gem, name, icon"]
+    names["<b>UniqueMagesLegacy</b> and others<br/>the names values stand for"]
 
     mods -- "Stat1..Stat6" --> stats
     stats --> text
@@ -49,6 +50,7 @@ flowchart LR
     bones -- "Tag" --> tags
     granted -- "Mod" --> mods
     granted -- "Skill" --> gems
+    text -- "lookup handlers" --> names
 ```
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
@@ -77,6 +79,7 @@ JSON is that row number.
 | `ItemClasses` | table | item class ids (`ItemClasses.Id`) |
 | `ModGrantedSkills` | table (1.0.0.5.3) | the skill gem a mod grants (`Mod.grantedSkills`) |
 | `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`, `ItemExperiencePerLevel`, `BaseItemTypes` | tables | the granted skill's gem key, name, icon and levels, read by ggpk's `gemSkills` |
+| `UniqueMagesLegacy`, `PassiveKeystoneList`, `Affinities`, `AffinityTiers`, `SkillGemsForUniqueStat` | tables (1.0.1.2.3) | the names some values stand for (`descriptions.names`) |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 
 Tables are `Data/Balance/<Name>.datc64`. Only the base stat description file is
@@ -511,6 +514,20 @@ renders with `renderBlock`. The format and its handlers are covered in
 links (`[Armour|Armour]`) kept. `descriptions` are the blocks of that one file
 that describe a stat some mod rolls, as `pickStatDescriptions` picks them: the
 block each stat resolves to, every line as the file writes it.
+
+**Values that stand for a name.** A line's handler names the lookup, and the table is another one:
+
+| Handler | Table | The value | The name |
+|---|---|---|---|
+| `mages_legacy_index` | `UniqueMagesLegacy` | the row, the first 1 | `DisplayText` |
+| `passive_keystone_index` | `PassiveKeystoneList` | the row, the first 1 | `DisplayText` |
+| `lesser_affinity`, `medium_affinity`, `greater_affinity` | `Affinities` | `Key` within its `AffinityTier` (`AffinityTiers.Id`: `Lesser`, `Medium`, `Greater`) | `Id` |
+| `specific_skill` | `SkillGemsForUniqueStat` | `Index` | the name of the gem's `BaseItemTypes` |
+
+No column links a handler to its table: the counts and the trade site's numbered options do, every
+one of them the same number and name (1.0.1.2.2). But two: the site says "Tamed Companion" and
+"Summon Spectre" where the gems are "Companion: {0}" and "Spectre: {0}". What the game writes there
+was not seen; `names` has "Companion" and "Spectre".
 
 ## Pitfalls
 

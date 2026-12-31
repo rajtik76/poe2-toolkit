@@ -583,6 +583,19 @@ renderBlock(index, mod.rolls.map((roll) => roll.stat), [174], { markup: true }).
 // ['174% increased [Physical] Damage']
 ```
 
+Some values stand for a name: Mageblood's legacies, the keystone of a Flesh Crucible, the
+affinities of Pale Sovereign's Demand, the skill of a Prism of Belief. `descriptions.names` has
+those names, and the renderer writes them:
+
+```ts
+const legacy = data.UniqueMagesLegacy01;
+
+renderBlock(index, legacy.rolls.map((roll) => roll.stat), [7]).lines; // ['Legacy of Jade']
+```
+
+`statValueNames(index, 'local_unique_mages_legacy_1')` gives them all by value, for an app that
+reads the value off an item's text. `stats` keeps the numbers: "Legacy of (1-14)".
+
 The values are the raw stat values, on the scale of `rolls`.
 `@poe2-toolkit/tooltip-core` renders an item's mods this way.
 
@@ -639,7 +652,8 @@ poe2-export-tables \
 
 `Mods`, `ModType`, `ModFamily`, `Stats`, `Tags`, `EssenceMods`,
 `EssenceTargetItemCategories`, `ItemClasses`, `LiquidEmotionOutcomes`, `ModEffectStats`,
-`AbyssBenchTicketTypes`, and for the skills a mod grants `ModGrantedSkills`,
+`AbyssBenchTicketTypes`, for the names some values stand for `UniqueMagesLegacy`,
+`PassiveKeystoneList`, `Affinities`, `AffinityTiers` and `SkillGemsForUniqueStat`, and for the skills a mod grants `ModGrantedSkills`,
 `SkillGems`, `BaseItemTypes`, `GemEffects`, `GrantedEffects`, `ActiveSkills` and
 `ItemExperiencePerLevel`. A source whose `tablesDir` lacks one throws. Which
 columns of each: `GGPK_COLUMNS`; what they mean: [DATA.md](./DATA.md).

@@ -282,6 +282,7 @@ one place rather than being reimplemented per extractor:
 | `templateField(chain, component, field)`, `templateMaxSockets(chain)`, `templateMaxQuality(chain)` | A field's value down that chain, the child's over the parent's; the most sockets its `Sockets { socket_info }` rolls; and the most quality it takes (`Quality { max_quality }`). |
 | `parseItemTemplate(text)`, `templatePath(id)` | One `.it` file's text as its components, and a template's path in the bundles. |
 | `gemSkills(source)`, `GEM_SKILL_COLUMNS` | A function from a `SkillGems` row to the skill as an item's "Grants Skill" line names it (`GemSkill`: the gem by gem-extractor's key, `ActiveSkills.DisplayedName`, its icon, its highest level and, where that is not 1, its lowest), `null` for a row without one; and the tables and columns it reads, for an extractor's own `GGPK_COLUMNS`. item-extractor reads a base's skills with it, mod-extractor a mod's. |
+| `gemNameWithoutSlots(name)` | A gem's name without what the game fills in for each gem: "Spectre" of "Spectre: {0}". |
 | `gemProgressions(rows)` | The lowest and highest level of each gem progression (`GemLevels`), from `ItemExperiencePerLevel` rows: one of a fixed level (`FixedLevel20`) has one row, of that level. |
 
 `buildStatIndex` returns a `StatIndex`; pass it to `renderBlock` along with
@@ -301,9 +302,17 @@ reads them:
   follow PyPoE: `add_one`, and `degrees_per_second_to_degrees_2dp_if_required`,
   the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every
   0.67 seconds"). Handlers that look a value up in another table
-  (`passive_hash`, `display_indexable_support`, ...) leave it as it is. A
+  (`passive_hash`, `display_indexable_support`, ...) leave it as it is, but for the
+  names the descriptions carry (below). A
   passive's skill id (`passive_hash`) takes the name `options.passiveName`
   gives: "Passives in Radius of Eldritch Battery can be Allocated".
+- **Names in place of numbers**: Mageblood's 7 is "Legacy of Jade", the keystone of a Flesh
+  Crucible, an affinity of Pale Sovereign's Demand and the skill of a Prism of Belief are numbers
+  too. The description file has the lookup alone (`mages_legacy_index`), mod-extractor's
+  `descriptions` the `names` as well: `renderBlock` writes them, and `renderRolled` with "(...)"
+  for the range, as the game does ("Grants Lesser Molten Affinity(...)"). A range (`renderRange`)
+  keeps its numbers, "Legacy of (1-14)". `statValueNames(index, statId)` gives a stat's names by
+  value, the way back from a name on an item to the value of its mod; `null` for a stat without.
 - **`gameDecimals(value, places)`** writes a number as the game writes a gem's
   cost and times: a 32-bit float to that many decimals, an exact half to the even
   digit (29.25 is `"29.2"`, 25.75 is `"25.8"`). The numbers of stat lines keep

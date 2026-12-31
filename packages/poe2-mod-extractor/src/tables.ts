@@ -5,6 +5,8 @@
 export const GGPK_TABLES = [
   'AbyssBenchTicketTypes',
   'ActiveSkills',
+  'Affinities',
+  'AffinityTiers',
   'BaseItemTypes',
   'EssenceMods',
   'EssenceTargetItemCategories',
@@ -18,9 +20,12 @@ export const GGPK_TABLES = [
   'ModGrantedSkills',
   'Mods',
   'ModType',
+  'PassiveKeystoneList',
   'SkillGems',
+  'SkillGemsForUniqueStat',
   'Stats',
   'Tags',
+  'UniqueMagesLegacy',
 ] as const;
 
 /**
@@ -33,6 +38,8 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   // ActiveSkills, BaseItemTypes, GemEffects, GrantedEffects, ItemExperiencePerLevel and SkillGems are what ggpk's
   // `gemSkills` reads for a mod's granted skills (its `GEM_SKILL_COLUMNS`).
   { name: 'ActiveSkills', columns: ['DisplayedName', 'Icon_DDSFile'] },
+  { name: 'Affinities', columns: ['AffinityTier', 'Key', 'Id'] },
+  { name: 'AffinityTiers', columns: ['Id'] },
   { name: 'BaseItemTypes', columns: ['Id', 'Name'] },
   { name: 'EssenceMods', columns: ['TargetItemCategory', 'Mod', 'OutcomeMods'] },
   { name: 'EssenceTargetItemCategories', columns: ['ItemClasses'] },
@@ -78,7 +85,10 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     ],
   },
   { name: 'ModType', columns: ['Name'] },
+  { name: 'PassiveKeystoneList', columns: ['DisplayText'] },
   { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
+  { name: 'SkillGemsForUniqueStat', columns: ['Index', 'SkillGems'] },
   { name: 'Stats', columns: ['Id', 'IsScalable'] },
   { name: 'Tags', columns: ['Id', 'DisplayString'] },
+  { name: 'UniqueMagesLegacy', columns: ['DisplayText'] },
 ];

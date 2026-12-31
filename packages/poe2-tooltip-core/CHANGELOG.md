@@ -49,10 +49,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A `{ text }` line, one that is no known modifier of the game, may have a `type` (`Prefix`, `Suffix`, `Unique`), a `tier` and the
   marks of a mod (`TooltipTextMod`), which the advanced view shows; a text of a unique's definition is `Unique` (#182). It is
   allowed on every item, with a warning (`unverified-mod`), and its spans are marked `Span.unrecognised`.
+- `jewelInfo` gives the name of the jewel's base, `baseName` (#182).
 - `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
 
 ### Fixed
 
+- A value that stands for a name shows it, with mod-extractor's `descriptions` of the same release: "Legacy of Jade", "Grants
+  Lesser Molten Affinity", a Flesh Crucible's keystone, the skill of a Prism of Belief (#161, #178). Any value with a name
+  is within its roll.
 - The "Grants Skill" lines and the implicits are one section, no separator between them (#155, #141).
 - A modifier that writes a "Grants Skill" line itself (a Conqueror's "Grants Skill: Purity of Fire") shows both lines, the
   skill's with its icon and level above the implicits too, in the tooltip and in `itemSkillLines` (#141).

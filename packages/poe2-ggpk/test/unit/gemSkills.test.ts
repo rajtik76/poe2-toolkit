@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { GEM_SKILL_COLUMNS, gemProgressions, gemSkills } from '../../src/index';
+import { gemNameWithoutSlots, GEM_SKILL_COLUMNS, gemProgressions, gemSkills } from '../../src/index';
 import type { GgpkSource, TableRow } from '../../src/index';
 
 const TABLES: Record<string, TableRow[]> = {
@@ -71,5 +71,11 @@ describe('gemSkills', () => {
 
     expect(new Set(names).size).toBe(names.length);
     expect(names.sort()).toEqual(Object.keys(TABLES).sort());
+  });
+});
+
+describe('gemNameWithoutSlots', () => {
+  it('leaves out what the game fills in for each gem', () => {
+    expect(['Spectre: {0}', 'Companion: {0} ', 'Ice Nova'].map(gemNameWithoutSlots)).toEqual(['Spectre', 'Companion', 'Ice Nova']);
   });
 });
