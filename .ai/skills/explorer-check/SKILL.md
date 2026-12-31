@@ -44,6 +44,7 @@ Ids are the game's own: `&item=Metadata/Items/Armours/BodyArmours/FourBodyStr8`.
 | `key:<key>`, `hold:<key>`, `release:<key>` | `hold:Alt` holds the tooltip |
 | `text:<text>` | a click on that whole text |
 | `var:<--name>=<value>` | a CSS variable on the page's root |
+| `css:<rules>` | a stylesheet of an app's, `css:* { transition: all 0.2s }` |
 | `measure:<part>` | its box (left, top, width, height), text size, how much of it takes the pointer |
 | `shot:<file>` | a screenshot: into the scratchpad, never the repo |
 

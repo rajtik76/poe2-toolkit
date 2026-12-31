@@ -182,6 +182,10 @@ const STEPS = {
   text: (page, name) => page.getByText(name, { exact: true }).first().click({ timeout: TIMEOUT }),
   /** `var:--name=value`, on the page's root. */
   var: (page, set) => page.evaluate(([name, value]) => document.documentElement.style.setProperty(name, value), [set.slice(0, set.indexOf('=')), set.slice(set.indexOf('=') + 1)]),
+  /** `css:rules`, as the app's own stylesheet. */
+  css: async (page, content) => {
+    await page.addStyleTag({ content });
+  },
   /** The box, the text size and how much of the part takes the pointer. */
   measure: async (page, name) => {
     const { element, free } = await find(page, name);
