@@ -25,12 +25,12 @@ COPY apps/explorer/scripts apps/explorer/scripts
 # npm never gives up on a stalled registry connection: one hung a build for an hour, so a stall fails it instead.
 RUN timeout 600 npm ci --no-audit --no-fund
 
-# Only the packages the sheets need: the extractors and the patch-version client run from their dist/, mod-extractor's
-# and item-core's for tooltip-core, which imports mod-extractor's rolls and item-core's sockets. npm ci links a workspace bin only when its target exists, so the bins are
+# Only the packages the sheets need: the extractors and the patch-version client run from their dist/, mod-extractor's,
+# item-core's and gem-core's for tooltip-core, which imports mod-extractor's rolls, item-core's sockets and gem-core's limits. npm ci links a workspace bin only when its target exists, so the bins are
 # linked again once dist/ is there.
 RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor \
     && npm run build -w @poe2-toolkit/mod-extractor \
-    && npm run build -w @poe2-toolkit/item-core \
+    && npm run build -w @poe2-toolkit/item-core && npm run build -w @poe2-toolkit/gem-core \
     && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor \
     && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/item-extractor \
     && npm run build -w @poe2-toolkit/paperdoll-extractor \
