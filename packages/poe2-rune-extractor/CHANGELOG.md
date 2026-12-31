@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `Rune.hash`: the game's number of the augment, `BaseItemTypes.HASH32`, for information: nothing is
+  keyed or linked by it (#182). Decode the tables again before extracting.
 - `Rune.name`: the name the game shows (#182).
 
 ## [5.10.0] - 2026-12-30

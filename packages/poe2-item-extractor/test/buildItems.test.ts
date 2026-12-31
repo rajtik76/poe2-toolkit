@@ -597,6 +597,8 @@ describe('buildItems - uniques', () => {
     expect(items["Oro's Sacrifice"]).toEqual({
       rarity: 'unique',
       itemId: null,
+      // Its look has no number here.
+      hash: null,
       internalName: "Oro's Sacrifice",
       icon: 'Art/2DItems/Weapons/oro.dds',
       itemClass: null,

@@ -6,6 +6,7 @@ import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 export function item(extra: Partial<Item>): Item {
   return {
     rarity: 'normal',
+    hash: 1,
     icon: null,
     itemClass: null,
     classLabel: null,
@@ -114,6 +115,7 @@ export function itemsJson(): ItemData {
 
 function mod(stat: string, min: number, max: number, line: string, extra: Partial<Mod> = {}): Mod {
   return {
+    hash: 1,
     name: null,
     domain: 'Item',
     domainId: 1,
@@ -194,6 +196,7 @@ function affix(
   tags: string[] = [],
 ): Mod {
   return {
+    hash: 1,
     name: `${group} ${tier}`,
     domain: 'Item',
     domainId: 1,

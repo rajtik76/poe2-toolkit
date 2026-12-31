@@ -69,6 +69,8 @@ export interface ModSpawnWeight {
 }
 
 export interface Mod {
+  /** The game's number of the record, `Mods.HASH32`, for information: nothing is keyed or linked by it, the id is the identifier. */
+  hash: number;
   /** From `Mods.Name`; `null` for implicit, unique and many generated mods. */
   name: string | null;
   /**
@@ -210,6 +212,7 @@ export const MOD_GENERATION_TYPES = [
 /** `StatN` indexes `Stats`; `StatNValue` is its `[min, max]` roll. `Domain`/`GenerationType` are 1-based enum indices. */
 interface ModRow {
   Id?: string;
+  HASH32?: number;
   Name?: string;
   Domain?: number | null;
   GenerationType?: number | null;
@@ -615,6 +618,8 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     const radiusPassives = RADIUS_PASSIVES[mod.RadiusJewelType ?? 0];
 
     mods[id] = {
+      // Every row of the table has its number.
+      hash: mod.HASH32!,
       name: mod.Name && mod.Name !== '' ? mod.Name : null,
       domain: nameOr(modDomainName(mod.Domain), mod.Domain),
       domainId: mod.Domain ?? null,

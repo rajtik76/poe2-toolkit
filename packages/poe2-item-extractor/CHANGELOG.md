@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.hash`: the game's number of a base, `BaseItemTypes.HASH32`, a unique's its look's, `ItemVisualIdentity.HASH16`, for information: nothing is
+  keyed or linked by it (#182). Decode the tables again before extracting.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

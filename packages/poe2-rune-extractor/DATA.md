@@ -91,7 +91,7 @@ shard. Every row has a base item and a name of its own.
 
 | Column | Meaning |
 |---|---|
-| `BaseItemType` | row in `BaseItemTypes`: the item itself, which gives the name, the icon and the item class |
+| `BaseItemType` | row in `BaseItemTypes`: the item itself, which gives the name, the icon, the item class, its `Id` (the identifier of the augment, the key of the output) and its number `HASH32` (`hash`, for information) |
 | `RequiredLevel` | character level to equip; `0` means none, which the package turns into `null` |
 | `Type` | row in `SoulCoreTypes`: the kind of socketable, see below |
 | `Limit` | row in `SoulCoreLimits`: how many an item may hold, see [Limit](#limit-soulcorelimits); `null` for none |

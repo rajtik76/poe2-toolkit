@@ -65,6 +65,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.internalName;
   delete older.baseVariants;
   delete older.itemId;
+  delete older.hash;
   delete older.modDomainId;
   delete older.jewelSockets;
   delete older.canBeCorrupted;
@@ -108,6 +109,19 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
     golden = byInternalName(JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as ItemData);
     byOldKey = byInternalName(built);
+  });
+
+  it("gives each base the game's number of its id, and every unique its look's, no two of a kind the same", () => {
+    const numbers = new Map((JSON.parse(readFileSync(join(TABLES_DIR, 'BaseItemTypes.json'), 'utf8')) as { Id: string; HASH32: number }[]).map((row) => [row.Id, row.HASH32]));
+    const bases = Object.values(built).filter((item) => item.rarity === 'normal');
+    const uniques = Object.values(built).filter((item) => item.rarity === 'unique');
+    // The uniques Guiding Palm of the Heart, of the Eye and of the Mind have the looks of Guiding Palm's variants.
+    const shared = uniques.length - new Set(uniques.map((item) => item.hash)).size;
+
+    expect(bases.filter((item) => item.hash !== numbers.get(item.itemId!))).toEqual([]);
+    expect(new Set(bases.map((item) => item.hash)).size).toBe(bases.length);
+    expect(uniques.filter((item) => typeof item.hash !== 'number')).toEqual([]);
+    expect(shared).toBeLessThanOrEqual(1);
   });
 
   it('reproduces every base exactly', () => {

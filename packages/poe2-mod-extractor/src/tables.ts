@@ -51,6 +51,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     name: 'Mods',
     columns: [
       'Id',
+      'HASH32',
       'Name',
       'Level',
       'SpawnLevel_Override',

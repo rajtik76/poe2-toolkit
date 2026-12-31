@@ -91,6 +91,7 @@ One row per mod. Columns the extractor reads (the package exports the list as
 | Column | Meaning |
 |---|---|
 | `Id` | the internal mod id, unique across the table (`LocalIncreasedPhysicalDamagePercent8`). This is the key of the output |
+| `HASH32` | the game's number of the mod, as unique as the id and the same from patch to patch, where the row index moves. Given as `hash`, for information: the id is the identifier |
 | `Name` | the affix name shown on the item ("Merciless"). Empty for 11 567 of the rows: implicits, uniques' fixed rolls, and most map, monster and other generated mods. 5 352 of the 5 894 prefixes and suffixes have one |
 | `Level` | the mod's level. Within one ladder a higher tier has a higher level (`...Percent8` is 82, `...Percent1` is 1). Tiers are derived from it, see below |
 | `SpawnLevel_Override` | the lowest item level the mod goes on an item at, in place of `Level`; 0 for none (`Mod.spawnLevel`). See [Spawn level](#spawn-level) |

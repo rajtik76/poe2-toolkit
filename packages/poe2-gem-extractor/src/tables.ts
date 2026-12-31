@@ -61,7 +61,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   },
   { name: 'ActiveSkillType', columns: ['Id'] },
   { name: 'ActiveSkillWeaponRequirement', columns: ['Id', 'WieldableClasses', 'String'] },
-  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemClass', 'ItemVisualIdentity', 'FlavourText', 'InheritsFrom'] },
+  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemClass', 'ItemVisualIdentity', 'FlavourText', 'InheritsFrom', 'HASH32'] },
   { name: 'CharacterMeleeSkills', columns: ['MainHand', 'OffHand', 'SkillGems'] },
   { name: 'CharacterSkillDisplayMods', columns: ['SkillGem'] },
   { name: 'ClientStrings', columns: ['Id', 'Text'] },

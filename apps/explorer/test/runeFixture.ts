@@ -17,6 +17,7 @@ export const RUNE = {
 export function rune(extra: Partial<Rune>): Rune {
   return {
     name: 'Rune',
+    hash: 1,
     levelRequirement: null,
     effects: [],
     effectsMarkup: [],

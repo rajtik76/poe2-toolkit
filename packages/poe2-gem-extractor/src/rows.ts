@@ -19,7 +19,7 @@ export interface SkillGemRow {
   BaseSkillGem?: number | null;
 }
 
-export interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null; InheritsFrom?: string }
+export interface BaseItemTypeRow { Id?: string; HASH32?: number; Name?: string; ItemVisualIdentity?: number | null; InheritsFrom?: string }
 export interface ItemVisualIdentityRow { DDSFile?: string }
 
 export interface GemEffectRow {

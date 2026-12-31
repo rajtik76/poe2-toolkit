@@ -39,6 +39,7 @@ function readPatch(): string {
 function withoutNewer(mod: ModData[string]): object {
   const older: Partial<Omit<ModData[string], 'rolls'>> & { rolls?: object[] } = { ...mod };
 
+  delete older.hash;
   delete older.statsMarkup;
   delete older.tags;
   delete older.tagIds;
@@ -77,6 +78,12 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     bones = await buildBones(source);
     descriptions = await source.file('data/statdescriptions/stat_descriptions.csd');
     golden = JSON.parse(readFileSync(GOLDEN_MODS, 'utf8')) as ModData;
+  });
+
+  it("gives each mod the game's number of its id", () => {
+    const numbers = new Map((JSON.parse(readFileSync(join(TABLES_DIR, 'Mods.json'), 'utf8')) as { Id: string; HASH32: number }[]).map((row) => [row.Id, row.HASH32]));
+
+    expect(Object.keys(built).filter((id) => built[id]!.hash !== numbers.get(id))).toEqual([]);
   });
 
   it('reproduces every mod exactly', () => {

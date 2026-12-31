@@ -88,6 +88,7 @@ Each value is an `Item`. A normal base and a unique:
 ```json
 "Vaal Cuirass": {
   "rarity": "normal",
+  "hash": 2465163480,
   "internalName": null,
   "icon": "Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds",
   "itemClass": "Body Armour",
@@ -241,6 +242,10 @@ differs from `classLabel`), but which ones carry a value follows from
   `ItemVisualIdentity.AOFile` identifies two-handed weapons by its
   `TwoHandSwords`, `TwoHandAxes` or `TwoHandMaces` folder. A missing model path
   in one of these shared categories yields `false`.
+- **`hash` is the game's number of the base**, `BaseItemTypes.HASH32`; a unique's is its
+  look's, `ItemVisualIdentity.HASH16`. It is given for
+  information only: the id is the identifier, and nothing is keyed or linked by the
+  number.
 - **`itemId` is the base's whole id**, `BaseItemTypes.Id`
   (`Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique2`), on each of its
   `baseVariants` too: what Path of Building writes as "Base Type Id". `null` on a

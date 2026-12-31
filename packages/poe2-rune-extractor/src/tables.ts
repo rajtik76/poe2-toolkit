@@ -26,7 +26,7 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
-  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemVisualIdentity', 'FlavourText', 'Tags'] },
+  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemVisualIdentity', 'FlavourText', 'Tags', 'HASH32'] },
   { name: 'ClientStrings2', columns: ['Id', 'Text'] },
   { name: 'CurrencyItems', columns: ['BaseItemType', 'StackSize', 'Description'] },
   { name: 'CustomSocketArt', columns: ['BaseItemType', 'Art'] },

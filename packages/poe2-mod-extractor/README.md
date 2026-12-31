@@ -91,6 +91,7 @@ name. Each value is a `Mod`:
 
 ```json
 "LocalIncreasedPhysicalDamagePercent8": {
+  "hash": 3003173568,
   "name": "Merciless",
   "domain": "Item",
   "domainId": 1,
@@ -113,6 +114,9 @@ name. Each value is a `Mod`:
 }
 ```
 
+- **`hash` is the game's number of the mod**, `Mods.HASH32`. It is given for
+  information only: the id is the identifier, and nothing is keyed or linked by the
+  number.
 - **`spawnLevel` is the lowest item level the mod goes on an item at**:
   `Mods.SpawnLevel_Override` where the row has one, else `level`. 303 mods have
   one on 1.0.0.5.3. An abyss mod of a weapon, an armour or jewellery is `level`

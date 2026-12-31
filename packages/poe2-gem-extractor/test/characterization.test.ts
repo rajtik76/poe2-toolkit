@@ -46,7 +46,7 @@ function withoutMarkup<T>(value: T): T {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
         || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName'
-        || key === 'socketArt' || key === 'maxSupportSockets' || key === 'maxQuality' || key === 'qualityBonuses' || (key === 'type' && 'kind' in this);
+        || key === 'socketArt' || key === 'maxSupportSockets' || key === 'maxQuality' || key === 'hash' || key === 'qualityBonuses' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
     }),
@@ -95,6 +95,12 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     goldenReqs = JSON.parse(readFileSync(GOLDEN_REQS, 'utf8')) as GemData['requirements'];
     goldenScaling = JSON.parse(readFileSync(GOLDEN_SCALING, 'utf8')) as GemData['scaling'];
   }, BUILD_TIMEOUT_MS);
+
+  it("gives each gem the game's number of its item", () => {
+    const numbers = new Map((JSON.parse(readFileSync(join(TABLES_DIR, 'BaseItemTypes.json'), 'utf8')) as { Id: string; HASH32: number }[]).map((row) => [row.Id, row.HASH32]));
+
+    expect(Object.values(built.gems).filter((gem) => gem.hash !== numbers.get(gem.itemId))).toEqual([]);
+  });
 
   it("names a gem's type as the game does, a meta gem's kind kept as spirit", () => {
     const schema = JSON.parse(readFileSync(join(CACHE_DIR, readPatch(), 'schema.json'), 'utf8')) as TableSchema;

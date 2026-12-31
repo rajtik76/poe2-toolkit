@@ -30,6 +30,8 @@ export interface RuneLimit {
 export interface Rune {
   /** The name the game shows, `BaseItemTypes.Name`: "Desert Rune". Its key is the game's id. */
   name: string;
+  /** The game's number of the record, `BaseItemTypes.HASH32`, for information: nothing is keyed or linked by it, the id is the identifier. */
+  hash: number;
   /** `core.RequiredLevel || null`: 0 (no requirement) becomes `null`. */
   levelRequirement: number | null;
   /** `"<slot>: <stat>"`. The slot is `SoulCoreStatCategories.Display`, or its `Id` when the display is empty. */
@@ -217,7 +219,7 @@ interface SoulCoreTypeRow { Id?: string; Name?: string; EffectStat?: number | nu
 interface SoulCoreLimitRow { Id?: string; Limit: number; Text: string }
 interface ClientStringRow { Text?: string }
 interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
-interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null; Tags?: number[] }
+interface BaseItemTypeRow { Id?: string; HASH32?: number; Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null; Tags?: number[] }
 interface TagRow { Id?: string }
 interface FlavourTextRow { Text?: string }
 interface CustomSocketArtRow { BaseItemType?: number | null; Art?: string }
@@ -475,9 +477,10 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
     const flavour = base.FlavourText != null ? FlavourText[base.FlavourText]?.Text : undefined;
     const tags = itemTags(lists.effectStats);
 
-    // Every row of the table has its id.
+    // Every row of the table has its id and its number.
     runes[base.Id!] = {
       name,
+      hash: base.HASH32!,
       levelRequirement: core.RequiredLevel || null,
       ...lists,
       ...(tags.length > 0 && { itemTags: tags }),

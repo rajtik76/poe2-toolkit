@@ -33,6 +33,7 @@ function available(): boolean {
 /** Fields newer than the golden data, compared on their own: what the augment tooltip reads besides the effects. */
 const NEWER = new Set([
   'name',
+  'hash',
   'socketArt',
   'socketArtShown',
   'slotFlags',
@@ -81,6 +82,12 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     runes = await buildRunes(source);
     built = byName(runes);
     golden = byName(JSON.parse(readFileSync(GOLDEN_RUNES, 'utf8')) as RuneData);
+  });
+
+  it("gives each the game's number of its id", () => {
+    const numbers = new Map((JSON.parse(readFileSync(join(TABLES_DIR, 'BaseItemTypes.json'), 'utf8')) as { Id: string; HASH32: number }[]).map((row) => [row.Id, row.HASH32]));
+
+    expect(Object.keys(runes).filter((id) => runes[id]!.hash !== numbers.get(id))).toEqual([]);
   });
 
   it("keys each by the game's id, its name inside, each name once", () => {

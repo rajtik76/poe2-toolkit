@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Mod.hash`: the game's number of the mod, `Mods.HASH32`, for information: nothing is
+  keyed or linked by it (#182). Decode the tables again before extracting.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

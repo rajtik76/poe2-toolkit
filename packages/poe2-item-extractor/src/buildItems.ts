@@ -84,6 +84,11 @@ export interface Item {
    */
   itemId: string | null;
   /**
+   * The game's number of the record, `BaseItemTypes.HASH32`, for information: nothing is keyed or linked by it, the id is
+   * the identifier. A unique's is its look's, `ItemVisualIdentity.HASH16`; `null` for one without a look.
+   */
+  hash: number | null;
+  /**
    * A unique's name in the game's data, `Words.Text`, where its key is the name the game shows (`Words.Text2`): the same
    * for most, an older or inner one for a few (The Biting Gale's is `Kingsguard`, Safrin's Resolve's `Sekhema's Resolve
    * Fire`). It stays when the game renames a unique, so data keyed by it still maps. `null` on a base.
@@ -393,6 +398,7 @@ function effectiveTags(base: BaseItemTypeRow, template: ItemTemplate, Tags: TagR
 
 interface BaseItemTypeRow {
   Id?: string;
+  HASH32?: number;
   Name?: string;
   InheritsFrom?: string;
   Width?: number;
@@ -578,7 +584,7 @@ function implicitsOf(base: BaseItemTypeRow, classId: string | null, Mods: ModRow
   return classId === 'Belt' && !hasCharmSlots && Mods.some((mod) => mod.Id === BELT_CHARM_SLOTS) ? [...ids, BELT_CHARM_SLOTS] : ids;
 }
 interface TagRow { Id?: string }
-interface ItemVisualIdentityRow { Id?: string; DDSFile?: string; AOFile?: string }
+interface ItemVisualIdentityRow { Id?: string; HASH16?: number; DDSFile?: string; AOFile?: string }
 interface AttributeRequirementRow { BaseItemType?: number | null; ReqStr?: number; ReqDex?: number; ReqInt?: number }
 interface ArmourTypeRow { BaseItemType?: number | null; Armour?: number; Evasion?: number; EnergyShield?: number; Ward?: number }
 interface ShieldTypeRow { BaseItemType?: number | null; Block?: number }
@@ -775,6 +781,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
     const fields: Omit<Item, 'baseVariants'> = {
       rarity: 'normal',
       itemId: base.Id ?? null,
+      // Every row of the table has its number.
+      hash: base.HASH32!,
       internalName: null,
       icon: ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile ?? null,
       itemClass: classId,
@@ -926,6 +934,7 @@ async function addUniques(
     items[name] = {
       rarity: 'unique',
       itemId: null,
+      hash: visual?.HASH16 ?? null,
       internalName,
       icon: variant.icon,
       itemClass: null,

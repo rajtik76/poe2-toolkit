@@ -149,6 +149,7 @@ of their fields:
 ```json
 "SkillGemIceNova": {
   "itemId": "Metadata/Items/Gems/SkillGemIceNova",
+  "hash": 2105283778,
   "name": "Ice Nova",
   "kind": "active",
   "type": "active",
@@ -190,6 +191,9 @@ attribute/level curve, keyed by gem level:
 
 The rules the shape alone doesn't tell you:
 
+- **`hash` is the game's number of the gem's item**, `BaseItemTypes.HASH32`. It is given for
+  information only: the id is the identifier, and nothing is keyed or linked by the
+  number.
 - **`itemId` is the whole id of the gem's item**, `BaseItemTypes.Id` as the
   table has it; the key is its last segment. The folder does not follow from the
   key: most gems are under `Metadata/Items/Gems/` or `Metadata/Items/Gem/`, and

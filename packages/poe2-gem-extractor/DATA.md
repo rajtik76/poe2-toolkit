@@ -137,6 +137,7 @@ flowchart LR
 | `GrantedEffect` | the `GrantedEffects` row |
 | `GemTags` | list of `GemTags` rows, e.g. Arc: `intelligence`, `grants_active_skill`, `spell`, `projectile`, `lightning`, `chaining`, `repeatable` |
 | `SupportText` | a support gem's description. Empty on active gems |
+| `BaseItemType` | row in `BaseItemTypes`: the gem's item, whose `Id` is the gem's identifier (`itemId`) and whose number `HASH32` is given as `hash`, for information |
 | `Name`, `SupportName` | `Name` is empty on every row in 1.0.0.2, `SupportName` on all but 3 (Burning Inscription, Bone Shrapnel Explosion, Bone Spire). The name is `BaseItemTypes.Name`, not these |
 
 `GemTags.Name` carries GGG markup (`[AoESkill|AoE]`, `[Chain|Chaining]`); a few

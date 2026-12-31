@@ -93,6 +93,7 @@ name finds it but never stands for it. Each value is a `Rune` (here with one of 
 ```json
 "Metadata/Items/SoulCores/RuneFire": {
   "name": "Desert Rune",
+  "hash": 1021849378,
   "levelRequirement": 15,
   "effects": [
     "Martial Weapon: Adds 7 to 11 Fire Damage",
@@ -134,6 +135,9 @@ name finds it but never stands for it. Each value is a `Rune` (here with one of 
 
 - **`name`** is the name the game shows (`BaseItemTypes.Name`), each once in the data.
   To find the id of a name, look for the entry that has it.
+- **`hash`** is the game's number of the augment (`BaseItemTypes.HASH32`). It is given for
+  information only: the id is the identifier, and nothing is keyed or linked by the
+  number.
 - **`levelRequirement`** is the character level to equip, or `null` when the core
   requires none (a `RequiredLevel` of 0 becomes `null`).
 - **`effects`** are rendered stat lines, each `"<slot>: <rendered stat>"`. The
@@ -334,7 +338,7 @@ they join is mapped in
 `ItemClassFlag`, which dat-schema names since dat-schema#273), `ItemClasses`
 (`Id`, `Name`), `SoulCoreTypes` (`Id`, `Name`, `EffectStat`),
 `SoulCoreLimits` (`Id`, `Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
-(`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
+(`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Id`, `HASH32`, `Name`,
 `ItemVisualIdentity`, `FlavourText`, `Tags`), `FlavourText` (`Text`), `ItemVisualIdentity`
 (`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`), `Expedition2WarpingRuneStatToTag`
 (`Stat`, `Tag`), `Tags` (`Id`) and `Stats` (`Id`, `IsScalable`) are

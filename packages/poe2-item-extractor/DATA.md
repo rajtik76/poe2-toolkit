@@ -88,6 +88,7 @@ resolved.
 | Column | Meaning |
 |---|---|
 | `Id` | metadata path, e.g. `Metadata/Items/Armours/BodyArmours/FourBodyStr8`; no file of its own |
+| `HASH32` | the game's number of the base, as unique as the id and the same from patch to patch, where the row index moves. Given as `hash`, for information: the id is the identifier |
 | `Name` | display name; empty on some rows |
 | `ItemClass` | row in `ItemClasses` |
 | `InheritsFrom` | the base's item template, e.g. `Metadata/Items/Armours/BodyArmours/AbstractBodyArmour`, see [Item templates](#item-templates) |

@@ -2,6 +2,7 @@ import type { Gem, GemRequirement, GemScaling, GemTooltipArt } from '@poe2-toolk
 
 export const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem => ({
   itemId: `Metadata/Items/Gems/${fields.name.replaceAll(' ', '')}`,
+  hash: 1,
   type: fields.kind === 'spirit' ? 'meta' : fields.kind,
   skillName: null,
   tags: [],
