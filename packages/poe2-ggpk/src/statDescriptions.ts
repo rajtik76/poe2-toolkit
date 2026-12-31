@@ -397,8 +397,8 @@ export function inUnit({ divisor, decimals, rounding }: ValueUnit, value: number
   return written + 0;
 }
 
-/** What a line shows in place of a value its handler looks up, `undefined` for the value itself. */
-type NameOf = (handler: string, value: number) => string | undefined;
+/** What a line shows in place of a value its handler looks up, `undefined` for the value itself. `stat` as the file names it. */
+type NameOf = (handler: string, value: number, stat: string) => string | undefined;
 
 const chainOf = (index: StatIndex | StatIndex[]): StatIndex[] => (Array.isArray(index) ? index : [index]);
 
@@ -414,11 +414,11 @@ const passiveNaming = ({ passiveName }: Pick<RenderOptions, 'passiveName'>): Nam
 function naming(index: StatIndex | StatIndex[], options: Pick<RenderOptions, 'passiveName'>): NameOf {
   const passive = passiveNaming(options);
 
-  return (handler, value) => passive(handler, value) ?? lookupOf(index, handler)?.[value];
+  return (handler, value, stat) => passive(handler, value, stat) ?? lookupOf(index, handler)?.[value];
 }
 
 /** Runs a line's handlers in order. They come as `name argument` pairs, except the bare marker `canonical_line`. */
-function applyHandlers(values: number[], handlers: string[], nameOf?: NameOf): DisplayValue[] {
+function applyHandlers(values: number[], handlers: string[], naming?: { statIds: readonly string[]; nameOf: NameOf }): DisplayValue[] {
   const out = values.map((value): DisplayValue => ({ value, format: 'd' }));
 
   let h = 0;
@@ -442,7 +442,7 @@ function applyHandlers(values: number[], handlers: string[], nameOf?: NameOf): D
 
     const current = out[index]!;
 
-    const text = nameOf?.(name, current.value);
+    const text = naming?.nameOf(name, current.value, naming.statIds[index]!);
 
     if (text !== undefined) {
       out[index] = { ...current, text };
@@ -814,7 +814,7 @@ function drawBlock(index: StatIndex | StatIndex[], statIds: string[], vals: numb
     if (variant?.text) {
       rendered.push({
         // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
-        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers, nameOf)), options.markup).replace(
+        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers, { statIds: record.statIds, nameOf })), options.markup).replace(
           /\\n/g,
           '\n',
         ),
@@ -1126,8 +1126,8 @@ export function shownRange(
  * ({@link mergeRangeLine}). For a roll, a zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the
  * line of the other end: `(0-2)` picks as 2, keeping "+(0-2) Charm Slots" on one template; `zeroTakesOtherEnd: false`
  * turns that off for level ranges. The two ends pair by the stats each line renders, not by position: a line only one
- * end draws stays as that end renders it, in its place among the others. A value looked up stays a number, as the ends of
- * a range of names are no range of them: "Legacy of (1-14)".
+ * end draws stays as that end renders it, in its place among the others. A value looked up has its name
+ * where both ends are the same, and stays a number elsewhere, as two names are no range: "Legacy of (1-14)".
  */
 export function renderRange(
   index: StatIndex | StatIndex[],
@@ -1136,7 +1136,16 @@ export function renderRange(
   maxs: number[],
   options: RangeOptions = {},
 ): RenderedBlock {
-  return drawRange(index, statIds, mins, maxs, options, passiveNaming(options));
+  const passive = passiveNaming(options);
+  const named = naming(index, options);
+  // The file may name a stat with a "base_" prefix the one given lacks.
+  const isFixed = (stat: string): boolean => {
+    const at = statIds.findIndex((id) => id === stat || `base_${id}` === stat);
+
+    return mins[at] === maxs[at];
+  };
+
+  return drawRange(index, statIds, mins, maxs, options, (handler, value, stat) => (isFixed(stat) ? named : passive)(handler, value, stat));
 }
 
 /** {@link renderRange}, the values looked up shown as `nameOf` says. */
@@ -1231,7 +1240,7 @@ export function renderRolled(
   const nameOf = naming(index, options);
   const rolled = drawBlock(index, statIds, values, options, nameOf);
   // The same lines with a mark in place of each name, in the range too, so that the numbers beside a name still pair.
-  const places = drawBlock(index, statIds, values, options, (handler, value) => (nameOf(handler, value) === undefined ? undefined : NAMED)).lines;
+  const places = drawBlock(index, statIds, values, options, (handler, value, stat) => (nameOf(handler, value, stat) === undefined ? undefined : NAMED)).lines;
   // The ends of a range are no passives, so nothing names them; a line that names one is kept whole, as it rolled.
   const range = drawRange(index, statIds, mins, maxs, { ...options, ascending: false }, (handler) => (lookupOf(index, handler) === undefined ? undefined : NAMED));
   const varies = (stat: string): boolean => mins[statIds.indexOf(stat)] !== maxs[statIds.indexOf(stat)] && statValueNames(index, stat) !== null;

@@ -311,7 +311,7 @@ reads them:
   too. The description file has the lookup alone (`mages_legacy_index`), mod-extractor's
   `descriptions` the `names` as well: `renderBlock` writes them, and `renderRolled` with "(...)"
   for the range, as the game does ("Grants Lesser Molten Affinity(...)"). A range (`renderRange`)
-  keeps its numbers, "Legacy of (1-14)". `statValueNames(index, statId)` gives a stat's names by
+  has the name where both its ends are the same, and its numbers elsewhere, "Legacy of (1-14)". `statValueNames(index, statId)` gives a stat's names by
   value, the way back from a name on an item to the value of its mod; `null` for a stat without.
 - **`gameDecimals(value, places)`** writes a number as the game writes a gem's
   cost and times: a 32-bit float to that many decimals, an exact half to the even

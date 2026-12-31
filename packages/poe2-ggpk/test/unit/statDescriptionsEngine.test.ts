@@ -746,8 +746,20 @@ describe('the names of the values a line looks up', () => {
     expect(renderBlock(index, ['legacy'], [7], { markup: true }).lines).toEqual(['Legacy of [LegacyOfJade|Jade]']);
     expect(renderBlock(index, ['legacy', 'level', 'skill'], [7, 2, 57]).lines).toEqual(['Legacy of Jade', '+2 to Level of all Ice Nova 2 Skills']);
     expect(renderBlock(index, ['legacy', 'lesser'], [8, 3]).lines).toEqual(['Legacy of 8', 'Grants 3']);
-    // A range has no names: its ends are no range of them.
+  });
+
+  it('show in a range where both its ends are the same: two names are no range', () => {
     expect(renderRange(index, ['legacy'], [1], [14]).lines).toEqual(['Legacy of (1-14)']);
+    expect(renderRange(index, ['legacy'], [7], [7]).lines).toEqual(['Legacy of Jade']);
+    expect(renderRange(index, ['level', 'skill'], [3, 57], [3, 57]).lines).toEqual(['+3 to Level of all Ice Nova 2 Skills']);
+    expect(renderRange(index, ['level', 'skill'], [1, 57], [3, 57]).lines).toEqual(['+(1-3) to Level of all Ice Nova 2 Skills']);
+  });
+
+  it('are found by a stat the file names with a base_ prefix', () => {
+    const base = { ...buildStatIndex(['description', '\t1 base_legacy', '\t1', '\t\t# "Legacy of {0}" mages_legacy_index 1', ''].join('\n')), names };
+
+    expect(renderRange(base, ['legacy'], [7], [7]).lines).toEqual(['Legacy of Jade']);
+    expect(renderRange(base, ['legacy'], [1], [7]).lines).toEqual(['Legacy of (1-7)']);
   });
 
   it('have "(...)" for their range beside the rolled value, the numbers of the line their own', () => {
