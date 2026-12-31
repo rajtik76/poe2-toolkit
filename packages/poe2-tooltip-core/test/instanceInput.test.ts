@@ -93,7 +93,7 @@ describe('itemInstanceInput', () => {
     const descriptions = DESCRIPTIONS as unknown as NonNullable<ItemInstanceData['descriptions']>;
     const input = itemInstanceInput({ ...DATA_IN, descriptions, modLadders: {} }, hat({ sockets: ['Iron Rune'] }));
 
-    expect(input).toMatchObject({ augments: [{ augment: DATA_IN.augments['Iron Rune'] }], augmentSlots: ['Helmets'], descriptions, modLadders: {} });
+    expect(input).toMatchObject({ augments: [{ id: 'Iron Rune', slots: ['Helmets'] }], augmentData: DATA_IN.augments, augmentSlots: ['Helmets'], descriptions, modLadders: {} });
     expect(buildTooltip(input!, DATA).sections.flat().map(text)).toContain('+5 to Strength');
     expect(input).not.toHaveProperty('bones');
     expect(itemInstanceInput({ ...DATA_IN, bones: [] }, hat())).toHaveProperty('bones', []);

@@ -330,7 +330,8 @@ describe('making an item', () => {
     const runeSource = { patch: '1.0.0.3.3', runes, descriptions: runeDescriptionsJson() };
 
     expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: [RUNE.desert] }), runeSource)).toMatchObject({
-      augments: [{ augment: runes[RUNE.desert] }],
+      augments: [{ id: RUNE.desert }],
+      augmentData: { [RUNE.desert]: runes[RUNE.desert] },
       augmentSlots: ['Armour'],
       // The mods' descriptions and the augments', picked for what the item reads.
       descriptions: { blocks: expect.any(Array) },

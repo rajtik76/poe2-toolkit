@@ -28,7 +28,8 @@ import { desecrationTexts, JEWEL, jewelLimit, jewelSize } from './jewels.js';
 import { markupInline, markupLines } from './markup.js';
 import { instilledLine, passiveNames } from './passiveLines.js';
 import type { PassiveName } from './passiveLines.js';
-import { missingData, TooltipInputError } from './problems.js';
+import { missingData, withProblems } from './problems.js';
+import { socketedOf } from './socketed.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
@@ -542,7 +543,7 @@ function sumStats(stats: readonly { stat: string; value: number }[]): Map<string
  */
 function augmentLines(input: ItemTooltipInput, mods: readonly ItemMod[], { index, passiveName, data }: ModWriter): string[] {
   const own = statTotals(mods);
-  const augments = (input.augments ?? []).map(({ augment, bonded = false, slots = input.augmentSlots ?? null }) => ({ augment, bonded, slots }));
+  const augments = socketedOf(input);
 
   if (index !== null && augments.every(({ augment, slots }) => slots !== null && augment.effectStats && augment.bondedStats)) {
     const effects = written(index, sumStats(augments.flatMap(({ augment, slots }) => socketedStats(augment, augment.effectStats!, slots, own))), passiveName);
@@ -646,14 +647,10 @@ export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[]
  * tooltip reads (tooltip data from before item tooltips) or what a mod's line is rendered with: with every problem of
  * the input beside it.
  */
-export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip & Required<Pick<Tooltip, 'problems'>> {
+export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip {
   const checked = checkItem(input);
 
-  try {
-    return { ...drawn(checked, data), problems: checked.problems };
-  } catch (error) {
-    throw error instanceof TooltipInputError ? new TooltipInputError(error.message, [...checked.problems, ...error.problems]) : error;
-  }
+  return withProblems(checked.problems, () => drawn(checked, data));
 }
 
 /** The tooltip of an input that passed the check. */
@@ -683,7 +680,7 @@ function drawn({ input, notes }: CheckedItem<ItemTooltipInput>, data: TooltipDat
     // The game sets what an item requires apart from its rows, not from its class line alone.
     ...(rows.length > 0 ? [[...itemClass, ...rows], requires] : [[...itemClass, ...requires]]),
     enchantLines(input, enchants, enchantTexts, writer),
-    augmentLines(input, [...implicits, ...explicits, ...enchants], writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
+    [...augmentLines(input, [...implicits, ...explicits, ...enchants], writer), ...notes.augments].flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // One section, after the socketed augments, as on Tangletongue and on a Conqueror's belt that grants a skill.
     [
       ...skillLines(input, [...implicits, ...explicits, ...enchants], notes, data),

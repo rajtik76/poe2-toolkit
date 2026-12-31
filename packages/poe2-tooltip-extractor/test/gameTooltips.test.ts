@@ -30,7 +30,7 @@ const INHERITED: Readonly<Record<string, RegExp>> = {
   'Supercharged Slam': /^This Skill's Attack Speed cannot be modified|^40% more damage with Hits for each stage/,
 };
 
-type GemInput = Omit<Extract<TooltipInput, { kind: 'gem' }>, 'kind' | 'gem' | 'scaling' | 'requirement'>;
+type GemInput = Omit<Extract<TooltipInput, { kind: 'gem' }>, 'kind' | 'id' | 'gemData'>;
 
 function available(): boolean {
   return ['SkillGems', 'KeywordPopups'].every((table) => existsSync(join(TABLES_DIR, `${table}.json`))) && existsSync(CONFIG);
@@ -52,8 +52,8 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
 
   /** The lines of a gem's tooltip and of the tab picked, the first without one, top to bottom, without the description. */
   function lines(name: string, input: GemInput, tab?: string): string[] {
-    const [key, gem] = Object.entries(gems.gems).find(([, one]) => one.name === name && one.type !== 'support')!;
-    const tooltip = buildTooltip({ kind: 'gem', gem, scaling: gems.scaling[key]!, requirement: gems.requirements[key]!, ...input }, data);
+    const [key] = Object.entries(gems.gems).find(([, one]) => one.name === name && one.type !== 'support')!;
+    const tooltip = buildTooltip({ kind: 'gem', id: key, gemData: gems, ...input }, data);
     const at = tooltip.tabsAt ?? tooltip.sections.length;
     const open = tab === undefined ? tooltip.tabs?.[0] : tooltip.tabs!.flatMap((one) => [...(one.tabs ?? []), one]).find(({ label }) => text(label) === tab)!;
     const sections = [...tooltip.sections.slice(0, at), ...(open?.sections ?? []), ...tooltip.sections.slice(at)];
@@ -319,7 +319,8 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
   });
 
   it('Flameblast, Volcano and Shield Charge: a cost per second to one decimal', () => {
-    const cost = (name: string, level: number) => lines(name, { level }).find((line) => line.startsWith('Cost'));
+    // A gem has 20 levels of its own: what the skill works at past them is added.
+    const cost = (name: string, at: number) => lines(name, { level: Math.min(at, 20), levelFromGlobalModifiers: Math.max(at - 20, 0) }).find((line) => line.startsWith('Cost'));
 
     expect([cost('Flameblast', 13), cost('Flameblast', 12), cost('Volcano', 9), cost('Shield Charge', 11), cost('Shield Charge', 21)]).toEqual([
       'Cost: 27.8 Mana per second', 'Cost: 24.9 Mana per second', 'Cost: 22 Mana, 18.7 Mana per second', 'Cost: 22.9 Mana per second', 'Cost: 52.5 Mana per second',
@@ -504,8 +505,8 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
   it('six lineage supports: the level two of them require, and the tabs of one', () => {
     /** The rows above the description, and the names of the tabs. */
     const support = (name: string, supportBrackets = {}) => {
-      const [key, gem] = Object.entries(gems.gems).find(([, one]) => one.name === name)!;
-      const tooltip = buildTooltip({ kind: 'gem', gem, scaling: gems.scaling[key]!, requirement: gems.requirements[key]!, supportBrackets }, data);
+      const [key] = Object.entries(gems.gems).find(([, one]) => one.name === name)!;
+      const tooltip = buildTooltip({ kind: 'gem', id: key, gemData: gems, supportBrackets }, data);
 
       return { rows: tooltip.sections[0]!.map(text), tabs: tooltip.tabs?.map(({ label }) => text(label)) };
     };

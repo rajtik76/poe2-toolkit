@@ -142,6 +142,6 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(data.passives !== undefined && { passives: data.passives }),
     ...(skills.length > 0 && { grantedSkills: skills }),
     ...(data.gems !== undefined && { gems: data.gems }),
-    ...(socketed.augments.length > 0 && socketed),
+    ...(socketed.augments.length > 0 && { ...socketed, augmentData: data.augments }),
   };
 }

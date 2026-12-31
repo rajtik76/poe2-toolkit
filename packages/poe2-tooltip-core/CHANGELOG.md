@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `buildTooltip` takes a gem and an augment by id, with the data that has them, not their entries (#182):
+  `{ kind: 'gem', id, gemData }` in place of `gem`, `scaling` and `requirement` (gem-extractor's `GemData` fits),
+  `{ kind: 'augment', id, augmentData }` in place of `name` and `augment`. An item's `augments` are `{ id }`, with `augmentData`.
+- **Breaking:** a gem's level, the levels that change it and its quality are held to gem-core's `gemLimits` and to its data
+  (#182). A change to a level the skill has no data of no longer throws: it is left out and listed.
 - **Breaking:** a gem is named by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 - **Breaking:** `TooltipAugment` has the augment's `name`, and `augmentsFromLines` gives the augments by the game's id (#182).
@@ -24,9 +29,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `checkTooltip(input, data)`: whether an item's tooltip can be built, and what is wrong or not certain about its input, each
+- `checkTooltip(input, data)`: whether a tooltip can be built, and what is wrong or not certain about its input, each
   with a code, where it is and its id (`TooltipProblem`, #182). `Tooltip.problems` has the same.
-- `showProblems` of an item's input: a placeholder for what was left out, "(!)" after what is not certain (#182). Off by default.
+- `showProblems` of an item's and a gem's input: a placeholder for what was left out, "(!)" after what is not certain (#182). Off by default.
 - `TooltipInputError`, thrown where the data lacks what a tooltip reads, with the reasons in `problems` (#182).
 - `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
 

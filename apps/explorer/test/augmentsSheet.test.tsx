@@ -106,7 +106,7 @@ describe('augment list', () => {
       canSocketInJewellery: true,
       canSocketInCorruptedSanctified: true,
     });
-    expect(augmentInputs(runes[RUNE.desert]!).socketed).toMatchObject({ kind: 'augment', socketed: true });
+    expect(augmentInputs(RUNE.desert, runes[RUNE.desert]!).socketed).toMatchObject({ kind: 'augment', socketed: true });
   });
 
   it('gives the tags a warping rune gives each kind of base, and none for an augment that gives none', () => {

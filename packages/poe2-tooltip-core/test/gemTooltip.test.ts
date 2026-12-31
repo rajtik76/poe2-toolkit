@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, clientString, markupLines, pickNumbers, TOOLTIP_COLOURS } from '../src/index.js';
-import type { Line, Tooltip, TooltipData, TooltipInput, TooltipTab } from '../src/index.js';
-import { DATA, gem, granted, level, range, scaling } from './fixture.js';
+import type { Line, Tooltip, TooltipData, TooltipTab } from '../src/index.js';
+import { DATA, gem, granted, level, range, scaling, gemInput } from './fixture.js';
 
 /** A line as text, each value in braces and each link in brackets, so a test reads the way the tooltip looks. */
 function text(line: Line): string {
@@ -25,8 +25,8 @@ function tabText(tab: TooltipTab): TabText {
   return { label: text(tab.label), sections: sections(tab), ...(tab.tabs && { tabs: tab.tabs.map(tabText) }) };
 }
 
-function gemTip(input: Omit<Extract<TooltipInput, { kind: 'gem' }>, 'kind'>, data: TooltipData = DATA): Tooltip {
-  return buildTooltip({ kind: 'gem', ...input }, data);
+function gemTip(input: Parameters<typeof gemInput>[0], data: TooltipData = DATA): Tooltip {
+  return buildTooltip(gemInput(input), data);
 }
 
 const ARC = gem({
@@ -153,7 +153,6 @@ describe('buildTooltip for a gem', () => {
     ]);
     expect(sections(at5)[4]).toEqual(['[Chains] +(0-2) times']);
     expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 3 }))[2]).toEqual(['Deals 1 to 20 Lightning Damage', '[Chains] 5 times']);
-    expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 0 }))[0]).toContain('Level: {1}');
   });
 
   describe('at a quality, corrupted', () => {
@@ -214,9 +213,9 @@ describe('buildTooltip for a gem', () => {
       expect(storm({ level: 5, corrupted: true, twiceCorrupted: true, quality: 20 })).toContainEqual(['Twice Corrupted']);
       expect(storm({ level: 4, levelFromCorruption: 1 })[0]).toEqual(['Level: 5', '{4 Levels from Gem}', '+1 Level from Corruption', 'Cost: {5}{ Mana}']);
 
-      // A level the skill has no data of.
-      expect(() => storm({ level: 5, levelFromCorruption: 1 })).toThrow('has no level 6, which its level 5 is changed to');
-      expect(() => storm({ level: 4, levelFromCorruption: -1 })).toThrow('has no level 3');
+      // A level the skill has no data of: the gem's own.
+      expect(storm({ level: 5, levelFromCorruption: 1 })).toEqual(storm({ level: 5 }));
+      expect(storm({ level: 4, levelFromCorruption: -1 })).toEqual(storm({ level: 4 }));
 
       const rows = (own: number, maxLevel: number, levelFromCorruption: number) => sections(gemTip({ gem: gem({ maxLevel }), level: own, levelFromCorruption }))[0]!.slice(1);
 
@@ -239,7 +238,8 @@ describe('buildTooltip for a gem', () => {
       expect(storm({ level: 5, levelFromGlobalModifiers: 1, levelFromCorruption: -1, requirement })[0]).toEqual([
         'Level: {5}', '{5 Levels from Gem (Max)}', '+1 Level from Global Modifiers', '-1 Level from Corruption', 'Cost: {5}{ Mana}', 'Requires: {Level }{14}',
       ]);
-      expect(() => storm({ level: 5, levelFromGlobalModifiers: 3 })).toThrow('has no level 8, which its level 5 is changed to');
+      // A level the skill has no data of: the gem's own.
+      expect(storm({ level: 5, levelFromGlobalModifiers: 3 })).toEqual(storm({ level: 5 }));
 
       const rows = (levelFromGlobalModifiers: number) => sections(gemTip({ gem: gem(), level: 5, levelFromGlobalModifiers }))[0]!.at(-1);
 

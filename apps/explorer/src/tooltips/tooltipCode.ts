@@ -22,32 +22,25 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData); // Tooltip`;
         ...(pick.advanced ? [', advanced: true'] : []),
       ].join('');
 
-      return `// The gem's three entries under its key; no level spans the gem's levels, no quality shows its bonus from 0 to 20;
+      return `// The gem by its id, and gem-extractor's data that has it; no level spans the gem's levels, no quality shows its bonus from 0 to 20;
 // in the component, advanced: pin.frozen switches to the game's advanced view while Alt is held
 const { data: gemData, icons: gemIcons } = await extractGems(source); // its hover image is in gemIcons
-const gem = gemData.gems[${key}]!; // undefined for a key the data lacks
-const scaling = gemData.scaling[${key}]; // a gem without levels has none
-const requirement = gemData.requirements[${key}];
-const tooltip = buildTooltip(
-  { kind: 'gem', gem, ...(scaling && { scaling }), ...(requirement && { requirement })${options} },
-  tooltipData,
-); // Tooltip
+const tooltip = buildTooltip({ kind: 'gem', id: ${key}, gemData${options} }, tooltipData); // Tooltip; throws for an id the data lacks
 
 // A support gem's boxes under it ("Supportable Skills"): the player's skills, split by gem-extractor
 // import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
 // const skills = build.map(({ gem, supports }) => panelSkill(gemData, gem, supports)!); // build: each skill gem's key and its supports' keys
-// buildTooltip({ kind: 'gem', gem, ...(scaling && { scaling }), supportPanel: supportPanel(gem.supportRule!, skills) }, tooltipData);`;
+// buildTooltip({ kind: 'gem', id: ${key}, gemData, supportPanel: supportPanel(gemData.gems[${key}]!.supportRule!, skills) }, tooltipData);`;
     }
     case 'augment': {
       const id = JSON.stringify(pick.id);
       const socket = pick.slot === null ? 'true' : `{ slots: [${JSON.stringify(pick.slot)}] }`;
       const options = `${pick.socketed ? `, socketed: ${socket}` : ''}${pick.bonded ? ', bonded: true' : ''}`;
 
-      return `// The augment's entry under its id; socketed shows it as in an item's socket (with its slots, their lines only),
+      return `// The augment by its id, and rune-extractor's data that has it; socketed shows it as in an item's socket (with its slots, their lines only),
 // bonded adds its bonded effects
 const runes = await buildRunes(source);
-const augment = runes[${id}]!;
-const tooltip = buildTooltip({ kind: 'augment', name: augment.name, augment${options} }, tooltipData); // Tooltip`;
+const tooltip = buildTooltip({ kind: 'augment', id: ${id}, augmentData: runes${options} }, tooltipData); // Tooltip`;
     }
     case 'item': {
       const name = JSON.stringify(pick.name);

@@ -32,6 +32,6 @@ const icon = augment.icon === null ? null : icons.icons[iconFile(augment.icon)];
 const socketArt = augment.socketArtShown; // what a socket holding it shows, also in icons
 ${slots}
 // Core: the tooltip as data, alone as in the stash, and socketed as in an item's socket
-const alone = buildTooltip({ kind: 'augment', name: augment.name, augment }, tooltipData); // Tooltip
-const socketed = buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: true }, tooltipData); // Tooltip`;
+const alone = buildTooltip({ kind: 'augment', id: ${key}, augmentData: runes }, tooltipData); // Tooltip
+const socketed = buildTooltip({ kind: 'augment', id: ${key}, augmentData: runes, socketed: true }, tooltipData); // Tooltip`;
 }

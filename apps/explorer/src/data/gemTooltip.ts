@@ -1,4 +1,3 @@
-import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
 import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -33,9 +32,9 @@ export function gemTooltipInput(
 
   return {
     kind: 'gem',
-    gem,
-    ...(scaling && { scaling }),
-    ...(requirement && { requirement }),
+    id: key,
+    // The gem's own entries of the three maps: the whole maps do too, but the sheets show this input.
+    gemData: { gems: { [key]: gem }, ...(scaling && { scaling: { [key]: scaling } }), ...(requirement && { requirements: { [key]: requirement } }) },
     ...(level !== undefined && { level }),
     ...(gem.supportRule && { supportPanel: supportPanel(gem.supportRule, samplePanelSkills(source, skills)) }),
     ...(brackets && { supportBrackets: brackets }),
@@ -43,17 +42,16 @@ export function gemTooltipInput(
 }
 
 /** What a gem tooltip's images are looked up from: its gem, and a support's boxes. */
-export interface GemArtInput {
-  gem: Pick<Gem, 'hoverImage' | 'icon' | 'itemArt'>;
-  supportPanel?: Extract<TooltipInput, { kind: 'gem' }>['supportPanel'];
-}
+export type GemArtInput = Pick<Extract<TooltipInput, { kind: 'gem' }>, 'id' | 'gemData' | 'supportPanel'>;
 
 /**
  * Where a gem tooltip's images are served: the gem's own (its hover image and icon) and the icons of the skills in a
  * support's boxes from gem-extractor's icons, everything else (title bar, icon frame, separator, band, the common
  * background, an inline image, which can be a DDS path too) from tooltip-extractor's.
  */
-export function gemTooltipArtUrl(gemBase: string, tooltipBase: string, { gem, supportPanel }: GemArtInput): (reference: string) => string {
+export function gemTooltipArtUrl(gemBase: string, tooltipBase: string, { id, gemData, supportPanel }: GemArtInput): (reference: string) => string {
+  // An input is made for a gem the data has alone.
+  const gem = gemData.gems[id]!;
   const gemArt = gemArtUrl(gemBase);
   const tooltipArt = tooltipArtUrl(tooltipBase);
   const rows = supportPanel ? [...supportPanel.supportable, ...supportPanel.unsupportable] : [];

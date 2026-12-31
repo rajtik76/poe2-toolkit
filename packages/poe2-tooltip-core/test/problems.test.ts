@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildTooltip, checkTooltip, itemSkillLines } from '../src/index.js';
+import { buildTooltip, checkTooltip, itemProperties, itemSkillLines } from '../src/index.js';
 import type { ItemTooltipInput, TooltipData, TooltipInput, TooltipItemGrantedSkill, TooltipRarity } from '../src/index.js';
-import { augment, DATA, DESCRIPTIONS, item, mod } from './fixture.js';
+import { augment, augmentInput, DATA, DESCRIPTIONS, gem, gemInput, item, level, mod, scaling, sockets } from './fixture.js';
 
 const FIRE = 'SkillGemPurityOfFire';
 const POWER = 'SkillGemPinnacleOfPower';
@@ -345,8 +345,11 @@ describe("an item's quality", () => {
     expect(check(of(50, { explicits: ['More'] }))).toEqual([]);
     expect(check(of(51, { explicits: ['More'] }))).toEqual(past(51, 50));
     expect(check(of(41, { explicits: [{ id: 'Set', values: [40] }] }))).toEqual(past(41, 40));
-    expect(check(of(35, { augments: [rune], augmentSlots: ['Weapon'] }))).toEqual([]);
-    expect(check(of(35, { augments: [{ ...rune, slots: ['Boots'] }] }))).toEqual(past(35, 30));
+    expect(check(of(35, { ...sockets([rune]), augmentSlots: ['Weapon'] }))).toEqual([]);
+    expect(check(of(35, { ...sockets([{ ...rune, slots: ['Boots'] }]) }))).toEqual(past(35, 30));
+    // One whose slots nothing says, and one of older data, add nothing.
+    expect(check(of(35, { ...sockets([rune]) }))).toEqual(past(35, 30));
+    expect(check(of(35, { ...sockets([{ augment: augment() }]), augmentSlots: ['Weapon'] }))).toEqual(past(35, 30));
   });
 
   it('goes to the cap on a flask only once it is corrupted', () => {
@@ -359,5 +362,110 @@ describe("an item's quality", () => {
   it('is held to no limit where the data has none of the base', () => {
     expect(check(of(99, { item: item() }))).toEqual([]);
     expect(check(of(-1, { item: item() }))).toEqual([{ severity: 'error', code: 'out-of-range', path: 'quality', value: -1, min: 0 }]);
+  });
+});
+
+describe('the augments in an item', () => {
+  const rune = augment({ name: 'Iron Rune', effects: ['Armour: +5 to Strength'] });
+  const given = input({ augments: [{ id: 'Iron' }, { id: 'Nonsense' }, {} as never], augmentData: { Iron: rune }, augmentSlots: ['Armour'] });
+
+  it('show by their ids; one the data does not have, or without an id, is left out', () => {
+    expect(lines(given)).toEqual(['+5 to Strength']);
+    expect(lines({ ...given, showProblems: true })).toEqual(['+5 to Strength', 'Unknown augment: Nonsense', 'Invalid augment: missing id']);
+    expect(check(given)).toEqual([
+      { severity: 'error', code: 'unknown-id', path: 'augments[1].id', id: 'Nonsense' },
+      { severity: 'error', code: 'missing-id', path: 'augments[2]' },
+    ]);
+  });
+
+  it('are all unknown without the data', () => {
+    expect(check(input({ augments: [{ id: 'Iron' }] }))).toMatchObject([{ code: 'unknown-id' }]);
+  });
+
+  it('fail the properties, which have no list to report them in', () => {
+    expect(() => itemProperties(given)).toThrow('no augment "Nonsense"');
+  });
+});
+
+describe('a gem', () => {
+  const LEVELS = scaling({ levels: [1, 2, 3, 4].map((at) => level(at)), qualityBonuses: [] });
+  const of = (extra: Partial<Parameters<typeof gemInput>[0]> = {}) => gemInput({ gem: gem({ type: 'active', maxLevel: 3, maxQuality: 20 }), scaling: LEVELS, ...extra });
+  const rows = (extra: Partial<Parameters<typeof gemInput>[0]>) => buildTooltip(of(extra), DATA).sections.flat().map((line) => line.map((span) => span.text).join(''));
+  const wrong = (extra: Partial<Parameters<typeof gemInput>[0]>) => {
+    const checked = checkTooltip(of(extra), DATA);
+
+    expect(checked.canBuild).toBe(true);
+    expect(buildTooltip(of(extra), DATA).problems).toEqual(checked.problems);
+
+    return checked.problems;
+  };
+  /** The rows with the problems shown: the same, and the placeholder among them. */
+  const shown = (extra: Partial<Parameters<typeof gemInput>[0]>, placeholder: string) => {
+    const all = rows({ ...extra, showProblems: true });
+
+    expect(all.filter((row) => row === placeholder)).toHaveLength(1);
+
+    return all.filter((row) => row !== placeholder);
+  };
+  const past = (path: string, value: number, min: number, max: number) => ({ severity: 'error', code: 'out-of-range', path, id: 'Gem', value, min, max });
+
+  it('is what its data allows', () => {
+    expect(wrong({})).toEqual([]);
+    expect(wrong({ level: 3, quality: 20 })).toEqual([]);
+    expect(wrong({ level: 3, quality: 23, corrupted: true, levelFromCorruption: 1 })).toEqual([]);
+    expect(wrong({ level: 1, levelFromGlobalModifiers: 3 })).toEqual([]);
+  });
+
+  it.each([0, 4, 66, 1.5, NaN])('shows over its levels at level %s, which it does not have', (at) => {
+    expect(wrong({ level: at, levelFromCorruption: 1 })).toEqual([past('level', at, 1, 3)]);
+    expect(rows({ level: at })).toEqual(rows({}));
+    expect(shown({ level: at }, 'Invalid level')).toEqual(rows({}));
+  });
+
+  it.each([[21, {}, 20], [24, { corrupted: true }, 23], [24, { twiceCorrupted: true }, 23], [24, { level: 2, levelFromCorruption: 1 }, 23], [-1, {}, 20], [2.5, {}, 20]] as const)('shows no quality of %s', (quality, extra, max) => {
+    expect(wrong({ ...extra, quality })).toEqual([past('quality', quality, 0, max)]);
+    expect(rows({ ...extra, quality })).toEqual(rows(extra));
+    expect(shown({ ...extra, quality }, 'Invalid quality')).toEqual(rows(extra));
+  });
+
+  it('is changed by no more levels than corruption gives, nor than its skill has data for', () => {
+    expect(wrong({ level: 1, levelFromCorruption: 2 })).toEqual([past('levelFromCorruption', 2, -1, 1)]);
+    expect(wrong({ level: 1, levelFromCorruption: -1 })).toEqual([past('levelFromCorruption', -1, 0, 3)]);
+    expect(wrong({ level: 3, levelFromCorruption: 1, levelFromGlobalModifiers: 1 })).toEqual([past('levelFromGlobalModifiers', 1, -3, 0)]);
+    expect(wrong({ level: 3, levelFromGlobalModifiers: 0.5 })).toEqual([past('levelFromGlobalModifiers', 0.5, -2, 1)]);
+    expect(shown({ level: 3, levelFromGlobalModifiers: 5 }, 'Invalid level')).toEqual(rows({ level: 3 }));
+  });
+
+  it('of one fixed level is changed as at that level', () => {
+    const fixed = { gem: gem({ type: 'active', minLevel: 3, maxLevel: 3, maxQuality: 20 }) };
+
+    expect(wrong({ ...fixed, levelFromGlobalModifiers: 1 })).toEqual([]);
+    expect(wrong({ ...fixed, levelFromGlobalModifiers: 2 })).toEqual([past('levelFromGlobalModifiers', 2, -2, 1)]);
+  });
+
+  it('is held to no limit its data does not say', () => {
+    const bare = { gem: gem() };
+
+    expect(checkTooltip(gemInput({ ...bare, level: 99, levelFromCorruption: 2, quality: 99 }), DATA).problems).toEqual([]);
+    expect(checkTooltip(gemInput({ ...bare, level: 5, levelFromCorruption: 0.5 }), DATA).problems).toEqual([{ severity: 'error', code: 'out-of-range', path: 'levelFromCorruption', id: 'Gem', value: 0.5 }]);
+    expect(checkTooltip(gemInput({ ...bare, quality: -1 }), DATA).problems).toEqual([{ severity: 'error', code: 'out-of-range', path: 'quality', id: 'Gem', value: -1, min: 0 }]);
+  });
+});
+
+describe('a tooltip of something the data does not have', () => {
+  it.each<[string, TooltipInput, object]>([
+    ['a gem', { ...gemInput({ gem: gem() }), id: 'Nonsense' }, { code: 'unknown-id', path: 'id', id: 'Nonsense' }],
+    ['a gem named as the prototype is', { ...gemInput({ gem: gem() }), id: 'constructor' }, { code: 'unknown-id', id: 'constructor' }],
+    ['a gem without an id', { ...gemInput({ gem: gem() }), id: undefined as never }, { code: 'missing-id', path: 'id' }],
+    ['an augment', { ...augmentInput({ name: 'Rune', augment: augment() }), id: 'Nonsense' }, { code: 'unknown-id', path: 'id', id: 'Nonsense' }],
+    ['a keyword', { kind: 'keyword', id: 'Nonsense' }, { code: 'unknown-id', path: 'id', id: 'Nonsense' }],
+  ])('cannot be built: %s', (_, given, reason) => {
+    expect(checkTooltip(given, DATA)).toMatchObject({ canBuild: false, problems: [{ severity: 'error', ...reason }] });
+    expect(() => buildTooltip(given, DATA)).toThrow();
+  });
+
+  it('has none where it is known, of a kind with no input to check too', () => {
+    expect(checkTooltip(augmentInput({ name: 'Rune', augment: augment() }), DATA)).toEqual({ canBuild: true, problems: [] });
+    expect(checkTooltip({ kind: 'keyword', id: 'Hit' }, DATA)).toEqual({ canBuild: true, problems: [] });
   });
 });

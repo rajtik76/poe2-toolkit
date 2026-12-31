@@ -10,21 +10,25 @@ import { gameDecimals } from '@poe2-toolkit/ggpk/stat-descriptions';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';
+import { checkGem } from './gemCheck.js';
+import type { CheckedGem } from './gemCheck.js';
 import { markupInline as inline, markupLines } from './markup.js';
 import { pickNumbers } from './numbers.js';
+import { own } from './own.js';
+import { missingData, withProblems } from './problems.js';
 import { clientString, hasClientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
-  Line, SectionStyle, Tooltip, TooltipData, TooltipGem, TooltipGemRequirement, TooltipGemScaling, TooltipGrantedSkill,
+  Line, SectionStyle, Tooltip, TooltipData, TooltipGem, TooltipGemData, TooltipGemRequirement, TooltipGrantedSkill,
   TooltipPanel, TooltipRangeNumber, TooltipSkill, TooltipSkillLevel, TooltipSkillRange, TooltipSupportPanel,
   TooltipSupportRequirement, TooltipTab, TooltipWeaponRequirement,
 } from './types.js';
 
 /** What {@link gemTooltip} is given: the `kind: 'gem'` input of `buildTooltip`. */
 export interface GemTooltipInput {
-  gem: TooltipGem;
-  scaling?: TooltipGemScaling;
-  requirement?: TooltipGemRequirement;
+  id: string;
+  gemData: TooltipGemData;
+  showProblems?: boolean;
   level?: number;
   levelFromCorruption?: number;
   levelFromGlobalModifiers?: number;
@@ -173,7 +177,7 @@ function withQuality(skill: TooltipSkill, view: SkillView, { level, quality, adv
   }
 
   if (skill.qualityBonuses === undefined && skill.qualityRange.length > 0) {
-    throw new Error('the gem data has no qualityBonuses, which a tooltip at a quality is worked out from');
+    throw missingData('the gem data has no qualityBonuses, which a tooltip at a quality is worked out from', 'gemData.scaling');
   }
 
   const bonuses = qualityLines(skill.qualityBonuses ?? [], view.levels?.[1] ?? 1, quality);
@@ -540,16 +544,25 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
 }
 
 /**
- * @throws when corruption and global modifiers change the level to one the skill's data does not have: its rows would be
- * another level's. As `withQuality` too.
+ * A gem's tooltip, drawn from what of the input passes {@link checkGem}, with what does not in `problems`.
+ *
+ * @throws {TooltipInputError} without an id the gem data has, and when the tooltip data lacks a game text it reads or the
+ * gem data its quality bonus as data: with every problem of the input beside it.
  */
-export function gemTooltip(
-  {
-    gem, scaling, requirement, level: given, levelFromCorruption = 0, levelFromGlobalModifiers = 0, quality: percent, corrupted, twiceCorrupted,
+export function gemTooltip(input: GemTooltipInput, data: TooltipData): Tooltip {
+  const checked = checkGem(input);
+
+  return withProblems(checked.problems, () => drawn(checked, data));
+}
+
+/** The tooltip of a gem that passed the check. */
+function drawn({ gem, input, placeholders }: CheckedGem, data: TooltipData): Tooltip {
+  const {
+    id, gemData, level: given, levelFromCorruption = 0, levelFromGlobalModifiers = 0, quality: percent, corrupted, twiceCorrupted,
     advanced = false, supportPanel, supportBrackets,
-  }: GemTooltipInput,
-  data: TooltipData,
-): Tooltip {
+  } = input;
+  const scaling = own(gemData.scaling, id);
+  const requirement = own(gemData.requirements, id);
   const art = data.art.gem;
   const icon = gem.icon ?? gem.itemArt;
   const tags = gem.tagsMarkup ?? gem.tags;
@@ -560,16 +573,11 @@ export function gemTooltip(
   // What the skill works at. The gem requires what its own level does.
   const change = levelFromCorruption + levelFromGlobalModifiers;
   const worksAt = level === undefined ? undefined : level + change;
-  const has = (at: number | undefined): boolean => scaling?.levels.some((entry) => entry.level === at) === true;
-
-  if (change !== 0 && has(level) && !has(worksAt)) {
-    throw new Error(`"${gem.name}" has no level ${worksAt}, which its level ${level} is changed to`);
-  }
 
   const seen = (skill: TooltipSkill): SkillView => withQuality(skill, viewOf(skill, worksAt), { level, quality: percent, advanced });
   const main = scaling ? seen(scaling) : levelView(undefined, worksAt === undefined ? null : [worksAt, worksAt], []);
-  const own = fixed ?? (change === 0 ? undefined : level);
-  const requiredAt: Ends | null = own === undefined ? main.levels : [own, own];
+  const ownLevel = fixed ?? (change === 0 ? undefined : level);
+  const requiredAt: Ends | null = ownLevel === undefined ? main.levels : [ownLevel, ownLevel];
   const granted = scaling?.grantedSkills ?? [];
 
   const head: Line[] = [
@@ -577,6 +585,7 @@ export function gemTooltip(
     ...(gem.families.length > 0 ? [labelled(clientString('category', data), gem.families.map((family) => family.name).join(', '), data)] : []),
     ...(main.levels ? levelRows(gem, main.levels, level, { globalModifiers: levelFromGlobalModifiers, corruption: levelFromCorruption }, data) : []),
     ...qualityRow(percent ?? 0, data),
+    ...placeholders.map((text) => inline(text, TOOLTIP_COLOURS.gemStats, data)),
     ...effectRows(main, { attack, support, types: support ? undefined : gem.skillTypes?.types }, data),
     ...(support ? supportRequiresRow(requirement, data) : requiresRow(requirement, requiredAt, data)),
     // After "Requires", as poe2db places it on Greatwolf's Bane.

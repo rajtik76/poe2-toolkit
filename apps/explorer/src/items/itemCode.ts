@@ -78,7 +78,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupt
       'const ways = augmentsFromLines({ items, augments: runes, mods, descriptions: [descriptions, runeDescriptions] }, made, copied);',
       '',
     ].join('\n'),
-    input: ', augments, augmentSlots',
+    input: ', augments, augmentData: runes, augmentSlots',
     // The augments' lines, summed with the item's mods, are written by their own description file too.
     descriptions: 'descriptions: [descriptions, runeDescriptions]',
     // What the augments add to the item's prefixes and suffixes (Serle's Triumph).

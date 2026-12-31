@@ -27,7 +27,7 @@ const tooltip = input ? buildTooltip(input, tooltipData) : null; // Tooltip`;
 const augment = augments[${id}]!;
 // The augment as the game shows it in that item's socket: its lines for the item's slots
 const slots = picked ? itemAugmentSlots(data, picked.item, augment) : [];
-const tooltip = buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: { slots } }, tooltipData); // Tooltip`;
+const tooltip = buildTooltip({ kind: 'augment', id: ${id}, augmentData: augments, socketed: { slots } }, tooltipData); // Tooltip`;
 }
 
 /** What the character has of what only some have, as an options object's fields. */

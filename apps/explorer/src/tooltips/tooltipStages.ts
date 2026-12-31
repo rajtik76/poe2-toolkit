@@ -65,8 +65,8 @@ export function tooltipStages(
 
     const input: TooltipInput = {
       kind: 'augment',
-      name: augment.name,
-      augment,
+      id: pick.id,
+      augmentData: { [pick.id]: augment },
       ...(pick.socketed && { socketed: pick.slot === null ? true : { slots: [pick.slot] } }),
       ...(pick.bonded && { bonded: true }),
     };
@@ -87,6 +87,7 @@ export function tooltipStages(
       return null;
     }
 
+    const gem = base.gemData.gems[pick.key]!;
     const { quality, corruption, twiceCorrupted, globalLevels, advanced } = pick;
     const input: TooltipInput = {
       ...base,
@@ -100,7 +101,7 @@ export function tooltipStages(
     // The gem's kind, not its key: the key is in the URL and the extractor's JSON, and the title names the gem.
     const badges = [
       'gem',
-      base.gem.kind,
+      gem.kind,
       pick.level === null ? 'level range' : `level ${pick.level}`,
       ...(quality === undefined ? [] : [`${quality}% quality`]),
       ...(corruption === undefined ? [] : [twiceCorrupted ? 'twice corrupted' : 'corrupted']),
@@ -108,7 +109,7 @@ export function tooltipStages(
       ...(advanced ? ['advanced (Alt)'] : []),
     ];
 
-    return withUse({ title: base.gem.name, badges, input }, buildTooltip(input, tooltips), tooltips);
+    return withUse({ title: gem.name, badges, input }, buildTooltip(input, tooltips), tooltips);
   }
 
   if (pick.kind === 'keyword') {

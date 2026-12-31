@@ -59,7 +59,10 @@ function linesOf(data: ItemInstanceData, index: StatIndex, own: ReadonlyMap<stri
 
   const totals = new Map<string, number>();
 
-  for (const { augment, slots } of augments) {
+  for (const { id, slots } of augments) {
+    // Its candidates are the data's own.
+    const augment = data.augments[id]!;
+
     if (augment.effectStats === undefined) {
       return null;
     }

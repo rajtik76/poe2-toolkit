@@ -177,7 +177,7 @@ describe('socketProblem', () => {
     expect(socketProblem(DATA, { ...cuirass, base: 'toString' }, 0, 'Iron Rune')).toBe('unknown');
     expect(socketProblem(DATA, { ...cuirass, sockets: ['constructor', null] }, 1, 'Soul Core of Tacati')).toBeNull();
     expect(newItem(DATA, 'constructor').sockets).toEqual([]);
-    expect(socketedAugments(DATA, { ...cuirass, base: 'toString', sockets: ['valueOf'] })).toEqual({ augments: [], augmentSlots: [] });
+    expect(socketedAugments(DATA, { ...cuirass, base: 'toString', sockets: ['valueOf'] })).toEqual({ augments: [{ id: 'valueOf', slots: [] }], augmentSlots: [] });
   });
 
   it("counts a limit over the item's other sockets: the augment alone, or every augment of a shared limit", () => {
@@ -264,9 +264,11 @@ describe('socketedAugments', () => {
 
     expect(socketedAugments(DATA, held)).toEqual({
       augments: [
-        { augment: DATA.augments['Iron Rune'], slots: ['Armour'] },
-        { augment: DATA.augments['Lesser Rune of Leadership'], slots: ['All Equipment'] },
-        { augment: DATA.augments['Iron Rune'], slots: ['Armour'] },
+        { id: 'Iron Rune', slots: ['Armour'] },
+        { id: 'Lesser Rune of Leadership', slots: ['All Equipment'] },
+        { id: 'Iron Rune', slots: ['Armour'] },
+        // One the data lacks, for the tooltip to report.
+        { id: 'Nothing', slots: [] },
       ],
       augmentSlots: ['Armour', 'All Equipment'],
     });

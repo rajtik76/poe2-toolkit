@@ -298,7 +298,7 @@ export interface Tooltip {
   border?: string;
   /** The numbered options the player picks one of, under the sections: a quest reward's with a choice. */
   options?: TooltipOptions;
-  /** What was left out of an item's tooltip, and what of it is not certain, with the reasons; empty where all is well. Only an item's has it. */
+  /** What was left out of the tooltip, and what of it is not certain, with the reasons; empty where all is well. An item's, a gem's and an augment's have it. */
   problems?: TooltipProblem[];
 }
 
@@ -372,6 +372,13 @@ export type TooltipNode = NodeKindFlags &
 /** What a quest reward's tooltip reads of the reward and of each choice: a `QuestReward` of tree-core fits. */
 export type TooltipQuestReward = Pick<QuestReward, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup'>;
 
+/** What a gem's tooltip reads of gem-extractor's data, each part by the gem's id: its whole `GemData` fits. */
+export interface TooltipGemData {
+  gems: Readonly<Record<string, TooltipGem>>;
+  scaling?: Readonly<Record<string, TooltipGemScaling>>;
+  requirements?: Readonly<Record<string, TooltipGemRequirement>>;
+}
+
 /** What {@link buildTooltip} is given. */
 export type TooltipInput =
   /** A passive tree node, as `tree-core`'s `shownNode` gives it (the override or pick a build shows). */
@@ -379,14 +386,16 @@ export type TooltipInput =
   /** A quest's passive as a build has it: tree-core's `QuestPassive` fits, `{ kind: 'questReward', ...passive }`. */
   | { kind: 'questReward'; reward: TooltipQuestReward; choices?: readonly TooltipQuestReward[]; picked?: TooltipQuestReward }
   /**
-   * A gem, its scaling and its requirement curve, as `@poe2-toolkit/gem-extractor` gives them under one key. Without
-   * a `level`, the tooltip shows the gem's level range; with one, the gem at that level.
+   * A gem by its id, with gem-extractor's data that has it. Without a `level`, the tooltip shows the gem's level range;
+   * with one, the gem at that level.
    */
   | {
     kind: 'gem';
-    gem: TooltipGem;
-    scaling?: TooltipGemScaling;
-    requirement?: TooltipGemRequirement;
+    /** gem-extractor's key: `Metadata/Items/Gems/SkillGemIceNova`. */
+    id: string;
+    gemData: TooltipGemData;
+    /** Shows the problems (`Tooltip.problems`) in the tooltip, as {@link ItemTooltipInput.showProblems} does. */
+    showProblems?: boolean;
     /** The gem's own level: what it requires is this level's. */
     level?: number;
     /**
@@ -420,12 +429,12 @@ export type TooltipInput =
     supportBrackets?: Partial<TooltipSupportRequirement> | null;
   }
   /**
-   * An augment (a rune, soul core or idol), as `@poe2-toolkit/rune-extractor` gives it under its name. `socketed` shows
+   * An augment (a rune, soul core or idol) by its id, with rune-extractor's data that has it. `socketed` shows
    * it as the game does in an item's socket: without the stack size and the description, and given the item's slots
    * (`{ slots: ['All Equipment', 'Armour', 'Boots'] }`), with the lines for that item only. `bonded` adds its bonded effects, which the
    * game shows only on the item it is socketed in: for a planner's list of augments to pick from.
    */
-  | { kind: 'augment'; name: string; augment: TooltipAugment; socketed?: boolean | AugmentSocket; bonded?: boolean }
+  | { kind: 'augment'; id: string; augmentData: Readonly<Record<string, TooltipAugment>>; socketed?: boolean | AugmentSocket; bonded?: boolean }
   /** An item: a base or a unique from `@poe2-toolkit/item-extractor`, its rarity, its mods and their rolls. */
   | ({ kind: 'item' } & ItemTooltipInput)
   /** A keyword popup, by the key a {@link Span.keyword} carries. */
@@ -549,6 +558,8 @@ export interface ItemTooltipInput {
    * effect of its augments ("increased effect of Socketed Runes").
    */
   augments?: readonly TooltipItemAugment[];
+  /** rune-extractor's data: the augments `augments` names are looked up here. */
+  augmentData?: Readonly<Record<string, TooltipAugment>>;
   /**
    * The item's slots as the augments' lines name them (`AugmentSocket.slots`): only their lines show, summed, and apply
    * to the properties. Without it, nothing says which lines the item takes: each line shows with its slot, and only a
@@ -596,7 +607,8 @@ export interface TooltipModMarks {
 
 /** An augment in an item's socket; `bonded` adds its bonded lines, as the game shows them for a character who has them. */
 export interface TooltipItemAugment {
-  augment: TooltipAugment;
+  /** rune-extractor's key: `Metadata/Items/SoulCores/RuneFire`. */
+  id: string;
   /** Its own slots that apply to the item, where they differ by augment (item-core's `socketedAugments` gives them); `augmentSlots` without. */
   slots?: readonly string[];
   bonded?: boolean;
@@ -822,6 +834,9 @@ export interface TooltipGem {
   maxLevel?: number;
   /** The lowest level of its own, gem-extractor's `minLevel`: a gem of one fixed level (`maxLevel` too) has no "Level" row. */
   minLevel?: number;
+  /** gem-extractor's `type` and `maxQuality`: how far its quality and a corruption go. Not held to a limit without them. */
+  type?: string;
+  maxQuality?: number;
   /** The support's "Support Requirements" row; null or absent shows none (gem data from before gem-extractor 2.9). */
   supportRequirement?: TooltipSupportRequirement | null;
 }

@@ -1,5 +1,7 @@
 /** What is wrong with a tooltip's input, or not certain about it: one shape for every reason. */
 
+import type { Tooltip } from './types.js';
+
 export type TooltipProblemCode =
   /** No item was given. */
   | 'missing-item'
@@ -7,7 +9,7 @@ export type TooltipProblemCode =
   | 'missing-data'
   /** A skill or a mod given without its id: by a name, or as a line of text. */
   | 'missing-id'
-  /** The data has nothing under the id. */
+  /** The data has nothing under the id. Nothing to draw where it is the tooltip's own (`path` `id`). */
   | 'unknown-id'
   /** A value past what the game has, `min` to `max`. */
   | 'out-of-range'
@@ -42,4 +44,31 @@ export class TooltipInputError extends Error {
 /** The error of data that lacks what a tooltip reads. */
 export function missingData(message: string, path: string, id?: string): TooltipInputError {
   return new TooltipInputError(message, [{ severity: 'error', code: 'missing-data', path, ...(id !== undefined && { id }) }]);
+}
+
+/** A tooltip with the problems of its input; where it cannot be drawn, the error has them beside its own. */
+export function withProblems(problems: TooltipProblem[], draw: () => Tooltip): Tooltip & Required<Pick<Tooltip, 'problems'>> {
+  try {
+    return { ...draw(), problems };
+  } catch (error) {
+    throw error instanceof TooltipInputError ? new TooltipInputError(error.message, [...problems, ...error.problems]) : error;
+  }
+}
+
+/**
+ * The entry a tooltip is of, by the id it was given.
+ *
+ * @throws {TooltipInputError} without an id, or for one the data does not have: there is nothing to draw.
+ */
+export function entryOf<T>(entries: Readonly<Record<string, T>>, id: string | undefined, what: string): T {
+  if (id === undefined) {
+    throw new TooltipInputError(`no id of the ${what}`, [{ severity: 'error', code: 'missing-id', path: 'id' }]);
+  }
+
+  // Own keys only: an id like "constructor" must not find the object's prototype.
+  if (!Object.hasOwn(entries, id)) {
+    throw new TooltipInputError(`no ${what} "${id}"`, [{ severity: 'error', code: 'unknown-id', path: 'id', id }]);
+  }
+
+  return entries[id]!;
 }

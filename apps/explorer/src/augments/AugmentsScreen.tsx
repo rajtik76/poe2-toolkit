@@ -55,7 +55,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
       return { tooltips: null, error: null };
     }
 
-    const inputs = augmentInputs(augment);
+    const inputs = augmentInputs(pick.augment!, augment);
 
     // Tooltip data from before augment tooltips lacks the game texts one reads: the error shows, the sheet stays.
     try {
@@ -63,7 +63,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
     } catch (error) {
       return { tooltips: null, error: String(error) };
     }
-  }, [augment, tooltips]);
+  }, [augment, pick.augment, tooltips]);
 
   const choose = (id: string | null) => {
     const next = { augment: id };

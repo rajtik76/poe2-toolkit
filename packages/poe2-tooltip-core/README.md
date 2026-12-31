@@ -120,8 +120,8 @@ character has not found; a build does not say which those are, so the whole tool
 ```ts
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 
-// gem-extractor's three entries under the gem's key
-const input = { kind: 'gem', gem: gems[key], scaling: scaling[key], requirement: requirements[key] } as const;
+// the gem by its id, and gem-extractor's data that has it: its gems, scaling and requirements
+const input = { kind: 'gem', id: 'Metadata/Items/Gems/SkillGemIceNova', gemData } as const;
 
 buildTooltip(input, tooltipData);                  // over the gem's levels, from its tier to 20
 buildTooltip({ ...input, level: 7 }, tooltipData); // the gem at level 7
@@ -178,14 +178,15 @@ Spell Skills") are written the same way: "Level: 16", "13 Levels from Gem", "+3 
 Global Modifiers", the requirement that of 13. The app sums them: the package does not know
 the character. With a corruption's too there is a row for each, the global modifiers' first,
 in the order of the game's texts; the game was not seen with both. A level the skill has no
-data of throws (a skill gem has 40, a gem of one fixed level that one). Tooltip data from
+data of (a skill gem has 40, a gem of one fixed level that one) is
+[left out](#what-is-wrong-with-the-input). Tooltip data from
 before these rows lacks their texts and throws: extract it again.
 
 Over the level range a number that changes reads `(3-20)`, its dash drawn as
 an em dash; the range starts at the gem's tier where gem-extractor gives
 `tierRange`, as poe2db shows it. The game shows one level at a time.
 
-The gem input is spelled out in this package's own types (`TooltipGem`,
+The gem data is spelled out in this package's own types (`TooltipGemData`: `TooltipGem`,
 `TooltipGemScaling`, `TooltipGemRequirement`), which gem-extractor's output fits (a
 test keeps it so). Of gem-extractor the package uses only its `quality` module, which
 reads no game files.
@@ -253,13 +254,13 @@ neither: the tooltip is built without them.
 ```ts
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 
-// rune-extractor's entry under the augment's name
-const augment = runes['Metadata/Items/SoulCores/RuneFire']; // the Desert Rune
+// the augment by its id (a Desert Rune), and rune-extractor's data that has it
+const input = { kind: 'augment', id: 'Metadata/Items/SoulCores/RuneFire', augmentData: runes } as const;
 
-buildTooltip({ kind: 'augment', name: augment.name, augment }, tooltipData);
-buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: true }, tooltipData); // in an item's socket
-buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: { slots: ['All Equipment', 'Armour', 'Boots'] } }, tooltipData); // in boots
-buildTooltip({ kind: 'augment', name: augment.name, augment, bonded: true }, tooltipData);   // with its bonded effects
+buildTooltip(input, tooltipData);
+buildTooltip({ ...input, socketed: true }, tooltipData); // in an item's socket
+buildTooltip({ ...input, socketed: { slots: ['All Equipment', 'Armour', 'Boots'] } }, tooltipData); // in boots
+buildTooltip({ ...input, bonded: true }, tooltipData);   // with its bonded effects
 ```
 
 A rune's, soul core's or idol's tooltip follows the game's own, checked against
@@ -329,7 +330,8 @@ buildTooltip({
     { id: 'LocalIncreasedEvasionRatingPercent1', values: [20] }, // a rolled mod: one value per roll
     'Strength1',                                                 // a mod alone: its whole range
   ],
-  augments: [{ augment: runes['Metadata/Items/SoulCores/RuneEnhance'] }],
+  augments: [{ id: 'Metadata/Items/SoulCores/RuneEnhance' }],
+  augmentData: runes,                // rune-extractor's data, which has them
   augmentSlots: ['All Equipment', 'Armour', 'Helmets'],
   corrupted: true,
 }, tooltipData);
@@ -411,7 +413,7 @@ sceptre and belts, a separator between the groups:
   shows without it), or a unique's skills, which may differ from its base's
   (`{ gem: 'Metadata/Items/Gems/SkillGemPurityOfIce', level: 15 }`). A skill is named by the id of
   its gem, `gem`, and its `level` and `maxLevel` are ones the gem has: any other is
-  [left out](#what-is-wrong-with-an-items-input). A skill
+  [left out](#what-is-wrong-with-the-input). A skill
   that the base has not takes its name, icon and levels from a mod of the item that grants it, else from `gems` of the
   input (gem-extractor's `gems`: Grasp of Undeath's Mana Drain), named by its
   `skillName` (the skill's name, "Compose Requiem") where it has one, else by
@@ -600,10 +602,10 @@ weapon range, a belt's charm slots as a row (they are its implicit "Has 2
 Charm Slots"), a skill granted only in the off hand (`offHandOnly`, a one hand
 sword's Parry) unless `grantedSkills` of the input names it.
 
-#### What is wrong with an item's input
+### What is wrong with the input
 
-An item's mods and the skills it grants are named by the game's ids and held to
-its data. One that fails never stops the tooltip: it is left out, the rest is
+An item's mods, augments and granted skills, a gem and an augment are named by the game's
+ids and held to its data. One that fails never stops the tooltip: it is left out, the rest is
 drawn, and `problems` of the tooltip says why. `checkTooltip(input, data)` gives
 the same without a tooltip to draw, `{ canBuild, problems }`:
 
@@ -649,13 +651,17 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 | `out-of-range` | a `quality` over what the item takes, below 0 or no whole number | its row left out, the values worked out without it | `Invalid quality` |
 | `unverified-skill` | a warning: a skill neither the base nor a mod of the item grants, as far as the data says | shown | `(!)` after the line |
 | `unverified-mod` | a warning: a `{ text }` line of a unique, whose mods the data does not all have | shown | `(!)` after the line |
+| `unknown-id`, `missing-id` | an augment in an item the data does not have, or without its id | left out | `Unknown augment: <id>`, `Invalid augment: missing id` |
+| `out-of-range` | a gem's `level` its data does not have; `levelFromCorruption` or `levelFromGlobalModifiers` past what corruption gives or the skill has data for | the gem over its levels; at its own level | `Invalid level` |
+| `out-of-range` | a gem's `quality` over what it takes, corrupted or not | without one | `Invalid quality` |
+| `unknown-id`, `missing-id` at `path` `id` | the tooltip's own gem, augment or keyword | none: `buildTooltip` throws | the same |
 | `missing-item`, `missing-data` | no item, or data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
 
 A `{ text }` line on an item that is not a unique is a mod without an id. Where no
 tooltip can be built, `canBuild` is `false` and `buildTooltip` throws a
 `TooltipInputError` with the same `problems`. The functions that give numbers
 (`itemProperties`, `itemModIncreases`) and `modLines` check nothing of this, and throw
-for a mod they cannot read.
+for a mod or an augment they cannot read.
 
 A mod's values are held to its rolls, or to the `ranges` given with them. On a
 sanctified item they may be 78% to 122% of the roll, as the game says (item-core's
@@ -665,7 +671,8 @@ corrupted item may still be real, from before the game changed the roll, so it i
 a warning. A passive's skill id is no amount and is not held to a roll. The quality is
 held to item-core's `qualityLimitOf`, by the base's `maxQuality` and `qualityCap`
 (item-extractor's), the item's mods and its augments; without the two on the item, to
-no limit.
+no limit. How far a gem goes is gem-core's `gemLimits`. Whether an augment goes in the item's
+socket is item-core's to say (`socketProblem`): it is not checked here.
 
 #### Fractured, crafted and desecrated mods
 

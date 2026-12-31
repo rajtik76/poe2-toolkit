@@ -36,8 +36,8 @@ export function socketRules(augment: Rune): Pick<Rune, 'limit' | 'socketBound' |
 }
 
 /** The augment's tooltip inputs: alone, as in the stash, and socketed, as in an item's socket. */
-export function augmentInputs(augment: Rune): { alone: TooltipInput; socketed: TooltipInput } {
-  const { name } = augment;
+export function augmentInputs(id: string, augment: Rune): { alone: TooltipInput; socketed: TooltipInput } {
+  const input = { kind: 'augment', id, augmentData: { [id]: augment } } as const;
 
-  return { alone: { kind: 'augment', name, augment }, socketed: { kind: 'augment', name, augment, socketed: true } };
+  return { alone: input, socketed: { ...input, socketed: true } };
 }

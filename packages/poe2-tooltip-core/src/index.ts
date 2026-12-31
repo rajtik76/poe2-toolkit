@@ -19,6 +19,7 @@ export type {
   TooltipAugment,
   TooltipData,
   TooltipGem,
+  TooltipGemData,
   TooltipGemRequirement,
   TooltipGemScaling,
   TooltipFlask,

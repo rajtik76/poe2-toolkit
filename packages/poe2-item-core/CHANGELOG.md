@@ -8,6 +8,7 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `socketedAugments` gives the augments by id, `{ id, slots }`, one the data lacks among them (#182).
 - **Breaking:** a unique's `skill` line names the gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 - **Breaking:** an item's `sockets` and `socketsDestroyedBy` name the augments by the game's id, the key rune-extractor now

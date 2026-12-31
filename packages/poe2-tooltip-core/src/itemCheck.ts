@@ -7,14 +7,16 @@ import { qualityLimitOf, sanctifiedRange } from '@poe2-toolkit/item-core';
 import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { slotStats } from './augmentTooltip.js';
+import { own } from './own.js';
 import { TooltipInputError } from './problems.js';
 import type { TooltipProblem } from './problems.js';
-import type { ItemTooltipInput, TooltipGrantedItemSkill, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem } from './types.js';
+import { socketedOf } from './socketed.js';
+import type { ItemTooltipInput, TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem } from './types.js';
 
 /** What the check reads of an item's input. */
 export type ItemCheckInput = Pick<
   ItemTooltipInput,
-  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentSlots'
+  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentData' | 'augmentSlots'
 >;
 
 /** A mod that passed, `uncertain` where its lines are to be marked so. */
@@ -26,6 +28,8 @@ export interface CheckNotes {
   uncertainSkills: ReadonlySet<TooltipItemGrantedSkill>;
   /** A line in place of each skill left out. */
   skills: readonly string[];
+  /** A line in place of each augment left out. */
+  augments: readonly string[];
   /** The line in place of a quality left out. */
   quality: readonly string[];
 }
@@ -46,10 +50,7 @@ const NO_ID = 'missing id';
 const MOD_KINDS = ['implicits', 'explicits', 'enchants'] as const;
 
 /** An id of the input as a placeholder writes it: without the signs of the game's markup, which it is not. */
-const shownId = (id: string): string => String(id).replace(/[[\]{}<>|]/g, '');
-
-/** A record's entry, own keys only: an id like "constructor" must not find the object's prototype. */
-const own = <T>(record: Readonly<Record<string, T>> | undefined, id: string): T | undefined => (record !== undefined && Object.hasOwn(record, id) ? record[id] : undefined);
+export const shownId = (id: string): string => String(id).replace(/[[\]{}<>|]/g, '');
 
 /** Why a mod of the input cannot be read: not in the data, or given another number of values or ranges than it has rolls. */
 export type ModFault = { code: 'unknown-id' } | { code: 'wrong-values'; field: 'values' | 'ranges'; given: number; rolls: number };
@@ -204,14 +205,28 @@ function markUncertain(entry: TooltipItemMod): TooltipItemMod {
   return marked;
 }
 
+/** An augment of the input: one the data has. Whether it goes in the item's socket is item-core's to say (`socketProblem`). */
+function checkAugment(entry: TooltipItemAugment, path: string, augmentData: ItemTooltipInput['augmentData']): Checked<TooltipItemAugment> {
+  // An app without types may leave it out.
+  const { id } = entry as Partial<TooltipItemAugment>;
+
+  if (id === undefined) {
+    return { problems: [{ severity: 'error', code: 'missing-id', path }], placeholder: `Invalid augment: ${NO_ID}` };
+  }
+
+  return own(augmentData, id) === undefined
+    ? { problems: [{ severity: 'error', code: 'unknown-id', path: `${path}.id`, id }], placeholder: `Unknown augment: ${shownId(id)}` }
+    : { kept: entry, problems: [] };
+}
+
 /** The quality past what the item takes: by its base, its mods and its augments; not held to a limit where the data has none of its base. */
 function qualityProblem(input: ItemCheckInput, onItem: readonly { mod: TooltipMod; values: readonly number[] | undefined }[], corrupted: boolean): TooltipProblem | null {
-  const { item, quality = 0, augments = [], augmentSlots = [] } = input;
+  const { item, quality = 0 } = input;
   const known = (item.maxQuality ?? item.qualityCap ?? null) !== null;
   const own = onItem.flatMap(({ mod, values }) => mod.rolls.map(({ stat, max }, i) => ({ stat, value: values?.[i] ?? max })));
   // The augments' own values, as item-core's `qualityLimit` has them: nothing raises them here.
   const limit = known
-    ? qualityLimitOf(item, [...own, ...augments.flatMap(({ augment, slots = augmentSlots }) => slotStats(augment.effectStats ?? [], slots))], corrupted)
+    ? qualityLimitOf(item, [...own, ...socketedOf(input).flatMap(({ augment, slots }) => slotStats(augment.effectStats ?? [], slots ?? []))], corrupted)
     : Infinity;
 
   return Number.isInteger(quality) && quality >= 0 && quality <= limit
@@ -254,16 +269,19 @@ export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
   const onItem = MOD_KINDS.flatMap((kind) => kept[kind]!).flatMap((entry) => (typeof entry === 'string' ? [{ mod: mods[entry]!, values: undefined }] : 'id' in entry ? [{ mod: mods[entry.id]!, values: entry.values }] : []));
   const itsMods = onItem.map(({ mod }) => mod);
   const skills = (input.grantedSkills ?? []).map((entry, i) => checkSkill(entry, `grantedSkills[${i}]`, input, itsMods));
-  const quality = qualityProblem(input, onItem, corrupted);
+  const augments = (input.augments ?? []).map((entry, i) => checkAugment(entry, `augments[${i}]`, input.augmentData));
+  const known = { ...input, ...(input.augments !== undefined && { augments: augments.flatMap((entry) => entry.kept ?? []) }) };
+  const quality = qualityProblem(known, onItem, corrupted);
 
-  problems.push(...skills.flatMap((entry) => entry.problems), ...(quality === null ? [] : [quality]));
+  problems.push(...skills.flatMap((entry) => entry.problems), ...augments.flatMap((entry) => entry.problems), ...(quality === null ? [] : [quality]));
 
   return {
-    input: { ...input, ...kept, ...(quality !== null && { quality: 0 }), ...(input.grantedSkills !== undefined && { grantedSkills: skills.flatMap((entry) => entry.kept ?? []) }) },
+    input: { ...known, ...kept, ...(quality !== null && { quality: 0 }), ...(input.grantedSkills !== undefined && { grantedSkills: skills.flatMap((entry) => entry.kept ?? []) }) },
     problems,
     notes: {
       uncertainSkills: new Set(showProblems ? skills.flatMap((entry) => (entry.uncertain ? entry.kept! : [])) : []),
       skills: showProblems ? skills.flatMap((entry) => entry.placeholder ?? []) : [],
+      augments: showProblems ? augments.flatMap((entry) => entry.placeholder ?? []) : [],
       quality: showProblems && quality !== null ? ['Invalid quality'] : [],
     },
   };

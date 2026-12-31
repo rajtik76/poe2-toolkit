@@ -1,6 +1,7 @@
 import type { TreeNode } from '@poe2-toolkit/tree-core';
 
 import type {
+  ItemTooltipInput, TooltipGemRequirement, TooltipInput,
   TooltipAugment, TooltipData, TooltipGem, TooltipGemScaling, TooltipGrantedSkill, TooltipItem, TooltipMod, TooltipSkillLevel,
   TooltipSkillRange,
 } from '../src/index.js';
@@ -293,4 +294,26 @@ export function scaling(extra: Partial<TooltipGemScaling> = {}): TooltipGemScali
 
 export function granted(extra: Partial<TooltipGrantedSkill> = {}): TooltipGrantedSkill {
   return { levels: [], qualityRange: [], name: null, description: null, support: false, weaponRequirement: null, ...extra };
+}
+
+/** Augments given with their entries, as the input names them: by id, with the data that has them. */
+export function sockets(list: readonly { augment: TooltipAugment; slots?: readonly string[]; bonded?: boolean }[]): Pick<ItemTooltipInput, 'augments' | 'augmentData'> {
+  return {
+    augments: list.map(({ slots, bonded }, i) => ({ id: `Augment${i}`, ...(slots && { slots }), ...(bonded && { bonded }) })),
+    augmentData: Object.fromEntries(list.map((entry, i) => [`Augment${i}`, entry.augment])),
+  };
+}
+
+/** A gem given with its entries, as the input names it. */
+export function gemInput({ gem: entry, scaling: skill, requirement, ...rest }: Omit<Extract<TooltipInput, { kind: 'gem' }>, 'kind' | 'id' | 'gemData'> & {
+  gem: TooltipGem;
+  scaling?: TooltipGemScaling;
+  requirement?: TooltipGemRequirement;
+}): Extract<TooltipInput, { kind: 'gem' }> {
+  return { kind: 'gem', id: 'Gem', gemData: { gems: { Gem: entry }, ...(skill && { scaling: { Gem: skill } }), ...(requirement && { requirements: { Gem: requirement } }) }, ...rest };
+}
+
+/** An augment given with its entry, as the input names it: here by its name. */
+export function augmentInput({ name, augment: entry, ...rest }: Omit<Extract<TooltipInput, { kind: 'augment' }>, 'kind' | 'id' | 'augmentData'> & { name: string; augment: TooltipAugment }): Extract<TooltipInput, { kind: 'augment' }> {
+  return { kind: 'augment', id: name, augmentData: { [name]: { ...entry, name } }, ...rest };
 }

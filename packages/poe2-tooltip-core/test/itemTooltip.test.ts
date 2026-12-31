@@ -6,7 +6,7 @@ import EXAMPLES from '../examples/raised-values.json' with { type: 'json' };
 import { TOOLTIP_COLOURS, buildTooltip, itemModIncreases, itemProperties, rolledValues } from '../src/index.js';
 import type { ItemModsInput, ItemTooltipInput, Line, RaisedRoll, Tooltip, TooltipData, TooltipMod, TooltipModRaise } from '../src/index.js';
 import { itemMods } from '../src/itemMods.js';
-import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
+import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS, sockets } from './fixture.js';
 
 const text = (line: Line): string => line.map((span) => span.text).join('');
 const lines = (tooltip: Tooltip): string[][] => tooltip.sections.map((section) => section.map(text));
@@ -174,7 +174,7 @@ describe('an item tooltip', () => {
     });
     const tooltip = build({
       item: item(),
-      augments: [{ augment: rune, bonded: true }, { augment: rune }],
+      ...sockets([{ augment: rune, bonded: true }, { augment: rune }]),
       augmentSlots: ['Helmets'],
       explicits: [{ id: 'Life', values: [10] }],
       corrupted: true,
@@ -190,7 +190,7 @@ describe('an item tooltip', () => {
     expect(tooltip.sections[1]![0]![0]!.colour).toBe('enchanted');
     expect(tooltip.sections[3]![0]).toEqual([{ text: 'Corrupted', colour: 'corrupted' }]);
     // Without the item's slots, each line with its slot.
-    expect(lines(build({ item: item(), augments: [{ augment: rune }] }))).toEqual([['Helmets: +1 to Life', 'Boots: +2 to Life', 'Plain line']]);
+    expect(lines(build({ item: item(), ...sockets([{ augment: rune }]) }))).toEqual([['Helmets: +1 to Life', 'Boots: +2 to Life', 'Plain line']]);
   });
 
   it('shows "Sanctified" under the mods, as "Corrupted", in the colour the game draws it in', () => {
@@ -230,19 +230,19 @@ describe('an item tooltip', () => {
     });
     const descriptions = [DESCRIPTIONS, RUNE_DESCRIPTIONS];
 
-    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour'], augments: [{ augment: rune }, { augment: rune, bonded: true }] }))).toEqual([
+    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour'], ...sockets([{ augment: rune }, { augment: rune, bonded: true }]) }))).toEqual([
       ['+20% to Fire Resistance', 'Bonded: +7 to maximum Mana'],
     ]);
     // In the file's order across both sets: life (10) before fire resistance (15).
-    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour', 'Martial Weapon'], augments: [{ augment: rune }] }))).toEqual([
+    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour', 'Martial Weapon'], ...sockets([{ augment: rune }]) }))).toEqual([
       ['+5 to maximum Life', '+10% to Fire Resistance'],
     ]);
     // An augment's own slots over the item's: gear the item takes this one as and no other.
-    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour', 'Martial Weapon'], augments: [{ augment: rune, slots: ['Martial Weapon'] }, { augment: rune, slots: ['Armour'] }] }))).toEqual([
+    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour', 'Martial Weapon'], ...sockets([{ augment: rune, slots: ['Martial Weapon'] }, { augment: rune, slots: ['Armour'] }]) }))).toEqual([
       ['+5 to maximum Life', '+10% to Fire Resistance'],
     ]);
     // Without the item's slots nothing says which lines it takes: each with its slot, and none applied to the item.
-    expect(lines(build({ item: item(), descriptions, augments: [{ augment: rune }] }))).toEqual([
+    expect(lines(build({ item: item(), descriptions, ...sockets([{ augment: rune }]) }))).toEqual([
       ['Armour: +10% to Fire Resistance', 'Martial Weapon: +5 to maximum Life'],
     ]);
   });
@@ -256,7 +256,7 @@ describe('an item tooltip', () => {
     const mods = { ...MODS, Cores: mod([['local_soul_core_effect_+%', 10, 20]], { stats: [] }), Runes: mod([['local_rune_effect_+%', 100, 100]], { stats: [] }) };
     const shield = { ...core, effectStats: [{ slot: 'Armour', stats: [{ stat: 'local_energy_shield', value: 10 }] }] };
     const six = (one: typeof core) => Array.from({ length: 6 }, () => ({ augment: one, bonded: true }));
-    const input = (id: string, value: number, one = core) => ({ item: item({ armour: { armour: 0, evasion: 0, energyShield: 40, ward: 0, block: 0 } }), mods, explicits: [{ id, values: [value] }], augmentSlots: ['Armour'], augments: six(one) });
+    const input = (id: string, value: number, one = core) => ({ item: item({ armour: { armour: 0, evasion: 0, energyShield: 40, ward: 0, block: 0 } }), mods, explicits: [{ id, values: [value] }], augmentSlots: ['Armour'], ...sockets(six(one)) });
     const text = (id: string, value: number) => lines(build({ ...input(id, value), descriptions: [DESCRIPTIONS, RUNE_DESCRIPTIONS] })).flat();
 
     // Six of 11.6 are 66 in the game (Atziri's Splendour, 1.0.1.2.2), and of 8.12 are 48.
@@ -275,8 +275,8 @@ describe('an item tooltip', () => {
     });
 
     // The mods' descriptions alone lack the rune's stat; no descriptions at all write nothing.
-    expect(lines(build({ item: item(), augmentSlots: ['Armour'], augments: [{ augment: rune }] }))).toEqual([['+10% to Fire Resistance']]);
-    expect(lines(buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {}, augmentSlots: ['Armour'], augments: [{ augment: rune }] }, DATA))).toEqual([
+    expect(lines(build({ item: item(), augmentSlots: ['Armour'], ...sockets([{ augment: rune }]) }))).toEqual([['+10% to Fire Resistance']]);
+    expect(lines(buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {}, augmentSlots: ['Armour'], ...sockets([{ augment: rune }]) }, DATA))).toEqual([
       ['+10% to Fire Resistance'],
     ]);
   });
@@ -304,7 +304,7 @@ describe('an item tooltip', () => {
     const wand = item({ grantedSkills: [{ gem: 'SkillGemChaosbolt', name: 'Chaos Bolt', icon: null, maxLevel: 20 }] });
     const rune = augment({ effects: ['+1 to Life'] });
 
-    expect(lines(build({ item: wand, grantedSkills: [{ gem: 'SkillGemChaosbolt', level: 12, maxLevel: 17 }], augments: [{ augment: rune }] }))).toEqual([
+    expect(lines(build({ item: wand, grantedSkills: [{ gem: 'SkillGemChaosbolt', level: 12, maxLevel: 17 }], ...sockets([{ augment: rune }]) }))).toEqual([
       ['+1 to Life'],
       ['Grants Skill: Level 12 Chaos Bolt (Max Level 17)'],
     ]);
@@ -503,7 +503,7 @@ describe('enchantments', () => {
 
   it('shows them in a section of their own under the requirements, above the augments and the implicits', () => {
     const rune = { augment: augment({ effects: ['+5 to Strength'] }) };
-    const tooltip = build({ ...amulet, rarity: 'unique', enchants: [{ id: 'Corruption', values: [28] }, instilled, { text: 'A line of the app' }], augments: [rune] });
+    const tooltip = build({ ...amulet, rarity: 'unique', enchants: [{ id: 'Corruption', values: [28] }, instilled, { text: 'A line of the app' }], ...sockets([rune]) });
 
     expect(lines(tooltip)).toEqual([['Amulet', 'Requires: Level 56'], ['Allocates Doomsayer', '+28 to maximum Life', 'A line of the app'], ['+5 to Strength'], ['+15 to maximum Life']]);
     expect(tooltip.sections[1]!.flat().every((span) => span.colour === 'enchanted')).toBe(true);
@@ -967,15 +967,15 @@ describe('itemProperties', () => {
       effectStats: [{ slot: 'Martial Weapon', stats: [{ stat: 'local_physical_damage_+%', value: 40 }] }, { slot: 'Armour', stats: [{ stat: 'local_energy_shield', value: 99 }] }],
       bondedStats: [{ slot: '', stats: [{ stat: 'local_attack_speed_+%', value: 10 }] }],
     });
-    const sword = itemProperties({ item: SWORD, mods: MODS, augments: [{ augment: rune }], augmentSlots: ['Martial Weapon'] });
+    const sword = itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: rune }]), augmentSlots: ['Martial Weapon'] });
 
     expect(sword.physical).toEqual({ min: 14, max: 28, modified: true });
     expect(sword.requirements.level).toBe(30);
     // A line that names no slot applies whatever the item's slots; without them, no slot's line does.
-    expect(itemProperties({ item: SWORD, mods: MODS, augments: [{ augment: rune, bonded: true }] }).attacksPerSecond).toEqual({ value: 1.38, modified: true });
-    expect(itemProperties({ item: SWORD, mods: MODS, augments: [{ augment: rune }] }).physical).toEqual({ min: 10, max: 20, modified: false });
+    expect(itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: rune, bonded: true }]) }).attacksPerSecond).toEqual({ value: 1.38, modified: true });
+    expect(itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: rune }]) }).physical).toEqual({ min: 10, max: 20, modified: false });
     // An augment of an older rune-extractor has no stats: only its level counts.
-    expect(itemProperties({ item: SWORD, mods: MODS, augments: [{ augment: augment() }] }).physical).toEqual({ min: 10, max: 20, modified: false });
+    expect(itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: augment() }]) }).physical).toEqual({ min: 10, max: 20, modified: false });
   });
 
   it('throws for a mod it cannot look up or a roll count that does not match', () => {

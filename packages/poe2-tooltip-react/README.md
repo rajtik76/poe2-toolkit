@@ -235,7 +235,7 @@ gem's tooltip on it; the gem's data is the app's, so the app gives it through
   data={tooltipData}
   artUrl={artUrl}
   gemTooltip={({ key, level }) =>
-    gems[key] ? { tooltip: buildTooltip({ kind: 'gem', gem: gems[key], scaling: scaling[key], level }, tooltipData), artUrl: gemArtUrl } : null
+    gemData.gems[key] ? { tooltip: buildTooltip({ kind: 'gem', id: key, gemData, level }, tooltipData), artUrl: gemArtUrl } : null
   }
 />
 ```

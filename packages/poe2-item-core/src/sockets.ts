@@ -237,22 +237,27 @@ export function unsocket(item: ItemInstance, index: number): ItemInstance {
 }
 
 /** What an item's tooltip reads of its sockets: tooltip-core's `augments` and `augmentSlots` of an item. */
-export interface SocketedAugments<A extends CoreAugment> {
-  /** The augments in the item's sockets, in socket order, each as the data gives it, with the slots of its own that apply. */
-  augments: { augment: A; slots: string[] }[];
+export interface SocketedAugments {
+  /** The augments in the item's sockets by id, in socket order, with the slots of its own that apply; none for one the data lacks. */
+  augments: { id: string; slots: string[] }[];
   /** The slots of those augments that apply to the item, each once, in the order they first come. */
   augmentSlots: string[];
 }
 
 /**
  * The augments in an item's sockets and the slots of theirs that apply to it, for tooltip-core's item input
- * (`augments`, `augmentSlots`): its lines then show only the item's slots, summed. A name the data lacks is left out.
+ * (`augments`, `augmentSlots`): its lines then show only the item's slots, summed. One the data lacks is among them, for
+ * the tooltip to report.
  */
-export function socketedAugments<A extends CoreAugment>(data: SocketData<A>, item: ItemInstance): SocketedAugments<A> {
-  const augments = item.sockets.flatMap((name) => {
-    const augment = name === null ? undefined : own(data.augments, name);
+export function socketedAugments(data: SocketData, item: ItemInstance): SocketedAugments {
+  const augments = item.sockets.flatMap((id) => {
+    if (id === null) {
+      return [];
+    }
 
-    return augment === undefined ? [] : [{ augment, slots: itemAugmentSlots(data, item, augment) }];
+    const augment = own(data.augments, id);
+
+    return [{ id, slots: augment === undefined ? [] : itemAugmentSlots(data, item, augment) }];
   });
 
   return { augments, augmentSlots: [...new Set(augments.flatMap(({ slots }) => slots))] };

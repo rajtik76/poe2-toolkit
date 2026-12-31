@@ -12,6 +12,7 @@ import { flaskProperties } from './flaskProperties.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod, ItemModsInput } from './itemMods.js';
+import { socketedOf } from './socketed.js';
 import type { ItemTooltipInput, TooltipItem } from './types.js';
 
 /** A value of the item, and whether its mods or quality change it from the base's: the game draws that one in blue. */
@@ -56,7 +57,7 @@ export interface ItemProperties {
 }
 
 /** What {@link itemProperties} reads of the tooltip's input. */
-export type ItemPropertiesInput = ItemModsInput & Pick<ItemTooltipInput, 'quality' | 'augments' | 'augmentSlots' | 'character'>;
+export type ItemPropertiesInput = ItemModsInput & Pick<ItemTooltipInput, 'quality' | 'augments' | 'augmentData' | 'augmentSlots' | 'character'>;
 
 type Totals = ReadonlyMap<string, number>;
 
@@ -254,13 +255,15 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
   const own = statTotals([...implicits, ...explicits, ...enchants]);
   const totals = new Map(own);
 
+  const socketed = socketedOf(input);
+
   // A socketed augment's stats apply as the item's own: a rune's increase to its physical damage. Without the item's
   // slots, only a line that names none: which of a rune's weapon and armour lines the item takes is the slots' to say.
-  for (const { augment, bonded = false, slots = input.augmentSlots ?? [] } of input.augments ?? []) {
+  for (const { augment, bonded, slots } of socketed) {
     // An augment of an older rune-extractor has no stats.
     for (const { stat, value } of [
-      ...socketedStats(augment, augment.effectStats ?? [], slots, own),
-      ...(bonded ? socketedStats(augment, augment.bondedStats ?? [], slots, own) : []),
+      ...socketedStats(augment, augment.effectStats ?? [], slots ?? [], own),
+      ...(bonded ? socketedStats(augment, augment.bondedStats ?? [], slots ?? [], own) : []),
     ]) {
       totals.set(stat, (totals.get(stat) ?? 0) + value);
     }
@@ -297,7 +300,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
       input.item,
       {
         mods: [...implicits, ...explicits, ...enchants],
-        augments: (input.augments ?? []).flatMap(({ augment }) => augment.levelRequirement ?? []),
+        augments: socketed.flatMap(({ augment }) => augment.levelRequirement ?? []),
       },
       totals,
     ),

@@ -19,7 +19,7 @@ import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../sr
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
 import { byText, change, click, flush, layOutStage, render } from './dom';
 import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
-import { gemFiles, gemsJson } from './gemFixture';
+import { gem, gemFiles, gemsJson } from './gemFixture';
 import { itemFiles, itemsJson } from './itemFixture';
 import { RUNE, runeFiles, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -185,7 +185,7 @@ describe('augment tooltips', () => {
 
     expect(stages.title).toBe('Desert Rune');
     expect(stages.badges).toEqual(['augment', 'Rune']);
-    expect(stages.input).toEqual({ kind: 'augment', name: 'Desert Rune', augment: runes.runes[RUNE.desert] });
+    expect(stages.input).toEqual({ kind: 'augment', id: RUNE.desert, augmentData: { [RUNE.desert]: runes.runes[RUNE.desert] } });
     expect(stages.tooltip.frame).toBe('item');
     expect(stages.used.art).toEqual([
       'Art/ItemsHeaderCurrencyLeft', 'Art/ItemsHeaderCurrencyMiddle', 'Art/ItemsHeaderCurrencyRight', 'Art/ItemsSeparatorCurrency',
@@ -207,10 +207,10 @@ describe('augment tooltips', () => {
     );
     expect(both.input).toMatchObject({ socketed: true, bonded: true });
     expect(tooltipCode({ kind: 'augment', id: RUNE.desert, socketed: true, bonded: true, slot: null }, '1.0.0.3.3')).toContain(
-      `const augment = runes["${RUNE.desert}"]!;\nconst tooltip = buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: true, bonded: true }`,
+      `buildTooltip({ kind: 'augment', id: "${RUNE.desert}", augmentData: runes, socketed: true, bonded: true }`,
     );
     expect(tooltipCode({ kind: 'augment', id: RUNE.desert, socketed: false, bonded: false, slot: null }, '1.0.0.3.3')).toContain(
-      "buildTooltip({ kind: 'augment', name: augment.name, augment }, tooltipData)",
+      `buildTooltip({ kind: 'augment', id: "${RUNE.desert}", augmentData: runes }, tooltipData)`,
     );
   });
 
@@ -576,10 +576,10 @@ describe('tooltip queries and stages', () => {
   it("gives buildTooltip a gem's entries under its key, and serves the gem's own art from the gems' icons", async () => {
     const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
 
-    expect(gemTooltipInput(gems, 'SkillGemBare')).toEqual({ kind: 'gem', gem: gems.gems['SkillGemBare'] });
+    expect(gemTooltipInput(gems, 'SkillGemBare')).toEqual({ kind: 'gem', id: 'SkillGemBare', gemData: { gems: { SkillGemBare: gems.gems['SkillGemBare'] } } });
     expect(gemTooltipInput(gems, 'constructor')).toBeNull();
 
-    const url = gemTooltipArtUrl('/d/gems', '/d/tooltips', { gem: { hoverImage: 'Art/Hover', icon: 'Art/Icon.dds', itemArt: null } });
+    const url = gemTooltipArtUrl('/d/gems', '/d/tooltips', { id: 'A', gemData: { gems: { A: gem({ name: 'A', kind: 'active', color: 'r', hoverImage: 'Art/Hover', icon: 'Art/Icon.dds' }) } } });
 
     expect([url('Art/Hover'), url('Art/Icon.dds'), url('Art/GemTitle')]).toEqual([
       '/d/gems/icons/Art/Hover.png',
@@ -623,7 +623,7 @@ describe('tooltip queries and stages', () => {
     expect(gemTooltipInput(gems, 'Metadata/Items/Gems/SkillGemIceNova')?.supportBrackets).toBeUndefined();
     // The skills' icons in its boxes are the gems'; any other DDS path (an inline image, `<<take>>`) is the tooltips'.
     const panel = { supportable: [{ name: 'Spark', icon: 'Art/Spark.dds', grantedSkills: [] }], unsupportable: [{ name: 'Zap', icon: null, grantedSkills: [] }] };
-    const boxes = gemTooltipArtUrl('/d/gems', '/d/tooltips', { gem: { hoverImage: null, icon: null, itemArt: null }, supportPanel: panel });
+    const boxes = gemTooltipArtUrl('/d/gems', '/d/tooltips', { id: 'A', gemData: { gems: { A: gem({ name: 'A', kind: 'active', color: 'r' }) } }, supportPanel: panel });
 
     expect([boxes('Art/Spark.dds'), boxes('Art/GamepadActions/Take.dds')]).toEqual(['/d/gems/icons/Art/Spark.png', '/d/tooltips/icons/Art/GamepadActions/Take.png']);
   });

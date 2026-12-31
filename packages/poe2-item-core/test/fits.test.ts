@@ -15,7 +15,7 @@ describe('the shapes item-core reads', () => {
   });
 
   it("gives tooltip-core's item input its augments and their slots", () => {
-    expectTypeOf<SocketedAugments<Rune>['augments']>().toMatchTypeOf<NonNullable<ItemTooltipInput['augments']>>();
-    expectTypeOf<SocketedAugments<Rune>['augmentSlots']>().toMatchTypeOf<NonNullable<ItemTooltipInput['augmentSlots']>>();
+    expectTypeOf<SocketedAugments['augments']>().toMatchTypeOf<NonNullable<ItemTooltipInput['augments']>>();
+    expectTypeOf<SocketedAugments['augmentSlots']>().toMatchTypeOf<NonNullable<ItemTooltipInput['augmentSlots']>>();
   });
 });

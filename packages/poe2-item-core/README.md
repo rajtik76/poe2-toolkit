@@ -70,6 +70,7 @@ const tooltip = buildTooltip(
     descriptions: read('./public/mods/stat-descriptions.json'),
     rarity: armour.rarity,
     augments,
+    augmentData: data.augments,
     augmentSlots,
   },
   read('./public/tooltips/tooltips.json'),

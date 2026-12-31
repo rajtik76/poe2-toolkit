@@ -78,7 +78,7 @@ function tooltipStage(source: GemSource, gemKey: string, level: number | undefin
   }
 
   return {
-    caption: `Tooltip · buildTooltip({ kind: 'gem', gem, scaling, requirement, level: ${level} }, tooltipData)`,
+    caption: `Tooltip · buildTooltip({ kind: 'gem', id, gemData, level: ${level} }, tooltipData)`,
     value: tooltip,
     extra: (
       <div className="gem-tooltips">

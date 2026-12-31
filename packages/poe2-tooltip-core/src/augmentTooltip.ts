@@ -11,14 +11,15 @@ import type { AugmentStat } from '@poe2-toolkit/item-core';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupInline, markupLines } from './markup.js';
+import { entryOf, missingData } from './problems.js';
 import { labelledRow } from './rows.js';
 import { clientString } from './strings.js';
 import type { AugmentSocket, Line, Tooltip, TooltipAugment, TooltipData } from './types.js';
 
 /** What {@link augmentTooltip} is given: the `kind: 'augment'` input of `buildTooltip`. */
 export interface AugmentTooltipInput {
-  name: string;
-  augment: TooltipAugment;
+  id: string;
+  augmentData: Readonly<Record<string, TooltipAugment>>;
   socketed?: boolean | AugmentSocket;
   bonded?: boolean;
 }
@@ -109,20 +110,21 @@ function descriptionOf(augment: TooltipAugment, data: TooltipData): string | nul
 }
 
 /**
- * @throws when the data has no currency frame or lacks a game text the tooltip reads (tooltip data from before
+ * @throws {TooltipInputError} without an id the data has; when the data has no currency frame or lacks a game text the tooltip reads (tooltip data from before
  * augments), or when the augment is an entry of an older rune-extractor, without the fields the tooltip reads.
  */
-export function augmentTooltip({ name, augment, socketed = false, bonded = false }: AugmentTooltipInput, data: TooltipData): Tooltip {
+export function augmentTooltip({ id, augmentData, socketed = false, bonded = false }: AugmentTooltipInput, data: TooltipData): Tooltip {
+  const augment = entryOf(augmentData, id, 'augment');
   const frame = Object.hasOwn(data.frames ?? {}, FRAME) ? data.frames[FRAME] : undefined;
 
   if (!frame) {
-    throw new Error(`no item frame "${FRAME}"`);
+    throw missingData(`no item frame "${FRAME}"`, 'data.frames', FRAME);
   }
 
   const lacking = AUGMENT_FIELDS.filter((field) => !(field in augment));
 
   if (lacking.length > 0) {
-    throw new Error(`augment "${name}" is from before rune-extractor 1.3.0: it has no ${lacking.join(', ')}`);
+    throw missingData(`augment "${id}" is from before rune-extractor 1.3.0: it has no ${lacking.join(', ')}`, 'augmentData', id);
   }
 
   const type = augment.typeMarkup ?? augment.type;
@@ -148,10 +150,11 @@ export function augmentTooltip({ name, augment, socketed = false, bonded = false
   return {
     frame: 'item',
     header: frame.header,
-    title: markupInline(name, frame.colour, data),
+    title: markupInline(augment.name, frame.colour, data),
     sections: sections.filter((section) => section.length > 0),
     separator: frame.separator,
     anointment: [],
     align: 'center',
+    problems: [],
   };
 }

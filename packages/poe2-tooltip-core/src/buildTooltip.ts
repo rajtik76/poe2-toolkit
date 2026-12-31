@@ -104,12 +104,11 @@ function nodeTooltip(node: TooltipNode, data: TooltipData): Tooltip {
 }
 
 function keywordTooltip(id: string, data: TooltipData): Tooltip {
-  // Own keys only: an id like "constructor" must not find the object's prototype.
-  const keyword = Object.hasOwn(data.keywords, id) ? data.keywords[id] : undefined;
-
-  if (!keyword) {
-    throw new Error(`no keyword popup "${id}"`);
+  if (!Object.hasOwn(data.keywords, id)) {
+    throw new TooltipInputError(`no keyword popup "${id}"`, [{ severity: 'error', code: 'unknown-id', path: 'id', id }]);
   }
+
+  const keyword = data.keywords[id]!;
 
   return {
     frame: null,
@@ -128,12 +127,13 @@ export interface TooltipCheck {
 }
 
 /**
- * Checks an item's input without a tooltip to draw. `canBuild` is whether {@link buildTooltip} gives one: a mod or a
- * skill that fails is only left out of it. `problems` are those the tooltip has, or where there is none, the error's.
+ * Checks a tooltip's input without drawing it. `canBuild` is whether {@link buildTooltip} gives one: what of an item, a gem
+ * or an augment fails is only left out of it, unless there is nothing to draw without it (an unknown id of the tooltip's
+ * own, data that lacks what it reads). `problems` are those the tooltip has, or where there is none, the error's.
  */
-export function checkTooltip(input: Extract<TooltipInput, { kind: 'item' }>, data: TooltipData): TooltipCheck {
+export function checkTooltip(input: TooltipInput, data: TooltipData): TooltipCheck {
   try {
-    return { canBuild: true, problems: itemTooltip(input, data).problems };
+    return { canBuild: true, problems: buildTooltip(input, data).problems ?? [] };
   } catch (error) {
     if (error instanceof TooltipInputError) {
       return { canBuild: false, problems: error.problems };

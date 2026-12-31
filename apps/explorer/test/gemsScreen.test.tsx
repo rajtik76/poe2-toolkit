@@ -366,7 +366,7 @@ describe('GemsScreen', () => {
     const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', served);
 
     click(tab(host, 'Tooltip'));
-    expect(caption(host)).toBe("Tooltip · buildTooltip({ kind: 'gem', gem, scaling, requirement, level: 20 }, tooltipData)");
+    expect(caption(host)).toBe("Tooltip · buildTooltip({ kind: 'gem', id, gemData, level: 20 }, tooltipData)");
     expect(pre(host)).toContain('"frame": "gem"');
 
     const views = [...host.querySelectorAll<HTMLElement>('.gem-tooltips .poe2-tooltip')];
