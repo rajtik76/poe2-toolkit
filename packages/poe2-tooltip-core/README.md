@@ -387,7 +387,7 @@ sceptre and belts, a separator between the groups:
   A notable is the mod `GrantedPassive` with its skill id for a value; its name
   comes from `passives` (tree-core's `TreeData.nodes` fits, or `{ name }` by skill
   id), underlined, and its words carry `passive`, the skill id. One `passives`
-  lacks throws;
+  lacks is left out and listed in `problems`; without `passives` it throws;
 - the socketed augments' lines for the item's slots (as an augment's
   `socketed: { slots }` keeps them), as the game writes them on an item:
   without their slot, the stats of all of them summed by stat (two Greater
@@ -642,11 +642,12 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 | `code` | What it is | In the tooltip | With `showProblems` |
 |---|---|---|---|
 | `unknown-id` | a mod or a skill the data does not have | left out | `Unknown mod: <id>`, `Invalid skill: <id>` |
+| `unknown-id` at `path` `enchants[0].values[0]` | a passive a mod names (an instilled notable, From Nothing's keystone) that the `passives` given lack | the mod is left out | `Invalid mod: <id>` |
 | `missing-id` | a skill or a mod given without its id | left out | `Invalid skill: missing id`, `Invalid mod: missing id` |
 | `wrong-values` | a mod with another number of `values` or `ranges` than it has rolls | left out | `Invalid mod: <id>` |
 | `out-of-range` | a `level` or `maxLevel` of a skill that its gem does not have | left out; a skill the base or a mod of the item grants shows over its gem's levels | `Invalid skill: <id>`; `(!)` after the line |
 | `out-of-range` | a value of a mod past its roll, or no number | left out; on a unique and a corrupted item a warning, and shown | `Invalid mod: <id>`; `(!)` after the line |
-| `out-of-range` | a `quality` over what the item takes, below 0 or no whole number | its row left out, the values worked out without it | `Invalid quality` |
+| `out-of-range` | a `quality` over what the item takes, below 0 or no whole number | its row left out, the values worked out without it. An augment whose slots the input does not say counts with its stats of every slot | `Invalid quality` |
 | `unverified-skill` | a warning: a skill neither the base nor a mod of the item grants, as far as the data says | shown | `(!)` after the line |
 | `unverified-mod` | a warning: a `{ text }` line of a unique, whose mods the data does not all have | shown | `(!)` after the line |
 | `unknown-id`, `missing-id` | an augment in an item the data does not have, or without its id | left out | `Unknown augment: <id>`, `Invalid augment: missing id` |

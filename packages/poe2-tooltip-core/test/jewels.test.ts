@@ -137,7 +137,8 @@ describe("a jewel's tooltip", () => {
     expect(sections(FROM_NOTHING, { advanced: true })[1]!.map((line) => line.replace(/^UniqueU/, ''))).toEqual(lines);
     // Its definition's range, which item-core lets the keystone be in: its ends are no passives.
     expect(sections(FROM_NOTHING, { advanced: true, explicits: [{ ...AROUND, ranges: [[0, 65535], [1000, 1000]] }] })[1]!.map((line) => line.replace(/^UniqueU/, ''))).toEqual(lines);
-    expect(() => sections(jewel({ explicits: [{ id: 'Around', values: [7, 1000] }] }))).toThrow('no passive 7');
+    // One the passives lack: its mod is left out.
+    expect(buildTooltip(itemInstanceInput(DATA_IN, jewel({ explicits: [{ id: 'Around', values: [7, 1000] }] }))!, TOOLTIPS).problems).toMatchObject([{ code: 'unknown-id', id: '7' }]);
   });
 
   it("writes whom a mod gives its stats, the lines of each together as the item has its mods, none of them summed", () => {

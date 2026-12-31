@@ -525,9 +525,9 @@ describe('enchantments', () => {
     expect(itemProperties(byIds({ ...sword, enchants: [{ id: 'CorruptionPhys', values: [20] }] })).physical).toEqual({ min: 12, max: 24, modified: true });
   });
 
-  it('shows no line for a notable not named, and refuses one it cannot name or write', () => {
+  it('shows no line for a notable not named or not in the passives, and refuses one it cannot write', () => {
     expect(lines(build({ ...amulet, enchants: ['GrantedPassive'] }))[1]).toEqual(['+15 to maximum Life']);
-    expect(() => build({ ...amulet, enchants: [{ id: 'GrantedPassive', values: [1] }] })).toThrow('no passive 1');
+    expect(lines(build({ ...amulet, enchants: [{ id: 'GrantedPassive', values: [1] }] }))[1]).toEqual(['+15 to maximum Life']);
     expect(() => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], descriptions: DESCRIPTIONS }), DATA)).toThrow('no passive 57190');
     expect(() => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], passives }), DATA)).toThrow('mod "GrantedPassive" has values');
     expect(() => build({ ...amulet, enchants: [instilled], descriptions: RUNE_DESCRIPTIONS })).toThrow('the descriptions have no line for it');

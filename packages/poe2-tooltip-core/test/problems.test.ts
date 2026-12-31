@@ -328,6 +328,31 @@ describe('the values of a mod', () => {
   });
 });
 
+describe('a passive a mod names', () => {
+  const mods = {
+    ...MODS,
+    GrantedPassive: mod([['mod_granted_passive_hash', 0, 0]], { generationType: 'Unique' }),
+    Keystone: { ...mod([]), rolls: [{ stat: 'keystone', min: 0, max: 0, passive: true as const }] },
+  };
+  const given = input({ mods, descriptions: DESCRIPTIONS, passives: { 5: { name: 'Conduit' } }, explicits: [{ id: 'Life', values: [15] }, { id: 'Keystone', values: [7] }], enchants: [{ id: 'GrantedPassive', values: [1] }] });
+
+  it('is left out with its mod where the passives lack it, and the rest shows', () => {
+    expect(check(given)).toEqual([
+      { severity: 'error', code: 'unknown-id', path: 'explicits[1].values[0]', id: '7' },
+      { severity: 'error', code: 'unknown-id', path: 'enchants[0].values[0]', id: '1' },
+    ]);
+    expect(lines(given)).toEqual(['+15 to maximum Life']);
+    expect(lines({ ...given, showProblems: true })).toEqual(['Invalid mod: GrantedPassive', '+15 to maximum Life', 'Invalid mod: Keystone']);
+  });
+
+  it('stops the tooltip where the input has no passives at all', () => {
+    const { passives, ...without } = given;
+
+    expect(passives).toBeDefined();
+    expect(checkTooltip(without, DATA)).toMatchObject({ canBuild: false, problems: [{ code: 'missing-data', path: 'passives' }] });
+  });
+});
+
 describe("an item's quality", () => {
   const mods = { More: mod([['local_maximum_quality_+', 20, 20]]), Set: mod([['local_maximum_quality_is_%', 40, 40]]) };
   const sword = item({ maxQuality: 20, qualityCap: 30, weapon: { damageMin: 10, damageMax: 20, critical: 500, attackTime: 800, reloadTime: 0 } });
@@ -354,8 +379,9 @@ describe("an item's quality", () => {
     expect(check(of(41, { explicits: [{ id: 'Set', values: [40] }] }))).toEqual(past(41, 40));
     expect(check(of(35, { ...sockets([rune]), augmentSlots: ['Weapon'] }))).toEqual([]);
     expect(check(of(35, { ...sockets([{ ...rune, slots: ['Boots'] }]) }))).toEqual(past(35, 30));
-    // One whose slots nothing says, and one of older data, add nothing.
-    expect(check(of(35, { ...sockets([rune]) }))).toEqual(past(35, 30));
+    // One whose slots nothing says may be in any of them; one of older data adds nothing.
+    expect(check(of(35, { ...sockets([rune]) }))).toEqual([]);
+    expect(check(of(36, { ...sockets([rune]) }))).toEqual(past(36, 35));
     expect(check(of(35, { ...sockets([{ augment: augment() }]), augmentSlots: ['Weapon'] }))).toEqual(past(35, 30));
   });
 

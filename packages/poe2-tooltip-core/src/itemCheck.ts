@@ -16,7 +16,7 @@ import type { TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSki
 /** What the check reads of an item's input. */
 export type ItemCheckInput = Pick<
   ResolvedItemInput,
-  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentData' | 'augmentSlots'
+  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentData' | 'augmentSlots' | 'passives'
 >;
 
 /** A mod that passed, `uncertain` where its lines are to be marked so. */
@@ -108,9 +108,9 @@ interface ValueRules {
  * The values of a mod past its rolls, or past the ranges a unique has of it. Sanctifying takes them to 78% to 122%, and
  * so does a corruption those of a unique: no text of the game says it, but each of the 209 such values seen on players'
  * items fits (#156). Any other on a unique or a corrupted item may still be real, one from before the game changed the
- * roll; on another item it is not.
+ * roll; on another item it is not. One that names a passive is held to `passives` instead, where the input has them.
  */
-function valueProblems(path: string, { id, values = [], ranges }: { id: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[] }, mod: TooltipMod, { unique, corrupted, sanctified }: ValueRules): TooltipProblem[] {
+function valueProblems(path: string, { id, values = [], ranges }: { id: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[] }, mod: TooltipMod, { unique, corrupted, sanctified }: ValueRules, passives: ItemCheckInput['passives']): TooltipProblem[] {
   // A passive's skill id is no amount: the roll of an instilled notable is 0 to 0.
   const instilled = enchantmentKind(id, mod) === 'instilled';
 
@@ -118,9 +118,15 @@ function valueProblems(path: string, { id, values = [], ranges }: { id: string; 
     const roll = mod.rolls[i]!;
     const [one, other] = ranges?.[i] ?? [roll.min, roll.max];
     const range: [number, number] = [Math.min(one, other), Math.max(one, other)];
+    const names = instilled || roll.passive === true;
     const within = ([min, max]: readonly [number, number]): boolean => value >= min && value <= max;
 
-    if (Number.isFinite(value) && (instilled || roll.passive === true || within(range) || ((sanctified || (corrupted && unique)) && within(sanctifiedRange(range))))) {
+    // 0 is none picked yet, a notable or a keystone (item-core's `newUnique` leaves it so): it has no line.
+    if (names && Number.isFinite(value) && passives !== undefined && !Object.hasOwn(passives, value) && value !== 0) {
+      return [{ severity: 'error', code: 'unknown-id', path: `${path}.values[${i}]`, id: String(value) }];
+    }
+
+    if (Number.isFinite(value) && (names || within(range) || ((sanctified || (corrupted && unique)) && within(sanctifiedRange(range))))) {
       return [];
     }
 
@@ -130,7 +136,7 @@ function valueProblems(path: string, { id, values = [], ranges }: { id: string; 
   });
 }
 
-function checkMod(entry: TooltipItemMod, path: string, mods: ResolvedItemInput['mods'], rules: ValueRules): Checked<TooltipItemMod> {
+function checkMod(entry: TooltipItemMod, path: string, { mods, passives }: Pick<ItemCheckInput, 'mods' | 'passives'>, rules: ValueRules): Checked<TooltipItemMod> {
   const mod: { id?: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[]; text?: string } = typeof entry === 'string' ? { id: entry } : entry;
   const { id } = mod;
 
@@ -144,7 +150,7 @@ function checkMod(entry: TooltipItemMod, path: string, mods: ResolvedItemInput['
   const fault = modFault(mods, { ...mod, id });
 
   if (fault === null) {
-    const problems = valueProblems(path, { ...mod, id }, mods[id]!, rules);
+    const problems = valueProblems(path, { ...mod, id }, mods[id]!, rules, passives);
 
     return problems.some(({ severity }) => severity === 'error')
       ? { problems, placeholder: `Invalid mod: ${shownId(id)}` }
@@ -224,9 +230,10 @@ function qualityProblem(input: ItemCheckInput, onItem: readonly { mod: TooltipMo
   const { item, quality = 0 } = input;
   const known = (item.maxQuality ?? item.qualityCap ?? null) !== null;
   const own = onItem.flatMap(({ mod, values }) => mod.rolls.map(({ stat, max }, i) => ({ stat, value: values?.[i] ?? max })));
-  // The augments' own values, as item-core's `qualityLimit` has them: nothing raises them here.
+  // The augments' own values, as item-core's `qualityLimit` has them: nothing raises them here. One whose slots nothing
+  // says counts with those of every slot, so no quality the item may have is refused.
   const limit = known
-    ? qualityLimitOf(item, [...own, ...socketedOf(input).flatMap(({ augment, slots }) => slotStats(augment.effectStats ?? [], slots ?? []))], corrupted)
+    ? qualityLimitOf(item, [...own, ...socketedOf(input).flatMap(({ augment, slots }) => slotStats(augment.effectStats ?? [], slots))], corrupted)
     : Infinity;
 
   return Number.isInteger(quality) && quality >= 0 && quality <= limit
@@ -247,7 +254,7 @@ export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
 
   for (const kind of MOD_KINDS) {
     const base = kind === 'implicits' && input.implicits === undefined;
-    const checked = (base ? item.implicits ?? [] : input[kind] ?? []).map((entry, i) => checkMod(entry, `${base ? 'item.' : ''}${kind}[${i}]`, mods, rules));
+    const checked = (base ? item.implicits ?? [] : input[kind] ?? []).map((entry, i) => checkMod(entry, `${base ? 'item.' : ''}${kind}[${i}]`, input, rules));
 
     problems.push(...checked.flatMap((entry) => entry.problems));
     kept[kind] = checked.flatMap((entry): TooltipItemMod[] => {
