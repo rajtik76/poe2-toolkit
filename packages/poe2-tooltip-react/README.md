@@ -170,7 +170,7 @@ lays the tooltip out itself: it is measured from the game's screenshots.
 A keyword's popup is a `TooltipView` of its own, built with
 `buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word,
 moved left, narrowed or opened above it when it would leave the area it is seen in: the window, cut down by any ancestor that clips its content (a scrolling panel). Its own links open further
-popups the same way. It stays a moment (`POPUP_CLOSE_DELAY`, 200 ms) after the
+popups the same way. The "(?)" after a line that is no known modifier of the game has a popup too, which says so. It stays a moment (`POPUP_CLOSE_DELAY`, 200 ms) after the
 pointer leaves the word, so a slanted path onto the popup's links keeps it. The pointer has to reach the word,
 so the tooltip must take pointer events (`pointer-events: none` on it or a parent
 turns the links off): hold it with `useTooltipPin` above.

@@ -8,8 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- "(?)" after a line that is no known modifier of the game (tooltip-core's `Span.unrecognised`), always, which says so under
-  the pointer. Its colour is `--poe2-tooltip-unrecognised-colour` (#182).
+- "(?)" after a line that is no known modifier of the game (tooltip-core's `Span.unrecognised`), always, which says so in
+  a popup under the pointer or on a tap. Its colour is `--poe2-tooltip-unrecognised-colour` (#182).
 
 ## [5.10.0] - 2026-12-30
 

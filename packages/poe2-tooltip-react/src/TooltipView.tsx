@@ -629,8 +629,15 @@ function Cap({ side, image, symbol, artUrl }: { side: 'left' | 'right'; image: s
   );
 }
 
-/** What the "(?)" after a line that is no known modifier (`Span.unrecognised`) says under the pointer. */
-const UNRECOGNISED = 'Not a known modifier of the game';
+/** What the "(?)" after a line that is no known modifier (`Span.unrecognised`) says in its popup, under the pointer or on a tap. */
+const UNRECOGNISED: Tooltip = {
+  frame: null,
+  header: null,
+  title: [{ text: 'Not a known modifier of the game', colour: 'skillpopuptitle' }],
+  sections: [],
+  anointment: [],
+  align: 'center',
+};
 
 const UNRECOGNISED_MARK: CSSProperties = { color: 'var(--poe2-tooltip-unrecognised-colour, #aaaaaa)' };
 
@@ -666,12 +673,11 @@ function LineView({
     ) : span.keyword ? (
       <PopupLink
         key={index}
-        span={span}
-        data={data}
+        word={linkedWord(span, data)}
         popup={() => <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: span.keyword! }, data)} data={data} artUrl={artUrl} />}
       />
     ) : span.gem && gemTooltip ? (
-      <PopupLink key={index} span={span} data={data} popup={() => gemPopup(gemTooltip(span.gem!), data)} />
+      <PopupLink key={index} word={linkedWord(span, data)} popup={() => gemPopup(gemTooltip(span.gem!), data)} />
     ) : (
       <span key={index} style={spanStyle(span, data)}>
         {span.text}
@@ -680,9 +686,14 @@ function LineView({
   );
 
   const mark = line.some((span) => span.unrecognised) && (
-    <span className="poe2-tooltip__unrecognised" title={UNRECOGNISED} style={UNRECOGNISED_MARK}>
-      {' (?)'}
-    </span>
+    <>
+      {' '}
+      <PopupLink
+        className="poe2-tooltip__unrecognised"
+        word={<span style={UNRECOGNISED_MARK}>(?)</span>}
+        popup={() => <TooltipView tooltip={UNRECOGNISED} data={data} artUrl={artUrl} />}
+      />
+    </>
   );
 
   return (
@@ -693,16 +704,20 @@ function LineView({
   );
 }
 
-/**
- * A linked word (a keyword, a gem's skill): underlined, and its popup open while the pointer or the focus is on it, or
- * on the popup. A popup with nothing to show (a gem the app has not loaded yet) is not drawn.
- */
 /** A gem's tooltip as a popup draws it, or nothing while the app has none to show. */
 function gemPopup(popup: GemPopup | null, data: TooltipData): ReactNode {
   return popup === null ? null : <TooltipView tooltip={popup.tooltip} data={data} artUrl={popup.artUrl} />;
 }
 
-function PopupLink({ span, data, popup: content }: { span: Span; data: TooltipData; popup: () => ReactNode }) {
+/** A linked word as the game writes it: underlined, in its colour. */
+const linkedWord = (span: Span, data: TooltipData): ReactNode => <span style={{ ...spanStyle(span, data), ...UNDERLINE }}>{span.text}</span>;
+
+/**
+ * A word with a popup (a keyword, a gem's skill, the mark of a line that is no known modifier), open while the pointer or
+ * the focus is on it, or on the popup: a tap gives it the focus. A popup with nothing to show (a gem the app has not loaded
+ * yet) is not drawn.
+ */
+function PopupLink({ word: shownWord, popup: content, className = 'poe2-tooltip__keyword' }: { word: ReactNode; popup: () => ReactNode; className?: string }) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<PopupPlacement>(BELOW);
   const word = useRef<HTMLSpanElement>(null);
@@ -745,7 +760,7 @@ function PopupLink({ span, data, popup: content }: { span: Span; data: TooltipDa
   return (
     <span
       ref={word}
-      className="poe2-tooltip__keyword"
+      className={className}
       tabIndex={0}
       style={KEYWORD}
       onMouseEnter={show}
@@ -753,7 +768,7 @@ function PopupLink({ span, data, popup: content }: { span: Span; data: TooltipDa
       onFocus={show}
       onBlur={blur}
     >
-      <span style={{ ...spanStyle(span, data), ...UNDERLINE }}>{span.text}</span>
+      {shownWord}
       {drawn && (
         <span
           ref={popup}

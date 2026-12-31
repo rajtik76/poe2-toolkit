@@ -732,13 +732,20 @@ describe('a line that is no known modifier of the game', () => {
   const text = { text: 'Sees all', colour: 'magic', unrecognised: true as const };
   const mark = '.poe2-tooltip__unrecognised';
 
-  it('has "(?)" after it, which says so under the pointer, over a band too', () => {
+  it('has "(?)" after it, which says so in a popup under the pointer and on a tap, over a band too', () => {
     render({ ...GEM, sections: [[[text], [{ text: '', colour: 'magic', band: 'dark' }, text], line('Known')]], sectionStyles: [{ align: 'center' }] });
     const marks = [...host.querySelectorAll<HTMLElement>(mark)];
 
     expect([...host.querySelectorAll('.poe2-tooltip__line')].map((one) => one.textContent).slice(-3)).toEqual(['Sees all (?)', 'Sees all (?)', 'Known']);
-    expect(marks.map((one) => one.title)).toEqual(['Not a known modifier of the game', 'Not a known modifier of the game']);
-    expect(marks[0]!.style.color).toContain('--poe2-tooltip-unrecognised-colour');
+    expect(marks[0]!.querySelector('span')!.style.color).toContain('--poe2-tooltip-unrecognised-colour');
+    expect(q('.poe2-tooltip__popup')).toBeNull();
+    // A tap gives it the focus.
+    act(() => marks[1]!.focus());
+    expect(q('.poe2-tooltip__popup').textContent).toBe('Not a known modifier of the game');
+    act(() => marks[1]!.blur());
+    expect(q('.poe2-tooltip__popup')).toBeNull();
+    act(() => marks[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(q('.poe2-tooltip__popup')).not.toBeNull();
   });
 });
 
