@@ -625,6 +625,10 @@ export interface TooltipItem {
   flask?: TooltipFlask | null;
   /** Its item class (item-extractor's `itemClass`): a jewel's tooltip ends in how it is used. */
   itemClass?: string | null;
+  /** The flags of its class, and the quality its base takes, with a currency and at all (item-extractor's): what its quality is held to. Not held to any without the two. */
+  classFlags?: readonly string[] | null;
+  maxQuality?: number | null;
+  qualityCap?: number | null;
   /** How many of a unique jewel count (item-extractor's `limit`): its "Limited to" line. */
   limit?: number | null;
   /** Who made a unique (item-extractor's `origin`), named before its class: "Ezomyte Wand". */

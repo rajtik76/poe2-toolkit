@@ -9,6 +9,7 @@ import { modIncrease, modRaises, raisedValue } from '@poe2-toolkit/item-core';
 import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { modFault } from './itemCheck.js';
+import type { CheckedMod } from './itemCheck.js';
 import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
@@ -29,6 +30,8 @@ export interface ItemMod {
   crafted: boolean;
   /** Marked so, or of the desecrated pool. */
   desecrated: boolean;
+  /** Its lines are marked as not certain: by the check, where the input shows the problems. */
+  uncertain: boolean;
 }
 
 /** The item's implicit and explicit mods and its enchantments, looked up, and the lines of each no mod of the data has. */
@@ -105,6 +108,7 @@ type ModKind = 'implicits' | 'explicits' | 'enchants';
 export function lookUpMod(mods: ItemModsInput['mods'], kind: ModKind, entry: ModEntry): ItemMod {
   const given: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
   const { id } = given;
+  const { uncertain = false } = given as CheckedMod;
   // An implicit and an enchantment have no marks.
   const { fractured = false, crafted = false, desecrated = false }: TooltipModMarks = kind === 'explicits' ? given : {};
   const values = given.values ?? null;
@@ -123,7 +127,7 @@ export function lookUpMod(mods: ItemModsInput['mods'], kind: ModKind, entry: Mod
   const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
   const own = values ?? fixed;
 
-  return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })) };
+  return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })), uncertain };
 }
 
 /**

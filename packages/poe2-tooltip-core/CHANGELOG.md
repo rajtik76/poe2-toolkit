@@ -13,6 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   gems neither the base nor a mod of the item grants.
 - **Breaking:** a `level` or `maxLevel` its gem does not have is refused, and so is a `{ text }` line on an item that is not a
   unique (#182).
+- **Breaking:** a value of a mod past its roll is left out, and so is a quality over the item's limit (#182). On a unique and
+  a corrupted item such a value shows, with a warning; on a sanctified item and a corrupted unique 78% to 122% of the roll is
+  no problem. `TooltipItem` has the optional `maxQuality`, `qualityCap` and `classFlags` the limit is read from.
 - **Breaking:** a mod the data does not have, or given another number of values than it has rolls, no longer fails the tooltip and
   `itemSkillLines` (#182): it is left out, and `problems` of the tooltip lists it.
 

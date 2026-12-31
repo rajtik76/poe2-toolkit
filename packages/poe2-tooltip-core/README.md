@@ -645,15 +645,27 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 | `missing-id` | a skill or a mod given without its id | left out | `Invalid skill: missing id`, `Invalid mod: missing id` |
 | `wrong-values` | a mod with another number of `values` or `ranges` than it has rolls | left out | `Invalid mod: <id>` |
 | `out-of-range` | a `level` or `maxLevel` of a skill that its gem does not have | left out; a skill the base or a mod of the item grants shows over its gem's levels | `Invalid skill: <id>`; `(!)` after the line |
+| `out-of-range` | a value of a mod past its roll, or no number | left out; on a unique and a corrupted item a warning, and shown | `Invalid mod: <id>`; `(!)` after the line |
+| `out-of-range` | a `quality` over what the item takes, below 0 or no whole number | its row left out, the values worked out without it | `Invalid quality` |
 | `unverified-skill` | a warning: a skill neither the base nor a mod of the item grants, as far as the data says | shown | `(!)` after the line |
 | `unverified-mod` | a warning: a `{ text }` line of a unique, whose mods the data does not all have | shown | `(!)` after the line |
 | `missing-item`, `missing-data` | no item, or data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
 
 A `{ text }` line on an item that is not a unique is a mod without an id. Where no
 tooltip can be built, `canBuild` is `false` and `buildTooltip` throws a
-`TooltipInputError` with the same `problems`. A mod's values are not held to its
-rolls yet, and the functions that give numbers (`itemProperties`,
-`itemModIncreases`) and `modLines` throw for a mod they cannot read.
+`TooltipInputError` with the same `problems`. The functions that give numbers
+(`itemProperties`, `itemModIncreases`) and `modLines` check nothing of this, and throw
+for a mod they cannot read.
+
+A mod's values are held to its rolls, or to the `ranges` given with them. On a
+sanctified item they may be 78% to 122% of the roll, as the game says (item-core's
+`sanctifiedRange`). So may those of a corrupted unique: no text of the game says it,
+but every such value seen on players' items fits. Further out, a value of a unique or a
+corrupted item may still be real, from before the game changed the roll, so it is only
+a warning. A passive's skill id is no amount and is not held to a roll. The quality is
+held to item-core's `qualityLimitOf`, by the base's `maxQuality` and `qualityCap`
+(item-extractor's), the item's mods and its augments; without the two on the item, to
+no limit.
 
 #### Fractured, crafted and desecrated mods
 

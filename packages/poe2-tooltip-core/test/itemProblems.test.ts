@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, checkTooltip, itemSkillLines } from '../src/index.js';
 import type { ItemTooltipInput, TooltipData, TooltipInput, TooltipItemGrantedSkill, TooltipRarity } from '../src/index.js';
-import { DATA, item, mod } from './fixture.js';
+import { augment, DATA, DESCRIPTIONS, item, mod } from './fixture.js';
 
 const FIRE = 'SkillGemPurityOfFire';
 const POWER = 'SkillGemPinnacleOfPower';
@@ -242,4 +242,122 @@ it('gives every reason where the tooltip cannot be built', () => {
 it('leaves a skill refused out of the skill lines on their own too', () => {
   expect(itemSkillLines(elsewhere({ gem: FIRE, level: 66 }), DATA)).toEqual([]);
   expect(itemSkillLines(elsewhere({ gem: FIRE, level: 18 }), DATA)).toHaveLength(1);
+});
+
+describe('the values of a mod', () => {
+  // Two mods of one stat are one line.
+  const mods = { Mana: mod([['base_maximum_life', 10, 20]]), More: mod([['base_maximum_life', 50, 50]]), Odd: mod([['base_maximum_life', 10, 20], ['hidden', 5, 5]]), Less: mod([['base_maximum_life', -20, -10]]) };
+  const rolled = (value: number, extra: Partial<ItemTooltipInput> = {}): ItemInput => input({ mods, descriptions: DESCRIPTIONS, explicits: [{ id: 'Mana', values: [value] }], ...extra });
+  const past = (value: number, severity: 'error' | 'warning', path = 'explicits[0].values[0]') => ({ severity, code: 'out-of-range', path, id: 'Mana', value, min: 10, max: 20 });
+
+  it.each([10, 15, 20])('shows %s of a roll of 10 to 20', (value) => {
+    expect(lines(rolled(value))).toEqual([`+${value} to maximum Life`]);
+    expect(check(rolled(value))).toEqual([]);
+  });
+
+  it.each([9, 21, 99999, NaN, Infinity])('leaves out %s of a roll of 10 to 20', (value) => {
+    expect(lines(rolled(value))).toEqual([]);
+    expect(lines(rolled(value, { showProblems: true }))).toEqual(['Invalid mod: Mana']);
+    expect(check(rolled(value))).toEqual([past(value, 'error')]);
+  });
+
+  // 78% of 10 and 122% of 20, rounded out: 7 to 25.
+  it.each([
+    ['a sanctified item', { sanctified: true }],
+    ['a corrupted unique', { rarity: 'unique', corrupted: true }],
+    ['a unique corrupted twice', { rarity: 'unique', twiceCorrupted: true }],
+  ] as const)('are real on %s from 78% to 122% of the roll', (_, extra) => {
+    for (const value of [7, 25]) {
+      expect(check(rolled(value, extra))).toEqual([]);
+    }
+
+    expect(check(rolled(6, extra))).toHaveLength(1);
+    expect(check(rolled(26, extra))).toHaveLength(1);
+  });
+
+  it('take a roll below zero as far', () => {
+    const less = (value: number) => check(input({ mods, descriptions: DESCRIPTIONS, sanctified: true, explicits: [{ id: 'Less', values: [value] }] }));
+
+    expect([-25, -7].flatMap(less)).toEqual([]);
+    expect([-26, -6].flatMap(less)).toHaveLength(2);
+  });
+
+  it.each([
+    ['a unique', { rarity: 'unique' }],
+    ['a corrupted item', { rarity: 'rare', corrupted: true }],
+  ] as const)('show past the roll on %s, with a warning', (_, extra) => {
+    expect(check(rolled(99999, extra))).toEqual([past(99999, 'warning')]);
+    expect(lines(rolled(99999, extra))).toContain('+99999 to maximum Life');
+    expect(lines(rolled(99999, { ...extra, showProblems: true }))).toContain('+99999 to maximum Life (!)');
+    expect(lines(rolled(99999, { ...extra, showProblems: true, advanced: true })).some((line) => line.endsWith('to maximum Life (!)'))).toBe(true);
+    // No number at all is wrong on any item.
+    expect(check(rolled(NaN, extra))).toMatchObject([{ severity: 'error' }]);
+  });
+
+  it('mark the line they are summed in, and a line of its own where the descriptions lack a stat', () => {
+    const unique = { rarity: 'unique', showProblems: true } as const;
+
+    expect(lines(rolled(21, { ...unique, explicits: [{ id: 'Mana', values: [21] }, 'More'] }))).toEqual(['+71 to maximum Life (!)']);
+    expect(lines(rolled(21, { ...unique, explicits: [{ id: 'Odd', values: [21, 5] }] }))).toEqual(['base_maximum_life (10-20) (!)', 'hidden (5-5) (!)']);
+  });
+
+  it("are held to the ranges a unique has of the mod, either end first", () => {
+    const own = (value: number, range: [number, number]) => check(rolled(value, { rarity: 'unique', explicits: [{ id: 'Mana', values: [value], ranges: [range] }] }));
+
+    expect(own(35, [30, 40])).toEqual([]);
+    expect(own(35, [40, 30])).toEqual([]);
+    expect(own(15, [30, 40])).toMatchObject([{ severity: 'warning', value: 15, min: 30, max: 40 }]);
+  });
+
+  it('are not held to a roll where they name a passive', () => {
+    const named = {
+      GrantedPassive: mod([['mod_granted_passive_hash', 0, 0]], { generationType: 'Unique' }),
+      Keystone: { ...mod([]), rolls: [{ stat: 'keystone', min: 0, max: 0, passive: true as const }] },
+    };
+    const given = input({ mods: named, descriptions: DESCRIPTIONS, passives: { 5: { name: 'Conduit' } }, explicits: [{ id: 'Keystone', values: [5] }], enchants: [{ id: 'GrantedPassive', values: [0] }] });
+
+    expect(check(given)).toEqual([]);
+    expect(checkTooltip({ ...given, enchants: [{ id: 'GrantedPassive', values: [5] }] }, DATA).problems.filter(({ code }) => code === 'out-of-range')).toEqual([]);
+  });
+});
+
+describe("an item's quality", () => {
+  const mods = { More: mod([['local_maximum_quality_+', 20, 20]]), Set: mod([['local_maximum_quality_is_%', 40, 40]]) };
+  const sword = item({ maxQuality: 20, qualityCap: 30, weapon: { damageMin: 10, damageMax: 20, critical: 500, attackTime: 800, reloadTime: 0 } });
+  const of = (quality: number, extra: Partial<ItemTooltipInput> = {}): ItemInput => input({ item: sword, mods, quality, descriptions: DESCRIPTIONS, ...extra });
+  const past = (value: number, max: number) => [{ severity: 'error', code: 'out-of-range', path: 'quality', value, min: 0, max }];
+
+  it.each([0, 20, 30])('is %s on a base that takes 30', (quality) => {
+    expect(check(of(quality))).toEqual([]);
+  });
+
+  it.each([31, 999, -5, 2.5, NaN])('is not %s: its row is left out, and the values are without it', (quality) => {
+    const without = lines(of(0));
+
+    expect(check(of(quality))).toEqual(past(quality, 30));
+    expect(lines(of(quality))).toEqual(without);
+    expect(lines(of(quality, { showProblems: true }))).toEqual(['Invalid quality', ...without]);
+  });
+
+  it('goes as far as its mods and augments let it', () => {
+    const rune = { augment: augment({ effectStats: [{ slot: 'Weapon', stats: [{ stat: 'local_maximum_quality_+', value: 5 }] }] }) };
+
+    expect(check(of(50, { explicits: ['More'] }))).toEqual([]);
+    expect(check(of(51, { explicits: ['More'] }))).toEqual(past(51, 50));
+    expect(check(of(41, { explicits: [{ id: 'Set', values: [40] }] }))).toEqual(past(41, 40));
+    expect(check(of(35, { augments: [rune], augmentSlots: ['Weapon'] }))).toEqual([]);
+    expect(check(of(35, { augments: [{ ...rune, slots: ['Boots'] }] }))).toEqual(past(35, 30));
+  });
+
+  it('goes to the cap on a flask only once it is corrupted', () => {
+    const flask = item({ maxQuality: 20, qualityCap: 23, classFlags: ['FLASK'] });
+
+    expect(check(of(23, { item: flask, corrupted: true }))).toEqual([]);
+    expect(check(of(23, { item: flask }))).toEqual(past(23, 20));
+  });
+
+  it('is held to no limit where the data has none of the base', () => {
+    expect(check(of(99, { item: item() }))).toEqual([]);
+    expect(check(of(-1, { item: item() }))).toEqual([{ severity: 'error', code: 'out-of-range', path: 'quality', value: -1, min: 0 }]);
+  });
 });

@@ -17,7 +17,7 @@ import { socketedLines, socketedStats } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
-import { checkItem } from './itemCheck.js';
+import { checkItem, UNCERTAIN_MARK } from './itemCheck.js';
 import type { CheckedItem } from './itemCheck.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
@@ -102,11 +102,11 @@ function weaponRows(properties: ItemProperties, data: TooltipData): Line[] {
 }
 
 /** A value in a game text: in the value colour, or the augmented one where a mod or the quality changes it. */
-const marked = ({ value, modified }: ItemValue, text = String(value)): string =>
+const coloured = ({ value, modified }: ItemValue, text = String(value)): string =>
   `<${modified ? TOOLTIP_COLOURS.itemAugmented : TOOLTIP_COLOURS.itemValue}>{${text}}`;
 
 /** Seconds as the game writes them: a whole number alone, else to two places ("3", "3.50"). */
-const seconds = (value: ItemValue): string => marked(value, Number.isInteger(value.value) ? String(value.value) : value.value.toFixed(2));
+const seconds = (value: ItemValue): string => coloured(value, Number.isInteger(value.value) ? String(value.value) : value.value.toFixed(2));
 
 /** The texts of a flask's recovery, for one second and for more: "over 3 Seconds", or "every" for one that works all the time. */
 const RECOVERY = {
@@ -126,7 +126,7 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
     ? flask.recovery.value === 0 ? [] : [line(clientString(
       RECOVERY[flask.kind === 'mana' ? 'mana' : 'life'][flask.constant ? 'every' : 'over'][one(flask.duration) ? 0 : 1],
       data,
-      marked(flask.recovery),
+      coloured(flask.recovery),
       seconds(flask.duration),
     ))]
     : [line(clientString(one(flask.duration) ? 'lasts1' : 'lastsN', data, seconds(flask.duration)))];
@@ -135,9 +135,9 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
 
   return [
     ...recovery,
-    line(clientString(one(flask.chargesMax) ? 'chargesUsed1' : 'chargesUsedN', data, marked(flask.chargesUsed), marked(flask.chargesMax))),
+    line(clientString(one(flask.chargesMax) ? 'chargesUsed1' : 'chargesUsedN', data, coloured(flask.chargesUsed), coloured(flask.chargesMax))),
     ...(charges !== undefined
-      ? [line(clientString(charges === 1 ? 'charges1' : 'chargesN', data, marked({ value: charges, modified: false })))]
+      ? [line(clientString(charges === 1 ? 'charges1' : 'chargesN', data, coloured({ value: charges, modified: false })))]
       : []),
     ...(buff ? (buff.linesMarkup ?? buff.lines).flatMap((text) => markupLines(text, TOOLTIP_COLOURS.itemMods, data)) : []),
   ];
@@ -231,6 +231,9 @@ export function modWriter({ descriptions, passives }: Pick<ItemTooltipInput, 'de
  */
 const radiusKinds = (mods: readonly ItemMod[]): TooltipMod['radiusPassives'][] => [...new Set(mods.map(({ mod }) => mod.radiusPassives))];
 
+/** A line, marked where it is not certain. */
+const marked = (line: string, uncertain: boolean): string => (uncertain ? `${line}${UNCERTAIN_MARK}` : line);
+
 /** A line of a mod that gives it to passives in a jewel's radius: "Small Passive Skills in Radius also grant ...". */
 function inRadius(kind: TooltipMod['radiusPassives'], line: string, data: TooltipData): string {
   return kind === undefined ? line : clientString(kind === 'small' ? 'radiusSmall' : 'radiusNotable', data, line);
@@ -278,12 +281,14 @@ export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: 
     const ofKind = mods.filter(({ mod }) => mod.radiusPassives === kind);
     const totals = statTotals(ofKind.filter((mod) => rendered.includes(mod)));
     const summed = totals.size > 0 ? written(index!, totals, writer.passiveName) : { lines: [], lineStatIds: [] };
+    // A line several mods are summed in is as certain as the least certain of them.
+    const uncertain = new Set(ofKind.flatMap((entry) => (entry.uncertain && rendered.includes(entry) ? entry.mod.rolls.map(({ stat }) => stat) : [])));
     const entries = [
-      ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0] })),
-      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => ownLines(mod, index)),
+      ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0], uncertain: summed.lineStatIds[i]!.some((stat) => uncertain.has(stat)) })),
+      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap((entry) => ownLines(entry.mod, index).map((own) => ({ ...own, uncertain: entry.uncertain }))),
     ];
 
-    return inGameOrder(entries, index).map(({ line }) => inRadius(kind, line, data));
+    return inGameOrder(entries, index).map((entry) => marked(inRadius(kind, entry.line, data), entry.uncertain));
   });
 
   return [...lines, ...texts].flatMap((line) => markupLines(line, colour, data));
@@ -398,7 +403,7 @@ function rolledLines(entry: ItemMod, rendered: boolean, { index, passiveName, da
     }).lines
     : inGameOrder(ownLines(mod, index), index).map(({ line }) => line);
 
-  return lines.flatMap((line) => markupLines(inRadius(mod.radiusPassives, line, data), colour, data));
+  return lines.flatMap((line) => markupLines(marked(inRadius(mod.radiusPassives, line, data), entry.uncertain), colour, data));
 }
 
 /** The mods of each mod data that have what a tier reads, kept per data: a mod without them is no rung of a ladder. */
@@ -652,7 +657,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
 }
 
 /** The tooltip of an input that passed the check. */
-function drawn({ input, skillNotes }: CheckedItem<ItemTooltipInput>, data: TooltipData): Tooltip {
+function drawn({ input, notes }: CheckedItem<ItemTooltipInput>, data: TooltipData): Tooltip {
   const rarity = input.rarity ?? input.item.rarity;
   const frames = data.frames ?? {};
   // A runeforged base's runic frame, where the data has it (tooltip data from before it has not).
@@ -670,7 +675,7 @@ function drawn({ input, skillNotes }: CheckedItem<ItemTooltipInput>, data: Toolt
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
   const writer = modWriter(input, data);
   const itemClass = classRow(input, data);
-  const rows = [...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)];
+  const rows = [...notes.quality.map((text) => markupInline(text, TOOLTIP_COLOURS.itemAugmented, data)), ...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)];
   const requires = requiresRow(properties.requirements, input.character, data);
   const symbol = headerSymbol(input, explicits, data);
 
@@ -681,7 +686,7 @@ function drawn({ input, skillNotes }: CheckedItem<ItemTooltipInput>, data: Toolt
     augmentLines(input, [...implicits, ...explicits, ...enchants], writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // One section, after the socketed augments, as on Tangletongue and on a Conqueror's belt that grants a skill.
     [
-      ...skillLines(input, [...implicits, ...explicits, ...enchants], skillNotes, data),
+      ...skillLines(input, [...implicits, ...explicits, ...enchants], notes, data),
       // "I", as the game marks an implicit: no text of its data holds it.
       ...(input.advanced
         ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)

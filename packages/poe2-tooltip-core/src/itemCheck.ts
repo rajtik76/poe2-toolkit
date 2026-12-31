@@ -3,26 +3,38 @@
  * fails is taken out of the input, so the tooltip is drawn from what passed, and listed with the reason.
  */
 
+import { qualityLimitOf, sanctifiedRange } from '@poe2-toolkit/item-core';
+import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
+
+import { slotStats } from './augmentTooltip.js';
 import { TooltipInputError } from './problems.js';
 import type { TooltipProblem } from './problems.js';
 import type { ItemTooltipInput, TooltipGrantedItemSkill, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem } from './types.js';
 
 /** What the check reads of an item's input. */
-export type ItemCheckInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems'>;
+export type ItemCheckInput = Pick<
+  ItemTooltipInput,
+  'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentSlots'
+>;
 
-/** What the "Grants Skill" lines show of the problems: nothing, unless the input has `showProblems`. */
-export interface SkillNotes {
+/** A mod that passed, `uncertain` where its lines are to be marked so. */
+export type CheckedMod = Exclude<TooltipItemMod, string | { text: string }> & { uncertain?: true };
+
+/** What the tooltip shows of the problems beside the mods: nothing, unless the input has `showProblems`. */
+export interface CheckNotes {
   /** The skills marked as not certain. */
-  uncertain: ReadonlySet<TooltipItemGrantedSkill>;
+  uncertainSkills: ReadonlySet<TooltipItemGrantedSkill>;
   /** A line in place of each skill left out. */
-  placeholders: readonly string[];
+  skills: readonly string[];
+  /** The line in place of a quality left out. */
+  quality: readonly string[];
 }
 
 /** An item's input with what failed taken out. */
 export interface CheckedItem<I> {
   input: I;
   problems: TooltipProblem[];
-  skillNotes: SkillNotes;
+  notes: CheckNotes;
 }
 
 /** What follows a line that is not certain. */
@@ -84,13 +96,46 @@ interface Checked<T> {
   placeholder?: string;
 }
 
-function checkMod(entry: TooltipItemMod, path: string, mods: ItemTooltipInput['mods'], unique: boolean): Checked<TooltipItemMod> {
-  const mod: { id?: string; values?: readonly number[]; ranges?: readonly unknown[]; text?: string } = typeof entry === 'string' ? { id: entry } : entry;
+/** What the values of an item's mods are held to beside their rolls. */
+interface ValueRules {
+  unique: boolean;
+  corrupted: boolean;
+  sanctified: boolean;
+}
+
+/**
+ * The values of a mod past its rolls, or past the ranges a unique has of it. Sanctifying takes them to 78% to 122%, and
+ * so does a corruption those of a unique: no text of the game says it, but each of the 209 such values seen on players'
+ * items fits (#156). Any other on a unique or a corrupted item may still be real, one from before the game changed the
+ * roll; on another item it is not.
+ */
+function valueProblems(path: string, { id, values = [], ranges }: { id: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[] }, mod: TooltipMod, { unique, corrupted, sanctified }: ValueRules): TooltipProblem[] {
+  // A passive's skill id is no amount: the roll of an instilled notable is 0 to 0.
+  const instilled = enchantmentKind(id, mod) === 'instilled';
+
+  return values.flatMap((value, i): TooltipProblem[] => {
+    const roll = mod.rolls[i]!;
+    const [one, other] = ranges?.[i] ?? [roll.min, roll.max];
+    const range: [number, number] = [Math.min(one, other), Math.max(one, other)];
+    const within = ([min, max]: readonly [number, number]): boolean => value >= min && value <= max;
+
+    if (Number.isFinite(value) && (instilled || roll.passive === true || within(range) || ((sanctified || (corrupted && unique)) && within(sanctifiedRange(range))))) {
+      return [];
+    }
+
+    const severity = Number.isFinite(value) && (unique || corrupted) ? 'warning' : 'error';
+
+    return [{ severity, code: 'out-of-range', path: `${path}.values[${i}]`, id, value, min: range[0], max: range[1] }];
+  });
+}
+
+function checkMod(entry: TooltipItemMod, path: string, mods: ItemTooltipInput['mods'], rules: ValueRules): Checked<TooltipItemMod> {
+  const mod: { id?: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[]; text?: string } = typeof entry === 'string' ? { id: entry } : entry;
   const { id } = mod;
 
   if (id === undefined) {
     // The data does not have every mod of a unique: such a line is of its definition.
-    return unique && mod.text !== undefined
+    return rules.unique && mod.text !== undefined
       ? { kept: entry, problems: [{ severity: 'warning', code: 'unverified-mod', path }], uncertain: true }
       : { problems: [{ severity: 'error', code: 'missing-id', path }], placeholder: `Invalid mod: ${NO_ID}` };
   }
@@ -98,7 +143,11 @@ function checkMod(entry: TooltipItemMod, path: string, mods: ItemTooltipInput['m
   const fault = modFault(mods, { ...mod, id });
 
   if (fault === null) {
-    return { kept: entry, problems: [] };
+    const problems = valueProblems(path, { ...mod, id }, mods[id]!, rules);
+
+    return problems.some(({ severity }) => severity === 'error')
+      ? { problems, placeholder: `Invalid mod: ${shownId(id)}` }
+      : { kept: entry, problems, ...(problems.length > 0 && { uncertain: true }) };
   }
 
   return fault.code === 'unknown-id'
@@ -143,6 +192,33 @@ function checkSkill(entry: TooltipItemGrantedSkill, path: string, input: ItemChe
     : { kept: entry, problems: [{ severity: 'warning', code: 'unverified-skill', path, id: gem }], uncertain: true };
 }
 
+/** An entry marked as not certain: a line of text in the text itself, a mod for its lines. */
+function markUncertain(entry: TooltipItemMod): TooltipItemMod {
+  if (typeof entry === 'object' && 'text' in entry) {
+    return { text: `${entry.text}${UNCERTAIN_MARK}` };
+  }
+
+  // Its values are what is not certain, so it is no name alone.
+  const marked: CheckedMod = { ...(entry as CheckedMod), uncertain: true };
+
+  return marked;
+}
+
+/** The quality past what the item takes: by its base, its mods and its augments; not held to a limit where the data has none of its base. */
+function qualityProblem(input: ItemCheckInput, onItem: readonly { mod: TooltipMod; values: readonly number[] | undefined }[], corrupted: boolean): TooltipProblem | null {
+  const { item, quality = 0, augments = [], augmentSlots = [] } = input;
+  const known = (item.maxQuality ?? item.qualityCap ?? null) !== null;
+  const own = onItem.flatMap(({ mod, values }) => mod.rolls.map(({ stat, max }, i) => ({ stat, value: values?.[i] ?? max })));
+  // The augments' own values, as item-core's `qualityLimit` has them: nothing raises them here.
+  const limit = known
+    ? qualityLimitOf(item, [...own, ...augments.flatMap(({ augment, slots = augmentSlots }) => slotStats(augment.effectStats ?? [], slots))], corrupted)
+    : Infinity;
+
+  return Number.isInteger(quality) && quality >= 0 && quality <= limit
+    ? null
+    : { severity: 'error', code: 'out-of-range', path: 'quality', value: quality, min: 0, ...(known && { max: limit }) };
+}
+
 /**
  * An item's input held to the game's data. A mod or a skill that fails is taken out, and with `showProblems` has a
  * placeholder in its place; one that is not certain stays, and with it is marked.
@@ -156,12 +232,14 @@ export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
   }
 
   const { item, mods, rarity = item.rarity, showProblems = false } = input;
+  const corrupted = input.corrupted === true || input.twiceCorrupted === true;
+  const rules: ValueRules = { unique: rarity === 'unique', corrupted, sanctified: input.sanctified === true };
   const problems: TooltipProblem[] = [];
   const kept: Partial<Record<(typeof MOD_KINDS)[number], TooltipItemMod[]>> = {};
 
   for (const kind of MOD_KINDS) {
     const base = kind === 'implicits' && input.implicits === undefined;
-    const checked = (base ? item.implicits ?? [] : input[kind] ?? []).map((entry, i) => checkMod(entry, `${base ? 'item.' : ''}${kind}[${i}]`, mods, rarity === 'unique'));
+    const checked = (base ? item.implicits ?? [] : input[kind] ?? []).map((entry, i) => checkMod(entry, `${base ? 'item.' : ''}${kind}[${i}]`, mods, rules));
 
     problems.push(...checked.flatMap((entry) => entry.problems));
     kept[kind] = checked.flatMap((entry): TooltipItemMod[] => {
@@ -169,22 +247,24 @@ export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
         return showProblems ? [{ text: entry.placeholder! }] : [];
       }
 
-      // Only a line of text is not certain here.
-      return [showProblems && entry.uncertain ? { text: `${(entry.kept as { text: string }).text}${UNCERTAIN_MARK}` } : entry.kept];
+      return [showProblems && entry.uncertain ? markUncertain(entry.kept) : entry.kept];
     });
   }
 
-  const onItem = MOD_KINDS.flatMap((kind) => kept[kind]!).flatMap((entry) => (typeof entry === 'string' ? [mods[entry]!] : 'id' in entry ? [mods[entry.id]!] : []));
-  const skills = (input.grantedSkills ?? []).map((entry, i) => checkSkill(entry, `grantedSkills[${i}]`, input, onItem));
+  const onItem = MOD_KINDS.flatMap((kind) => kept[kind]!).flatMap((entry) => (typeof entry === 'string' ? [{ mod: mods[entry]!, values: undefined }] : 'id' in entry ? [{ mod: mods[entry.id]!, values: entry.values }] : []));
+  const itsMods = onItem.map(({ mod }) => mod);
+  const skills = (input.grantedSkills ?? []).map((entry, i) => checkSkill(entry, `grantedSkills[${i}]`, input, itsMods));
+  const quality = qualityProblem(input, onItem, corrupted);
 
-  problems.push(...skills.flatMap((entry) => entry.problems));
+  problems.push(...skills.flatMap((entry) => entry.problems), ...(quality === null ? [] : [quality]));
 
   return {
-    input: { ...input, ...kept, ...(input.grantedSkills !== undefined && { grantedSkills: skills.flatMap((entry) => entry.kept ?? []) }) },
+    input: { ...input, ...kept, ...(quality !== null && { quality: 0 }), ...(input.grantedSkills !== undefined && { grantedSkills: skills.flatMap((entry) => entry.kept ?? []) }) },
     problems,
-    skillNotes: {
-      uncertain: new Set(showProblems ? skills.flatMap((entry) => (entry.uncertain ? entry.kept! : [])) : []),
-      placeholders: showProblems ? skills.flatMap((entry) => entry.placeholder ?? []) : [],
+    notes: {
+      uncertainSkills: new Set(showProblems ? skills.flatMap((entry) => (entry.uncertain ? entry.kept! : [])) : []),
+      skills: showProblems ? skills.flatMap((entry) => entry.placeholder ?? []) : [],
+      quality: showProblems && quality !== null ? ['Invalid quality'] : [],
     },
   };
 }

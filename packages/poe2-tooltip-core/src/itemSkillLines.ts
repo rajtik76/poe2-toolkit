@@ -5,7 +5,7 @@
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { checkItem, skillOf, UNCERTAIN_MARK } from './itemCheck.js';
-import type { ItemCheckInput, SkillNotes } from './itemCheck.js';
+import type { ItemCheckInput, CheckNotes } from './itemCheck.js';
 import { itemMods } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { markupInline } from './markup.js';
@@ -35,7 +35,7 @@ function hasOneLevel({ minLevel = 1, maxLevel }: TooltipSkillGem): boolean {
 }
 
 /** {@link itemSkillLines} of an input {@link checkItem} has passed, its mods looked up already. */
-export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[], { uncertain, placeholders }: SkillNotes, data: TooltipData): Line[] {
+export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[], { uncertainSkills, skills }: CheckNotes, data: TooltipData): Line[] {
   const onItem = mods.map(({ mod }) => mod);
   const given: readonly TooltipItemGrantedSkill[] = input.grantedSkills ?? baseSkills(input.item);
   const named = new Set(given.map(({ gem }) => gem));
@@ -61,10 +61,10 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
     const link = { key: gem, ...(level !== undefined && { level }) };
     const spans = markupInline(text, TOOLTIP_COLOURS.itemMods, data).map((span) => (span.underline ? { ...span, gem: link } : span));
 
-    return [...icon, ...spans, ...(uncertain.has(entry) ? [plain(UNCERTAIN_MARK)] : [])];
+    return [...icon, ...spans, ...(uncertainSkills.has(entry) ? [plain(UNCERTAIN_MARK)] : [])];
   });
 
-  return [...lines, ...placeholders.map((text) => [plain(text)])];
+  return [...lines, ...skills.map((text) => [plain(text)])];
 }
 
 /**
@@ -82,5 +82,5 @@ export function itemSkillLines(input: ItemSkillLinesInput, data: TooltipData): L
   const checked = checkItem(input);
   const { implicits, explicits, enchants } = itemMods(checked.input);
 
-  return skillLines(checked.input, [...implicits, ...explicits, ...enchants], checked.skillNotes, data);
+  return skillLines(checked.input, [...implicits, ...explicits, ...enchants], checked.notes, data);
 }
