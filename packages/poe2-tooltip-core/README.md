@@ -338,7 +338,8 @@ buildTooltip({
 
 A mod of a unique given its `values` may carry `ranges` other than the mod's own, one
 `[min, max]` per roll (`{ id: 'UniqueAllResistances27', values: [18], ranges:
-[[15, 20]] }`): the advanced view shows them. They come from a unique's definition
+[[15, 20]] }`): the advanced view shows them. A value that stands for a
+name (Mageblood's legacy) has "(...)" there whatever its `ranges`. They come from a unique's definition
 (below, "An item as item-core holds it").
 
 **A line that is no known modifier.** On any item, a line the data has no mod for is

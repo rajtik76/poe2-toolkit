@@ -363,6 +363,8 @@ describe('a value that stands for a name', () => {
     expect(check(given(7))).toEqual([]);
     expect(lines(given(7))).toEqual(['Legacy of Jade']);
     expect(lines(given(7, { mods: { Legacy: mod([['legacy', 1, 14]], { generationType: 'Unique' }) }, advanced: true }))).toEqual(['UniqueULegacy of Jade(...)']);
+    // Of a definition whose option fixes it: it is one of all of them still.
+    expect(lines(given(7, { mods: { Legacy: mod([['legacy', 1, 14]], { generationType: 'Unique' }) }, advanced: true, explicits: [{ id: 'Legacy', values: [7], ranges: [[7, 7]] }] }))).toEqual(['UniqueULegacy of Jade(...)']);
   });
 
   it('is held to the roll without one', () => {

@@ -8,7 +8,7 @@
  * and summed by stat, as the game writes an item's mods.
  */
 
-import { renderBlock, renderRange, renderRolled, statIndexOf, statOrder } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, renderRange, renderRolled, statIndexOf, statOrder, statValueNames } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { enchantmentKind, gameTier, isVaalUnique } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
@@ -402,8 +402,10 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
 /** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */
 function rolledLines(entry: ItemMod, rendered: boolean, { index, passiveName, data }: ModWriter, colour: string): Line[] {
   const { mod, given, ranges } = entry;
-  // A unique's ranges where they are not the mod's own.
-  const [min, max] = [0, 1].map((end) => mod.rolls.map((roll, i) => (ranges === null ? (end === 0 ? roll.min : roll.max) : ranges[i]![end]!)));
+  // A unique's ranges where they are not the mod's own. But a value that stands for a name was one of all its names, whichever
+  // the option of a definition fixes it to (Mageblood's legacy).
+  const isOwn = (stat: string): boolean => ranges === null || (index !== null && statValueNames(index, stat) !== null);
+  const [min, max] = [0, 1].map((end) => mod.rolls.map((roll, i) => (isOwn(roll.stat) ? (end === 0 ? roll.min : roll.max) : ranges![i]![end]!)));
   const lines = rendered
     ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...given!], min!, max!, {
       markup: true,
