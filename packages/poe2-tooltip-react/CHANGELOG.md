@@ -11,6 +11,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 - "(?)" after a line that is no known modifier of the game (tooltip-core's `Span.unrecognised`), always, which says so in
   a popup under the pointer or on a tap. Its colour is `--poe2-tooltip-unrecognised-colour` (#182).
 
+### Changed
+
+- The lines of a tooltip are as far apart as the game's, 1.18 of the text on an item, 1.35 on a gem and 1.14 on a passive,
+  not 1.3 on all (#145). `--poe2-tooltip-line-height` sets it. The labels at the edges ("Prefix", "T1") are larger, 0.69 of the text, and the
+  bands behind them keep their width against the line (`5em` and `3em`).
+
+### Fixed
+
+- The pattern of a header repeats at its own size, as in the game; it was stretched to the header's width (#158).
+- The pin is drawn small beside the symbol of a header, as in the game, and no longer covers it (#143). The button keeps its size.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

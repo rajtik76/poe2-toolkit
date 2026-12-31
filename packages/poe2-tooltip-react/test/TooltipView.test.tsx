@@ -295,7 +295,7 @@ describe('TooltipView for a gem', () => {
     expect([groupBand.style.left, groupBand.style.zIndex, (mod.firstElementChild as HTMLElement).style.right]).toEqual(['-1em', '1', '-1em']);
     expect(q('.poe2-tooltip__edge--right').style.top).toBe('50%');
     // The dark band is narrower than a desecrated mod's.
-    expect([groupBand, desecrated.firstElementChild as HTMLElement].map((end) => end.style.width)).toEqual(['var(--poe2-tooltip-mod-band-width, 3.3em)', 'var(--poe2-tooltip-band-width, 5.5em)']);
+    expect([groupBand, desecrated.firstElementChild as HTMLElement].map((end) => end.style.width)).toEqual(['var(--poe2-tooltip-mod-band-width, 3em)', 'var(--poe2-tooltip-band-width, 5em)']);
     // Every line of the group keeps the labels' margin and has its text over the band; no label has a box of its own there.
     expect([first, second, desecrated, plain].map((element) => element.style.paddingInline)).toEqual(['3.5em', '3.5em', '3.5em', '']);
     expect([first, second, desecrated].map((element) => (element.lastElementChild as HTMLElement).style.position)).toEqual(['relative', 'relative', 'relative']);
@@ -329,6 +329,13 @@ describe('TooltipView for a gem', () => {
 
     expect(document.querySelectorAll('.poe2-tooltip__block .poe2-tooltip__line')).toHaveLength(2);
     expect(document.querySelectorAll('.poe2-tooltip__band')).toHaveLength(2);
+  });
+
+  it("repeats the pattern of the header's middle at its own size", () => {
+    render(NODE);
+    const { backgroundRepeat, backgroundSize } = (q('.poe2-tooltip__header').children[1] as HTMLElement).style;
+
+    expect([backgroundRepeat, backgroundSize]).toEqual(['repeat-x', 'auto 100%']);
   });
 
   it("draws the symbol over both of the header's caps, the caps alone without one", () => {
@@ -761,7 +768,37 @@ describe('TooltipView without sections', () => {
   });
 });
 
+describe('the height of a line', () => {
+  it("is the game's for each kind of tooltip, a keyword popup's its own", () => {
+    const of = (frame: Tooltip['frame']) => {
+      render({ ...GEM, frame, banner: undefined } as unknown as Tooltip);
+
+      return q('.poe2-tooltip').style.lineHeight;
+    };
+
+    expect((['item', 'gem', 'notable', null] as const).map(of)).toEqual(['var(--poe2-tooltip-line-height, 1.18)', 'var(--poe2-tooltip-line-height, 1.35)', 'var(--poe2-tooltip-line-height, 1.14)', '1.3']);
+  });
+});
+
 describe('TooltipView pin button', () => {
+  it('draws the pin small beside the symbol of a header, on a button as large as ever', () => {
+    const item: Tooltip = { ...GEM, frame: 'item', header: header('rare'), sections: [], symbol: 'green-gem' };
+    const { banner, subtitle, ...one } = item;
+    const drawn = (tooltip: Tooltip) => {
+      act(() => root.render(<TooltipView tooltip={tooltip} data={DATA} artUrl={artUrl} pin={{ pinned: false, onToggle: () => {} }} />));
+
+      return [q('.poe2-tooltip__pin').style.width, q('.poe2-tooltip__pin').style.placeItems, q('.poe2-tooltip__pin img').style.width];
+    };
+
+    expect([banner, subtitle].every(Boolean)).toBe(true);
+    expect(drawn(one)).toEqual(['var(--poe2-tooltip-pin-size, 24px)', 'start end', 'calc(var(--poe2-tooltip-header-height, 44px) * 0.216)']);
+    expect(drawn({ ...one, subtitle: subtitle! })[2]).toBe('calc(var(--poe2-tooltip-header-double-height, 64px) * 0.216)');
+    const { symbol, ...plain } = one;
+
+    expect(symbol).toBe('green-gem');
+    expect(drawn(plain).slice(1)).toEqual(['center', '83%']);
+  });
+
   it('draws the pin, a cross once pinned, and toggles on click', () => {
     let pinned = false;
     const toggle = (): void => {

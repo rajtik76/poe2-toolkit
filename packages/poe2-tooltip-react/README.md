@@ -103,7 +103,8 @@ const pin = useTooltipPin();
 
 The `pin` prop draws the button in the top-right corner with the game's art
 (`data.art.pin`): a pin, and a cross once pinned. Without the prop there is no
-button. Alt keeps its keydown from the browser, which would otherwise move the
+button. On a header with a symbol (`Tooltip.symbol`) the pin is drawn as small as the game draws it, 26% of the
+header's height, off the symbol; the button is as large as ever. Alt keeps its keydown from the browser, which would otherwise move the
 focus to the menu bar on Windows and Linux.
 
 In the game, Alt also turns an item's tooltip to its advanced view: each mod on
@@ -304,8 +305,9 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
 | `--poe2-tooltip-option-dimmed` | `saturate(0.5) brightness(0.8)`, the filter on the art of a quest reward's option not picked |
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge ("Prefix" at the left, a mod's tier at the right) with no band behind it |
-| `--poe2-tooltip-band-width` | `5.5em`, how far the band of a desecrated mod reaches in from each edge |
-| `--poe2-tooltip-mod-band-width` | `3.3em`, how far the dark band of the advanced view reaches in |
+| `--poe2-tooltip-line-height` | the game's, against the size of the text: `1.18` on an item and an augment, `1.35` on a gem, `1.14` on a passive |
+| `--poe2-tooltip-band-width` | `5em`, how far the band of a desecrated mod reaches in from each edge |
+| `--poe2-tooltip-mod-band-width` | `3em`, how far the dark band of the advanced view reaches in |
 | `--poe2-tooltip-border-outset` | `0.575em`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
 | `--poe2-tooltip-unrecognised-colour` | the "(?)" after a line that is no known modifier of the game; `#aaaaaa` |

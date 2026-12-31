@@ -13,7 +13,7 @@
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-option-dimmed`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
  * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`, and TooltipText's `--poe2-tooltip-number-colour`,
- * `--poe2-tooltip-number-dash-colour`. The mark of a line that is no known modifier: `--poe2-tooltip-unrecognised-colour`.
+ * `--poe2-tooltip-number-dash-colour`. The height of a line: `--poe2-tooltip-line-height`. The mark of a line that is no known modifier: `--poe2-tooltip-unrecognised-colour`.
  */
 
 import { buildTooltip, pickNumbers } from '@poe2-toolkit/tooltip-core';
@@ -103,6 +103,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       onClick={(event) => event.stopPropagation()}
       style={{
         ...ROOT,
+        lineHeight: lineHeightOf(tooltip),
         ...(tooltip.background ? { ...BACKGROUND, backgroundImage: `url("${artUrl(tooltip.background)}")` } : {}),
       }}
     >
@@ -111,7 +112,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       ) : (
         <Header tooltip={tooltip} data={data} artUrl={artUrl} />
       )}
-      {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} art={data.art.pin} artUrl={artUrl} />}
+      {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} header={tooltip.symbol === undefined ? null : tooltip.subtitle ? DOUBLE_HEADER_HEIGHT : HEADER_HEIGHT} art={data.art.pin} artUrl={artUrl} />}
       {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || tooltip.options || children) && (
         <div className="poe2-tooltip__body" style={{ ...BODY, textAlign: tooltip.align }}>
           {sections}
@@ -489,14 +490,19 @@ function lineBand(style: SectionStyle | undefined, index: number, artUrl: Toolti
 function PinButton({
   pinned,
   onToggle,
+  header,
   art,
   artUrl,
 }: {
   pinned: boolean;
   onToggle: () => void;
+  /** The height of the header where it has a symbol the pin is to stay off, else `null`. */
+  header: string | null;
   art: TooltipData['art']['pin'];
   artUrl: TooltipViewProps['artUrl'];
 }) {
+  const small = header === null ? null : pinBesideSymbol(header);
+
   return (
     <button
       type="button"
@@ -504,10 +510,10 @@ function PinButton({
       aria-label={pinned ? 'Close' : 'Pin'}
       aria-pressed={pinned}
       onClick={onToggle}
-      style={{ ...PIN, backgroundImage: `url("${artUrl(art.background)}")` }}
+      style={{ ...PIN, ...small?.button, backgroundImage: `url("${artUrl(art.background)}")` }}
     >
       {/* The 4K sprites where the data has them: outlined, as GGG's web tree draws them. */}
-      <img aria-hidden alt="" src={artUrl(pinned ? (art.close4k ?? art.close) : (art.pin4k ?? art.pin))} style={PIN_ICON} />
+      <img aria-hidden alt="" src={artUrl(pinned ? (art.close4k ?? art.close) : (art.pin4k ?? art.pin))} style={small?.icon ?? PIN_ICON} />
     </button>
   );
 }
@@ -817,6 +823,20 @@ const TEXT: CSSProperties = {
   fontVariantLigatures: 'no-common-ligatures',
 };
 
+/**
+ * How far apart a tooltip's lines are, against the size of its text, measured on the game's (1.0.1.2.2): an item's and an
+ * augment's, a gem's, a passive's. A keyword's popup was not measured.
+ */
+const LINE_HEIGHTS = { item: 1.18, gem: 1.35, passive: 1.14 } as const;
+
+function lineHeightOf({ frame }: Tooltip): string | number {
+  if (frame === null) {
+    return TEXT.lineHeight!;
+  }
+
+  return `var(--poe2-tooltip-line-height, ${LINE_HEIGHTS[frame === 'item' || frame === 'gem' ? frame : 'passive']})`;
+}
+
 /** As wide as its text up to `--poe2-tooltip-max-width`; its lines wrap after (a jewel's line on how it is used, as the game wraps it). */
 const ROOT: CSSProperties = {
   ...TEXT,
@@ -860,10 +880,26 @@ const PIN: CSSProperties = {
 
 const PIN_ICON: CSSProperties = { width: '83%', height: '83%' };
 
-const HEADER: CSSProperties = { display: 'flex', height: 'var(--poe2-tooltip-header-height, 44px)' };
+/**
+ * The pin on a header with a symbol, drawn as small as the game draws it, 26% of the header's height, so that it stays off
+ * the symbol. The button under it keeps its size, to be hit as easily.
+ */
+function pinBesideSymbol(header: string): { button: CSSProperties; icon: CSSProperties } {
+  const part = (share: number): string => `calc(${header} * ${share})`;
+
+  return {
+    button: { placeItems: 'start end', backgroundSize: `${part(0.26)} ${part(0.26)}`, backgroundPosition: 'top right', backgroundRepeat: 'no-repeat' },
+    icon: { width: part(0.216), height: part(0.216), margin: part(0.022) },
+  };
+}
+
+const HEADER_HEIGHT = 'var(--poe2-tooltip-header-height, 44px)';
+const DOUBLE_HEADER_HEIGHT = 'var(--poe2-tooltip-header-double-height, 64px)';
+
+const HEADER: CSSProperties = { display: 'flex', height: HEADER_HEIGHT };
 
 /** The header made for a two-line title: a rare's or a unique's name over its base. */
-const DOUBLE_HEADER: CSSProperties = { display: 'flex', height: 'var(--poe2-tooltip-header-double-height, 64px)' };
+const DOUBLE_HEADER: CSSProperties = { display: 'flex', height: DOUBLE_HEADER_HEIGHT };
 
 const TWO_LINES: CSSProperties = { flexDirection: 'column', lineHeight: 1.15 };
 
@@ -901,8 +937,9 @@ const MIDDLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  backgroundSize: '100% 100%',
-  backgroundRepeat: 'no-repeat',
+  // Its pattern repeats at its own size from the left cap on, as the game draws it.
+  backgroundSize: 'auto 100%',
+  backgroundRepeat: 'repeat-x',
 };
 
 const BELOW: PopupPlacement = { shiftX: 0, above: false };
@@ -1095,11 +1132,11 @@ const BAND_END: CSSProperties = {
   borderImageWidth: '1px 1px 1px 0',
 };
 
-/** 140 units wide on a line of 33 in the game's screenshots, 4.23 times the line's height. */
-const BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-band-width, 5.5em)' };
+/** 140 units wide on a line of 33 in the game's screenshots, 4.23 times the height of an item's line. */
+const BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-band-width, 5em)' };
 
 /** The dark band of every mod: 84 units on the same line. */
-const MOD_BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-mod-band-width, 3.3em)' };
+const MOD_BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-mod-band-width, 3em)' };
 
 /** The left end is the right one turned by half a turn, not mirrored: its ornament is at the bottom, as in the game. */
 const BAND_LEFT: CSSProperties = { ...BAND_END, left: '-1em', transform: 'rotate(180deg)' };
@@ -1125,7 +1162,7 @@ const EDGED: CSSProperties = { paddingInline: '3.5em' };
 const EDGE: CSSProperties = {
   position: 'absolute',
   zIndex: 1,
-  fontSize: '0.6em',
+  fontSize: '0.69em',
   lineHeight: 1,
   whiteSpace: 'nowrap',
   padding: '0.2em 0.35em',
