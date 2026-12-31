@@ -309,7 +309,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-title-size` | `1.2em`; set it per `[data-frame]` to size a notable's title as the game does |
 | `--poe2-tooltip-max-width` | `32em`, the widest a tooltip gets before its lines wrap: a gem's, an item's (a jewel's line on how it is used wraps, as in the game) |
 | `--poe2-tooltip-background-size` | `80% auto`, the art behind a gem's tooltip, from its top right corner |
-| `--poe2-tooltip-separator-height` | `13px`, the separator art between sections |
+| `--poe2-tooltip-separator-height` | `0.49em`, as on the game's items, the separator art between sections: give a length in `px` |
 | `--poe2-tooltip-icon-size` | `3em`, a gem's icon by its title |
 | `--poe2-tooltip-tab-height` | `1.6em`, a tab drawn with the game's corners and strip |
 | `--poe2-tooltip-tab-line-height` | `3px`, the game's line a row of tabs stands on |

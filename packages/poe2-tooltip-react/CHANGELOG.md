@@ -20,6 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The room round the separators, under the header, between the two lines of a title and between a gem's stats is the game's.
+  `--poe2-tooltip-separator-height` is `0.49em` by default, not `13px`.
 - The pattern of a header repeats at its own size, as in the game; it was stretched to the header's width (#158).
 - The pin is drawn small beside the symbol of a header, as in the game, and no longer covers it (#143). The button keeps its size.
 

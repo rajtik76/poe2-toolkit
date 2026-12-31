@@ -247,9 +247,9 @@ export interface SectionStyle {
   band?: string;
   /**
    * What comes between this section and the one above: the tooltip's {@link Tooltip.separator} (or a gap without one)
-   * when unset, a `'gap'`, or `'none'`, as when the section goes on from the one above.
+   * when unset, a `'gap'`, an empty `'line'`, or `'none'`, as when the section goes on from the one above.
    */
-  before?: 'gap' | 'none';
+  before?: 'gap' | 'line' | 'none';
 }
 
 /** A tooltip, ready to draw: what it says, in which colours, and with which art. */

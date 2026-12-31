@@ -776,7 +776,7 @@ describe('the scale of a tooltip', () => {
 
     expect(q('.poe2-tooltip').style.fontSize).toBe(`calc(var(--poe2-tooltip-font-size, 1em) * ${SCALE})`);
     expect(q('.poe2-tooltip__header').style.minHeight).toBe(`calc(var(--poe2-tooltip-header-height, 44px) * ${SCALE})`);
-    expect(q('.poe2-tooltip__separator').style.height).toBe(`calc(var(--poe2-tooltip-separator-height, 13px) * ${SCALE})`);
+    expect(q('.poe2-tooltip__separator').style.height).toBe(`calc(var(--poe2-tooltip-separator-height, calc(0.49em / ${SCALE})) * ${SCALE})`);
   });
 
   it('leaves the size of a popup to the tooltip in it, which scales itself', () => {
@@ -791,6 +791,44 @@ describe('the scale of a tooltip', () => {
     act(() => root.render(<TooltipText lines={[line('Known')]} data={DATA} artUrl={artUrl} />));
 
     expect((host.firstElementChild as HTMLElement).style.fontSize).toBe('var(--poe2-tooltip-font-size)');
+  });
+});
+
+describe("the room between a tooltip's lines", () => {
+  const separator = (frame: Tooltip['frame']) => {
+    render({ ...GEM, frame, separator: 'sep' });
+
+    return q('.poe2-tooltip__separator').style.margin;
+  };
+
+  it('is what the art takes on an item, and next to nothing on a gem', () => {
+    expect([separator('item'), separator('gem')]).toEqual(['', '-0.17em 0px']);
+  });
+
+  it('is a gap or an empty line where the section says so, a gap smaller on a gem', () => {
+    const heights = (frame: Tooltip['frame']) => {
+      render({ ...GEM, frame, sections: [[line('One')], [line('Two')], [line('Three')]], sectionStyles: [{ align: 'center' }, { align: 'center', before: 'gap' }, { align: 'center', before: 'line' }] });
+
+      return [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__gap')].map(({ style }) => style.height);
+    };
+
+    expect([heights('gem'), heights('item')]).toEqual([['0.15em', '1.35em'], ['0.6em', '1.35em']]);
+  });
+
+  it("sets a gem's stats a little apart, banded or not, and no other line", () => {
+    render(GEM);
+
+    expect([...host.querySelectorAll<HTMLElement>('.poe2-tooltip__section')].slice(0, 2).map((section) => [...section.querySelectorAll<HTMLElement>('.poe2-tooltip__line')].map(({ style }) => style.paddingBlock))).toEqual([[''], ['0.085em', '0.085em', '0.085em']]);
+  });
+
+  it("is under the header what the game leaves for each kind", () => {
+    const top = (extra: Partial<Tooltip>) => {
+      render({ ...GEM, ...extra });
+
+      return q('.poe2-tooltip__body').style.paddingTop;
+    };
+
+    expect([top({}), top({ frame: null }), top({ frame: 'item' }), top({ frame: 'normal' }), top({ frame: 'normal', options: { items: [] } })]).toEqual(['0.5em', '0.5em', '0.38em', '1.2em', '0.74em']);
   });
 });
 

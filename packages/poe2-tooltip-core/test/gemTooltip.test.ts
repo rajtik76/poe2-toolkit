@@ -105,7 +105,7 @@ describe('buildTooltip for a gem', () => {
       { align: 'left' },
       { align: 'center' },
       { align: 'center', band: 'gem-band', before: 'gap' },
-      { align: 'center', before: 'gap' },
+      { align: 'center', before: 'line' },
       { align: 'center', band: 'gem-band', before: 'none' },
       { align: 'center' },
       { align: 'center', before: 'gap' },

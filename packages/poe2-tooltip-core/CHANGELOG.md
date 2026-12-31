@@ -50,6 +50,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   marks of a mod (`TooltipTextMod`), which the advanced view shows; a text of a unique's definition is `Unique` (#182). It is
   allowed on every item, with a warning (`unverified-mod`), and its spans are marked `Span.unrecognised`.
 - `jewelInfo` gives the name of the jewel's base, `baseName` (#182).
+- `SectionStyle.before` may be `'line'`, an empty line of text: before "Additional Effects From Quality" of a gem, as in the game.
 - `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
 
 ### Fixed

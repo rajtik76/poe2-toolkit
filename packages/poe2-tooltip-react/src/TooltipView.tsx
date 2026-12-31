@@ -61,6 +61,9 @@ export interface GemPopup {
 /** The gem tooltips of the outermost tooltip, for the lines of its popups too. */
 const GemTooltips = createContext<TooltipViewProps['gemTooltip']>(undefined);
 
+/** The kind of tooltip the sections are of: the game sets a gem's closer together. */
+const Frame = createContext<Tooltip['frame']>(null);
+
 /** The colour of a span: the CSS variable of its tag, falling back to the game's value; a spelled-out colour as it is. */
 export function spanColour(colour: string, data: TooltipData): string {
   const value = data.colours[colour];
@@ -95,6 +98,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
 
   return (
     <GemTooltips.Provider value={gemTooltip ?? inherited}>
+    <Frame.Provider value={tooltip.frame}>
     <div
       className={className ? `poe2-tooltip ${className}` : 'poe2-tooltip'}
       data-frame={tooltip.frame ?? undefined}
@@ -116,7 +120,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       )}
       {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} header={tooltip.symbol === undefined ? null : tooltip.subtitle ? DOUBLE_HEADER_HEIGHT : HEADER_HEIGHT} art={data.art.pin} artUrl={artUrl} />}
       {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || tooltip.options || children) && (
-        <div className="poe2-tooltip__body" style={{ ...BODY, textAlign: tooltip.align }}>
+        <div className="poe2-tooltip__body" style={{ ...BODY, paddingTop: bodyTopOf(tooltip), textAlign: tooltip.align }}>
           {sections}
           {tooltip.options && <Options options={tooltip.options} data={data} artUrl={artUrl} />}
           {children}
@@ -125,6 +129,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       {tooltip.panels && tooltip.panels.length > 0 && <Panels panels={tooltip.panels} data={data} artUrl={artUrl} />}
       {tooltip.border && <div aria-hidden className="poe2-tooltip__border" style={{ ...BORDER, borderImageSource: `url("${artUrl(tooltip.border)}")` }} />}
     </div>
+    </Frame.Provider>
     </GemTooltips.Provider>
   );
 }
@@ -351,7 +356,7 @@ function Lines({
     const height = Math.min(lines.length - next, Math.max(1, ...line.map(spanLines)));
 
     if (height === 1) {
-      drawn.push(<LineView key={place} line={line} data={data} artUrl={artUrl} band={lineBand(style, place, artUrl)} edged={edged} banded={banded} />);
+      drawn.push(<LineView key={place} line={line} data={data} artUrl={artUrl} band={lineBand(style, place, artUrl)} isStat={style?.band !== undefined} edged={edged} banded={banded} />);
     } else {
       const over = line.filter((span) => spanLines(span) >= height);
       const within = { edged: edged || over.some(isAtEdge), banded: banded || over.some(isBand) };
@@ -473,15 +478,21 @@ function Tabs({
 
 /** What comes before a section: the tooltip's separator art (a gap without one), a gap, or nothing. */
 function SectionBreak({ before, separator, artUrl }: { before: SectionStyle['before']; separator: string | undefined; artUrl: TooltipViewProps['artUrl'] }) {
+  const isGem = useContext(Frame) === 'gem';
+
   if (before === 'none') {
     return null;
   }
 
-  if (before === 'gap' || !separator) {
-    return <div className="poe2-tooltip__gap" style={GAP} />;
+  if (before === 'line') {
+    return <div className="poe2-tooltip__gap" style={EMPTY_LINE} />;
   }
 
-  return <div aria-hidden className="poe2-tooltip__separator" style={{ ...SEPARATOR, backgroundImage: `url("${artUrl(separator)}")` }} />;
+  if (before === 'gap' || !separator) {
+    return <div className="poe2-tooltip__gap" style={isGem ? GEM_GAP : GAP} />;
+  }
+
+  return <div aria-hidden className="poe2-tooltip__separator" style={{ ...SEPARATOR, ...(isGem && GEM_SEPARATOR), backgroundImage: `url("${artUrl(separator)}")` }} />;
 }
 
 /** The band behind a line: every other line of a section that has one, the second first. */
@@ -654,6 +665,7 @@ function LineView({
   data,
   artUrl,
   band,
+  isStat = false,
   edged = false,
   banded = false,
   style: own,
@@ -662,6 +674,8 @@ function LineView({
   data: TooltipData;
   artUrl: TooltipViewProps['artUrl'];
   band?: string | undefined;
+  /** Of a section whose lines are banded, itself or not: a stat of a gem. */
+  isStat?: boolean;
   /** The line's own style over the body's: a title's. */
   style?: CSSProperties;
 }) {
@@ -674,7 +688,7 @@ function LineView({
   const edges = line.filter((span) => isBand(span) || isLabel(span));
   const onBand = banded || edges.some(isBand);
   const base = own ? { ...LINE, ...own } : LINE;
-  const style = band ? { ...base, ...BAND, backgroundImage: `url("${band}")` } : base;
+  const style = { ...base, ...(isStat && STAT_LINE), ...(band && { ...BAND, backgroundImage: `url("${band}")` }) };
   const text = line.filter((span) => !edges.includes(span)).map((span, index) =>
     span.image ? (
       <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={span.imageHeight === undefined ? INLINE_IMAGE : { ...INLINE_IMAGE, height: `${span.imageHeight}em` }} />
@@ -906,7 +920,7 @@ const HEADER: CSSProperties = { display: 'flex', height: HEADER_HEIGHT };
 /** The header made for a two-line title: a rare's or a unique's name over its base. */
 const DOUBLE_HEADER: CSSProperties = { display: 'flex', height: DOUBLE_HEADER_HEIGHT };
 
-const TWO_LINES: CSSProperties = { flexDirection: 'column', lineHeight: 1.15 };
+const TWO_LINES: CSSProperties = { flexDirection: 'column', lineHeight: 1.03 };
 
 const PLAIN_HEADER: CSSProperties = { padding: '0.5em 1em 0' };
 
@@ -971,6 +985,15 @@ const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
 const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto', cursor: 'pointer' };
 
 const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
+
+/** The room between a tooltip's header and its first line, measured on the game's: an item's, a passive's, one's with options. */
+function bodyTopOf({ frame, options }: Tooltip): string {
+  if (frame === null || frame === 'gem') {
+    return '0.5em';
+  }
+
+  return frame === 'item' ? '0.38em' : options ? '0.74em' : '1.2em';
+}
 
 /**
  * A length of the game's UI art, a pixel of it, in the tooltip's own units. The game draws the art of a box a pixel a
@@ -1117,6 +1140,9 @@ const INLINE_IMAGE: CSSProperties = { display: 'inline', height: '1em', width: '
 /** A line keeps its own breaks; `--poe2-tooltip-line-white-space: nowrap` keeps each on one line (a list of mods). */
 const LINE: CSSProperties = { whiteSpace: 'var(--poe2-tooltip-line-white-space, pre-line)' as CSSProperties['whiteSpace'] };
 
+/** A gem's stats are a little apart, a wrapped one's own lines are not. */
+const STAT_LINE: CSSProperties = { paddingBlock: '0.085em' };
+
 const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' };
 
 /** What a band or a label is placed against: a line, or a block of them. */
@@ -1251,15 +1277,26 @@ const TAB_LABEL: CSSProperties = {
   backgroundRepeat: 'no-repeat',
 };
 
+/**
+ * The art between two sections. On an item it is all there is between them, measured on nine of the game's (1.0.1.2.2): 12.4 px
+ * at a text of 25. The default is in the text's size, which is scaled already.
+ */
 const SEPARATOR: CSSProperties = {
-  height: scaled('var(--poe2-tooltip-separator-height, 13px)'),
-  margin: '0.4em 0',
+  height: scaled('var(--poe2-tooltip-separator-height, calc(0.49em / var(--poe2-tooltip-scale, 1)))'),
   backgroundSize: 'contain',
   backgroundPosition: 'center',
   backgroundRepeat: 'no-repeat',
 };
 
+/** On a gem the lines come almost as close as in a section, the art between them over their own space. */
+const GEM_SEPARATOR: CSSProperties = { margin: '-0.17em 0' };
+
 const GAP: CSSProperties = { height: '0.6em' };
+
+const GEM_GAP: CSSProperties = { height: '0.15em' };
+
+/** An empty line of the text, a gem's: no other tooltip has one. */
+const EMPTY_LINE: CSSProperties = { height: `${LINE_HEIGHTS.gem}em` };
 
 const KEYWORD: CSSProperties = { position: 'relative', cursor: 'help' };
 

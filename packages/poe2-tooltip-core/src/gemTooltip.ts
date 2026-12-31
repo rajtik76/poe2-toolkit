@@ -435,8 +435,8 @@ function setSections(attackDamage: Ends | null, stats: string[], band: string, d
 /** "Additional Effects From Quality:" and the bonus's lines. */
 function qualitySections(lines: string[], data: TooltipData): Section[] {
   return [
-    // The game's heading starts on a line of its own ("\n<white>{...}"): the gap before the section is that line.
-    { lines: lines.length > 0 ? [inline(clientString('quality', data).trim(), TOOLTIP_COLOURS.gemValue, data)] : [], style: { align: 'center', before: 'gap' } },
+    // The game's heading starts on a line of its own ("\n<white>{...}"): the break before the section is that line, empty.
+    { lines: lines.length > 0 ? [inline(clientString('quality', data).trim(), TOOLTIP_COLOURS.gemValue, data)] : [], style: { align: 'center', before: 'line' } },
     { lines: statLines(lines, data), style: { align: 'center', band: data.art.gem.statLine, before: 'none' } },
   ];
 }

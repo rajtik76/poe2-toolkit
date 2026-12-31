@@ -60,7 +60,7 @@ interface Tooltip {
   background?: string;       // the art behind the tooltip
   border?: string;           // the frame round the whole tooltip, drawn in nine slices
   separator?: string;        // the art between sections
-  sectionStyles?: { align: 'left' | 'center'; band?: string; before?: 'gap' | 'none' }[];
+  sectionStyles?: { align: 'left' | 'center'; band?: string; before?: 'gap' | 'line' | 'none' }[];
   tabs?: TooltipTab[];       // shown one at a time, after the first tabsAt sections
   tabsAt?: number;
   tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string }; // the game's tab corners, strip and line
