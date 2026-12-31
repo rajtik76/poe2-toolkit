@@ -175,6 +175,36 @@ describe('useHoverTooltip', () => {
       expect(tip()).toBeNull();
     });
 
+    it('takes the finger once the tap is over, so its links and its pin can be tapped, and its cross closes it', () => {
+      const press = (target: HTMLElement) => {
+        touch('pointerdown', target);
+        // A browser takes the focus off the part before the click.
+        act(() => part('left').dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+        act(() => target.click());
+        wait();
+      };
+      const pin = () => tip()!.querySelector<HTMLElement>('button')!;
+
+      draw();
+      tap('left');
+      // Android gives the part the focus after the finger has left it. The click is still to come.
+      act(() => part('left').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+      expect(tip()!.style.pointerEvents).toBe('none');
+      wait();
+      expect(tip()!.style.pointerEvents).toBe('auto');
+      press(tip()!.firstElementChild as HTMLElement);
+      expect(tip()!.style.pointerEvents).toBe('auto');
+      press(pin());
+      touch('pointerdown', document.body);
+      wait();
+      expect(tip()!.textContent).toContain('left');
+      press(pin());
+      expect(tip()).toBeNull();
+      // A mouse after it: the pointer goes through again.
+      pointer('over', 'right');
+      expect(tip()!.style.pointerEvents).toBe('none');
+    });
+
     it('closes by a mouse pressed elsewhere too, which never came over the part; one it did keeps to its leave', () => {
       const press = () => act(() => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })));
 

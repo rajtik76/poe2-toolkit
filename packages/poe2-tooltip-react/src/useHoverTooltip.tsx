@@ -1,7 +1,7 @@
 /**
  * A tooltip on what the pointer or the focus is on, placed beside it and never over it, as the game's: what a view of a
- * game panel (a paper doll, the skills window) needs of its tooltips. Held by Alt or its pin ({@link useTooltipPin}), it
- * stays and takes the pointer.
+ * game panel (a paper doll, the skills window) needs of its tooltips. Held by Alt or its pin ({@link useTooltipPin}), or
+ * opened by a tap, it stays and takes the pointer.
  */
 
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
@@ -143,6 +143,9 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   const part = useRef<Element | null>(null);
   // A tap keeps it open, and no leave will close it.
   const tapped = useRef(false);
+  // Opened by a tap, it takes the pointer, as a finger has no Alt to hold it by: its links, its pin.
+  const [reachable, setReachable] = useState(false);
+  const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Let go (Alt released, the pin's cross, Escape): the tooltip goes back to what the pointer is on, or closes.
@@ -154,10 +157,21 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
     }
   }
 
+  const untap = () => {
+    tapped.current = false;
+    clearTimeout(settling.current);
+    setReachable(false);
+  };
+
   const enter = (pointed: P) => (event: SyntheticEvent<Element>) => {
     clearTimeout(closing.current);
+
+    // The focus a tap gives its part, after the finger has left it, is still the tap's.
+    if (event.type !== 'focus' || part.current !== event.currentTarget) {
+      untap();
+    }
+
     part.current = event.currentTarget;
-    tapped.current = false;
     setUnder({ on: pointed });
 
     if (!pin.held) {
@@ -166,7 +180,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   };
   // It closes a moment after the pointer leaves, so a pointer a pixel off a part does not make it blink.
   const leave = () => {
-    tapped.current = false;
+    untap();
     setUnder(null);
 
     if (!pin.held) {
@@ -186,7 +200,17 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
 
     if (event.pointerType === 'touch' && lifted) {
       tapped.current = true;
+      // Not at once: the tap's click is still to come, and a tooltip that lies over its part would take it.
+      clearTimeout(settling.current);
+      settling.current = setTimeout(() => setReachable(true), POPUP_CLOSE_DELAY);
     } else {
+      leave();
+    }
+  };
+
+  // A press in a tapped tooltip takes the focus off its part, which does not close it.
+  const blur = () => {
+    if (!tapped.current) {
       leave();
     }
   };
@@ -210,6 +234,9 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
 
       if ((tapped.current || event.pointerType === 'touch') && !inside) {
         away.current();
+      } else if (tapped.current && popupRef.current?.contains(event.target as Node)) {
+        // The finger is on the tooltip, no more on its part: the pin's cross closes it.
+        setUnder(null);
       }
     };
 
@@ -225,7 +252,13 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
       clearTimeout(closing.current);
     }
   }, [pin.held]);
-  useEffect(() => () => clearTimeout(closing.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(closing.current);
+      clearTimeout(settling.current);
+    },
+    [],
+  );
 
   const tooltip = shown === null || look === undefined ? null : tooltipOf(shown.on, { held: pin.held, alt: pin.frozen });
   const anchor = shown === null || tooltip === null ? null : anchorOf(shown.on);
@@ -269,7 +302,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   }, [open]);
 
   return {
-    hover: (pointed) => ({ onPointerEnter: enter(pointed), onPointerLeave: pointerLeave, onPointerCancel: leave, onFocus: enter(pointed), onBlur: leave }),
+    hover: (pointed) => ({ onPointerEnter: enter(pointed), onPointerLeave: pointerLeave, onPointerCancel: leave, onFocus: enter(pointed), onBlur: blur }),
     popup:
       tooltip === null ? null : (
         <div
@@ -283,8 +316,8 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
             // what it is about, not over it.
             width: 'max-content',
             zIndex: 1,
-            // It takes no pointer, as the game's: the pointer stays on what is under it. Held, it does: its links.
-            pointerEvents: pin.held ? 'auto' : 'none',
+            // It takes no pointer, as the game's: the pointer stays on what is under it. Held or tapped, it does: its links.
+            pointerEvents: pin.held || reachable ? 'auto' : 'none',
             ...(scale !== 1 && { transform: `scale(${scale})`, transformOrigin: '0 0' }),
           }}
         >

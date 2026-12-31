@@ -134,7 +134,7 @@ closes a moment after the pointer leaves (tooltip-react's `POPUP_CLOSE_DELAY`),
 so it does not blink between an item and its sockets.
 While **Alt** is held or the tooltip is pinned, it stays (`useTooltipPin` of
 tooltip-react), so its links and pin can be reached; let go, it goes to what
-the pointer is on, or closes.
+the pointer is on, or closes. One opened by a tap stays too, until a touch elsewhere, and takes the finger.
 
 Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
 (`.poe2-paperdoll-view`, `-item`, `-slot`, `-socket`, `-jewel`, `-ghost`, `-tab`, `-other`,

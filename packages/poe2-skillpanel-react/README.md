@@ -135,8 +135,8 @@ the gem says why (`texts.warning`, `texts.problems`). The wheel scrolls the rows
 A click still picks: offer the same without a pointer, as a keyboard cannot drag.
 
 A tooltip shows while the pointer or the focus is on a skill, a command or a
-support, placed beside it and never over it; Alt or its pin holds it
-(tooltip-react's `useHoverTooltip`).
+support, placed beside it and never over it; Alt or its pin holds it,
+and one opened by a tap stays until a touch elsewhere (tooltip-react's `useHoverTooltip`).
 
 ## Styling
 

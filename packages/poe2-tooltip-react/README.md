@@ -188,7 +188,7 @@ from its edge.
 paperdoll-react's and skillpanel-react's have it: the tooltip opens on what the
 pointer or the focus is on, beside it and never over it (`placeTooltip`), closes a
 moment after the pointer leaves, and stays while Alt or its pin holds it. Opened by
-a tap, it stays until a touch elsewhere.
+a tap, it stays until a touch elsewhere and takes the finger, so its links and its pin can be tapped.
 
 ```tsx
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
