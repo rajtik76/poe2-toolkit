@@ -6,8 +6,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
+
 ### Fixed
 
+- The critical hit chance of a weapon that "Bifurcates Critical Hits" is written twice, "9.02%, 9.02%", as in the game (#154).
+- The advanced view shows the lines of a mod without values in the game's order, as the usual view does (#146).
 - The advanced view writes a range in the order of the roll's ends, as the game does (#138): "12(15-10)% reduced Charm
   Charges used" for a roll of -15 to -10, not "12(10-15)%".
 

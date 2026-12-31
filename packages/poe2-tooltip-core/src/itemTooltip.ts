@@ -84,13 +84,15 @@ const ELEMENT_ROWS = {
 function weaponRows(properties: ItemProperties, data: TooltipData): Line[] {
   const { physical, elemental, chaos } = properties;
   const percent = (value: number): string => clientString('percentage', data, value.toFixed(2));
+  // Once per roll: "9.02%, 9.02%" on Tangletongue, whose hits roll it twice.
+  const crit = (value: number): string => (properties.bifurcatesCrits ? `${percent(value)}, ${percent(value)}` : percent(value));
   const twoDecimals = (value: number): string => value.toFixed(2);
 
   return [
     ...(physical ? [row('physicalDamage', range(physical, data), data, valueColour(physical))] : []),
     ...elemental.map((damage) => row(ELEMENT_ROWS[damage.element].label, range(damage, data), data, ELEMENT_ROWS[damage.element].colour)),
     ...(chaos ? [row('chaosDamage', range(chaos, data), data, TOOLTIP_COLOURS.itemChaos)] : []),
-    ...valueRow('weaponCritChance', properties.critChance, percent, data),
+    ...valueRow('weaponCritChance', properties.critChance, crit, data),
     ...valueRow('attacksPerSecond', properties.attacksPerSecond, twoDecimals, data),
     ...valueRow('reloadTime', properties.reloadTime, twoDecimals, data),
   ];
@@ -245,6 +247,18 @@ function ownLines(mod: TooltipMod, index: StatIndex | null): { line: string; sta
   return lines.map((line) => ({ line, stat: statOf.get(line) ?? mod.rolls[0]?.stat }));
 }
 
+/** Lines in the order the game lists them, by the stat that places each, one the descriptions do not know last; as they came without the descriptions. */
+function inGameOrder<T extends { stat: string | undefined }>(entries: readonly T[], index: StatIndex | null): readonly T[] {
+  if (index === null) {
+    return entries;
+  }
+
+  const place = ({ stat }: T): number => (stat === undefined ? Infinity : (statOrder(index, stat) ?? Infinity));
+
+  // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
+  return [...entries].sort((a, b) => place(a) - place(b) || 0);
+}
+
 /**
  * The mods' lines: those with values summed by stat and rendered through the stat descriptions; those without, their
  * whole range as the mod extractor wrote it. With the descriptions, all of them in the order the game lists them (a
@@ -257,7 +271,6 @@ function ownLines(mod: TooltipMod, index: StatIndex | null): { line: string; sta
 export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
   const { index, data } = writer;
   const rendered = renderedMods(mods, index);
-  const place = ({ stat }: { stat: string | undefined }): number => (stat === undefined ? Infinity : (statOrder(index!, stat) ?? Infinity));
   const lines = radiusKinds(mods).flatMap((kind) => {
     const ofKind = mods.filter(({ mod }) => mod.radiusPassives === kind);
     const totals = statTotals(ofKind.filter((mod) => rendered.includes(mod)));
@@ -266,10 +279,8 @@ export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: 
       ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0] })),
       ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => ownLines(mod, index)),
     ];
-    // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
-    const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
 
-    return ordered.map(({ line }) => inRadius(kind, line, data));
+    return inGameOrder(entries, index).map(({ line }) => inRadius(kind, line, data));
   });
 
   return [...lines, ...texts].flatMap((line) => markupLines(line, colour, data));
@@ -382,7 +393,7 @@ function rolledLines(entry: ItemMod, rendered: boolean, { index, passiveName, da
       descriptionOrder: true,
       passiveName,
     }).lines
-    : (mod.statsMarkup ?? mod.stats);
+    : inGameOrder(ownLines(mod, index), index).map(({ line }) => line);
 
   return lines.flatMap((line) => markupLines(inRadius(mod.radiusPassives, line, data), colour, data));
 }

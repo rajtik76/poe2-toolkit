@@ -103,6 +103,19 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(line('Sleek Jacket', 'EssenceReducedCriticalDamageAgainstYou1', 48)).toBe('Hits against you have 48(40-50)% reduced Critical Damage Bonus');
   });
 
+  it('writes the critical hit chance of a spear that bifurcates critical hits twice, and a mod without values in the order of the game', () => {
+    const shown = (base: string, id: string, advanced: boolean): string[] =>
+      buildTooltip({ kind: 'item', name: base, item: items[base]!, mods, descriptions, explicits: [id], advanced }, data)
+        .sections.flatMap((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('')));
+
+    // Tangletongue's modifier.
+    expect(shown('Forked Spear', 'UniqueRollCriticalChanceTwice1', false).find((line) => line.startsWith('Critical Hit Chance'))).toMatch(/^Critical Hit Chance: (\d+\.\d\d%), \1$/);
+
+    for (const advanced of [false, true]) {
+      expect(shown('Soldier Cuirass', 'LocalIncreasedArmourAndBase1', advanced).slice(-2)).toEqual(['+(5-9) to Armour', '(6-13)% increased Armour']);
+    }
+  });
+
   it('requires two fifths of the level of a fractured mod', () => {
     const level = (base: string, id: string, fractured: boolean) => itemProperties({ item: items[base]!, mods, explicits: [{ id, fractured }] }).requirements.level;
 

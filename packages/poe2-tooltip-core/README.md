@@ -358,7 +358,8 @@ sceptre and belts, a separator between the groups:
 - the class line (item-extractor's `classLabel`, linked), "Quality: +20%" (a
   Catalyst's by its kind: "Quality (Mana Modifiers): +4%"),
   then the properties: physical damage, a row per element in its colour
-  ("Cold Damage: 101-142"), chaos damage, critical hit chance, attacks per
+  ("Cold Damage: 101-142"), chaos damage, critical hit chance (twice on a weapon that
+  "Bifurcates Critical Hits": "9.02%, 9.02%"), attacks per
   second and a crossbow's reload time; block chance, armour, evasion rating,
   energy shield and runic ward; spirit; a flask's "Recovers 2164 Life over 3
   Seconds" or a charm's "Lasts 4 Seconds" (seconds to two places where they
@@ -550,7 +551,7 @@ stats:
   base's own;
 - elemental and chaos damage: the added damage and the base's hidden share;
 - critical hit chance in percent, attacks per second and reload time, each to
-  two decimals (a chance's exact half to the even digit: 8.125 is 8.12), the attacks
+  two decimals (a chance's exact half to the even digit: 8.125 is 8.12; `bifurcatesCrits` where hits roll it twice), the attacks
   from the attack's time in whole milliseconds, `1000 / trunc(ms x 100 / (100 + increased))`; attack speed speeds reloading too;
 - spirit: `round(base x (1 + increased / 100))`;
 - a flask's recovery: `round(base x (1 + quality / 100) x (1 + increased

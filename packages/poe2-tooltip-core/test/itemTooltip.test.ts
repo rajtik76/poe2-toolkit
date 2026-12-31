@@ -125,6 +125,15 @@ describe('an item tooltip', () => {
     expect(tooltip.sections.at(-1)![0]![0]!.colour).toBe('magic');
   });
 
+  it("puts the lines of one mod without values in the game's order, in both views", () => {
+    // Its stats, and so its own lines, are the other way round.
+    const mods = { Both: mod([['local_physical_damage_+%', 40, 49], ['base_maximum_life', 10, 20]], { stats: ['(40-49)% increased Physical Damage', '+(10-20) to maximum Life'] }) };
+    const shown = (advanced: boolean) => build({ item: item(), mods, explicits: ['Both'], advanced }).sections.at(-1)!.map((line) => text(line.filter((span) => span.edge === undefined)));
+
+    expect(shown(false)).toEqual(shown(true));
+    expect(shown(true)[0]).toMatch(/maximum Life/);
+  });
+
   it('shows a mod with a stat the descriptions do not know by its own line, in both views, rather than dropping it', () => {
     const mods = { ...MODS, Odd: mod([['unknown_stat', 1, 2]], { statsMarkup: ['Odd (1-2)'] }) };
     const input = { item: item(), mods, explicits: [{ id: 'Odd', values: [2] }, { id: 'Life', values: [15] }] };
@@ -880,6 +889,16 @@ describe('itemProperties', () => {
     expect(itemProperties({ item: sword, mods, implicits: ['Molten'], explicits: [{ id: 'Crit', values: [25] }] })).toMatchObject({
       physical: { min: 43, max: 79 }, elemental: [{ element: 'fire', min: 18, max: 34 }], critChance: { value: 8.12 },
     });
+  });
+
+  it('writes the critical hit chance twice on a weapon that bifurcates critical hits', () => {
+    const mods = { Twice: mod([['local_weapon_roll_crits_twice', 1, 1]]) };
+    const crit = (explicits: string[]) => lines(build({ item: SWORD, mods, explicits })).flat().find((line) => line.includes('5.00%'));
+
+    expect(itemProperties({ item: SWORD, mods, explicits: ['Twice'] })).toMatchObject({ critChance: { value: 5, modified: false }, bifurcatesCrits: true });
+    expect(itemProperties({ item: SWORD, mods })).toMatchObject({ bifurcatesCrits: false });
+    expect(crit(['Twice'])).toMatch(/: 5\.00%, 5\.00%$/);
+    expect(crit([])).toMatch(/: 5\.00%$/);
   });
 
   it("gives a weapon's hidden implicit its share of the base damage, as the base's own", () => {

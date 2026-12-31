@@ -37,6 +37,8 @@ export interface ItemProperties {
   chaos: ItemDamage | null;
   /** In percent: 5 is 5%. */
   critChance: ItemValue | null;
+  /** Whether the weapon "Bifurcates Critical Hits": its hits roll `critChance` twice, and the tooltip writes it twice. */
+  bifurcatesCrits: boolean;
   attacksPerSecond: ItemValue | null;
   /** In seconds: a crossbow's. */
   reloadTime: ItemValue | null;
@@ -281,6 +283,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
     }),
     chaos: damage(item.chaos, base.chaos),
     critChance: shown(item.critChance, base.critChance),
+    bifurcatesCrits: has(totals, 'local_weapon_roll_crits_twice'),
     attacksPerSecond: shown(item.attacksPerSecond, base.attacksPerSecond),
     reloadTime: shown(item.reloadTime, base.reloadTime),
     block: shown(item.block, base.block),
