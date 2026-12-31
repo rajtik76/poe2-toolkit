@@ -6,11 +6,12 @@ description: Check the Explorer (apps/explorer) in a real browser without a wind
 # explorer-check: the Explorer in a browser, no window
 
 ```sh
-node .ai/skills/explorer-check/check.mjs [--phone] [--size WxH] '<address>' '<step>' '<step>'...
+node .ai/skills/explorer-check/check.mjs [--phone] [--size WxH] [--port N] '<address>' '<step>' '<step>'...
 ```
 
 It starts the Explorer when it does not run (port 5199) and stops it after, opens the address, takes the steps in
 order and prints after each which tooltips the page shows. It runs from the packages' sources: no build needed.
+Where the user's own server runs (Vite then starts no second one, and the check says the Explorer did not start), `--port 5173` checks on it.
 
 ## Rules
 
@@ -24,7 +25,8 @@ order and prints after each which tooltips the page shows. It runs from the pack
 
 | Sheet | Address |
 | --- | --- |
-| Tree | `./`, a passive picked `?node=<skill id>` |
+| Overview | `./` |
+| Tree | `?sheet=tree`, a passive picked `?node=<skill id>` |
 | Classes | `?sheet=classes` |
 | Gems | `?sheet=gems` |
 | Tooltips | `?sheet=tooltips`, then one of `&node=<skill id>`, `&gem=<id>`, `&item=<id>`, `&augment=<id>`, `&keyword=<id>`; `&alt=1` the advanced view |

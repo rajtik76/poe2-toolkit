@@ -2,7 +2,7 @@
  * Drives the Explorer in a browser without a window: opens an address, takes the steps given, says after each what the
  * page shows. SKILL.md has the addresses, the steps and the names of the parts.
  *
- *   node .ai/skills/explorer-check/check.mjs [--phone] [--size 1500x1000] '<address>' '<step>'...
+ *   node .ai/skills/explorer-check/check.mjs [--phone] [--size 1500x1000] [--port 5173] '<address>' '<step>'...
  */
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -15,8 +15,6 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const EXPLORER = fileURLToPath(new URL('../../../apps/explorer/', import.meta.url));
-const PORT = 5199;
-const BASE = `http://localhost:${PORT}/`;
 /** Outside the repo, which has no use for it: installed on the first run. It drives the Chrome that is installed. */
 const TOOLS = join(homedir(), '.cache/explorer-check');
 const PLAYWRIGHT = '1.58.2';
@@ -39,12 +37,15 @@ const PARTS = {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { phone: { type: 'boolean', default: false }, size: { type: 'string' } },
+  options: { phone: { type: 'boolean', default: false }, size: { type: 'string' }, port: { type: 'string', default: '5199' } },
 });
+/** Its own server's port, or with --port that of one that runs: Vite starts no second one for the same project. */
+const PORT = Number(values.port);
+const BASE = `http://localhost:${PORT}/`;
 const [address, ...steps] = positionals;
 
 if (address === undefined) {
-  console.error("Usage: check.mjs [--phone] [--size WxH] '<address>' '<step>'... (see SKILL.md)");
+  console.error("Usage: check.mjs [--phone] [--size WxH] [--port N] '<address>' '<step>'... (see SKILL.md)");
   process.exit(2);
 }
 
