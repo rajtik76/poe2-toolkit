@@ -1,6 +1,8 @@
+import { activeOf, FilterMenu } from '../ui/FilterMenu';
 import { Filters, SearchField } from '../ui/Filters';
 import { FilterSelect } from '../ui/FilterSelect';
 import { Sidebar } from '../ui/Sidebar';
+import { toggled } from '../ui/toggled';
 import { VirtualList } from '../ui/VirtualList';
 import type { ModEntry } from './modQuery';
 
@@ -31,10 +33,18 @@ export function ModSidebar(props: ModSidebarProps) {
   return (
     <Sidebar title={`Mods · ${props.mods.length}`} label="mod list" onHide={props.onHide}>
       <Filters>
-        <SearchField label="Search name / key / stat line" value={props.query} onChange={props.onQuery} />
-        <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onChange={props.onDomains} />
-        <FilterSelect label="Generation" any="Any generation" values={props.types} picked={props.pickedTypes} onChange={props.onTypes} />
-        <FilterSelect label="Tag" any="Any tag" values={props.tags} picked={props.pickedTags} onChange={props.onTags} />
+        <SearchField label="Name, key or stat" value={props.query} onChange={props.onQuery} />
+        <FilterMenu
+          active={[
+            ...activeOf(props.domains, props.pickedDomains, (domain) => props.onDomains(toggled(props.pickedDomains, domain))),
+            ...activeOf(props.types, props.pickedTypes, (type) => props.onTypes(toggled(props.pickedTypes, type))),
+            ...activeOf(props.tags, props.pickedTags, (tag) => props.onTags(toggled(props.pickedTags, tag))),
+          ]}
+        >
+          <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onChange={props.onDomains} />
+          <FilterSelect label="Generation" any="Any generation" values={props.types} picked={props.pickedTypes} onChange={props.onTypes} />
+          <FilterSelect label="Tag" any="Any tag" values={props.tags} picked={props.pickedTags} onChange={props.onTags} />
+        </FilterMenu>
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
         <span className="name">All mods</span>

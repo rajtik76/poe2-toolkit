@@ -95,9 +95,9 @@ export function openTab(host: ParentNode, label: string): void {
   click(tab());
 }
 
-/** Opens the menu of a list's filters. */
+/** Opens the menu of a list's filters, or of the doll's options. */
 export function openFilters(host: ParentNode): void {
-  click(byText(host, '.ui-filter-menu > button', 'Filters'));
+  click(host.querySelector('.ui-filter-menu > button'));
 }
 
 /** Lets pending promises settle inside act. */

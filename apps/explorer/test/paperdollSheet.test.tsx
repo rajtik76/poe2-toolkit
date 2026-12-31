@@ -11,7 +11,7 @@ import { holds } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
-import { byText, click, flush, openTab, render } from './dom';
+import { byText, click, flush, openFilters, openTab, render } from './dom';
 import { ID } from './itemFixture';
 import { paperdollSheetFiles } from './paperdollFixture';
 import { RUNE } from './runeFixture';
@@ -328,6 +328,7 @@ describe('paper doll sheet', () => {
 
   it("opens the third charm slot with a passive's charm slot beside the belt's two, and closes it again", async () => {
     const host = await open();
+    openFilters(host);
     const toggle = byText(host, '.sidebar .ui-chip', '+1 charm slot')!;
     const third = () => row(host, 'Charm3')!.textContent;
 
@@ -342,6 +343,7 @@ describe('paper doll sheet', () => {
 
   it('shows all the charm slots and the limb slots on request, locked or empty, and hides them again', async () => {
     const host = await open();
+    openFilters(host);
     const toggle = (label: string) => byText(host, '.sidebar .ui-chip', label)!;
     const drawn = (name: string) => [...doll(host).querySelectorAll('img')].some((img) => img.getAttribute('src')!.includes(name));
 
@@ -361,6 +363,7 @@ describe('paper doll sheet', () => {
 
   it("opens the runes on the body over the doll, each with its tooltip, one the data lacks with none", async () => {
     const host = await open();
+    openFilters(host);
     const toggle = byText(host, '.sidebar .ui-chip', 'runes on the body')!;
 
     expect(onDoll(host, 'Tattooed Runes')).toBeNull();
@@ -377,13 +380,15 @@ describe('paper doll sheet', () => {
     expect(host.querySelector('.poe2-tattoos .poe2-paperdoll-tooltip')).toBeNull();
     enter(runes()[2]!);
     expect(host.querySelector('.poe2-tattoos .poe2-paperdoll-tooltip')!.textContent).toContain('Greater Robust Rune');
-    click(toggle);
+    // The click on the doll closed the options; the one that is on goes by its cross.
+    click(host.querySelector('[aria-label="Turn off runes on the body"]'));
     expect(window.location.search).not.toContain('tattoos');
     expect(host.querySelector('.poe2-tattoos')).toBeNull();
   });
 
   it('turns on the third weapon set and the third ring, and off again, the third set shown going back to the first', async () => {
     const host = await open();
+    openFilters(host);
     const toggle = (label: string) => byText(host, '.sidebar .ui-chip', label)!;
 
     expect(onDoll(host, 'Weapon set 3')).toBeNull();
@@ -416,7 +421,7 @@ describe('paper doll sheet', () => {
     openTab(host, 'Code');
     const before = host.querySelector('.detail')!.textContent;
 
-    click(byText(host, '.sidebar .ui-chip', 'Roll the mods again'));
+    click(byText(host, '.sidebar .ui-button', 'Roll the mods again'));
     expect(host.querySelector('.detail')!.textContent).not.toBe(before);
     expect(title(host)).toBe('Heavy Belt');
   });
@@ -455,6 +460,7 @@ describe('paper doll sheet', () => {
 
   it("draws the two-handed crossbow's ghost in its empty off hand, and lets a passive's off hand in", async () => {
     const host = await open();
+    openFilters(host);
     const ghost = () => doll(host).querySelector('[data-slot="Offhand1"] img.poe2-paperdoll-ghost');
     const chip = (label: string) => byText(host, '.sidebar .ui-chip', label)!;
 
@@ -481,6 +487,7 @@ describe('paper doll sheet', () => {
 
   it('lists the example\'s items the scene does not draw, until the character has the slot', async () => {
     const host = await open();
+    openFilters(host);
     const unshown = () => host.querySelector('.sidebar .unshown')?.textContent ?? null;
 
     expect(unshown()).toBe('Not drawn: Ring3 (not unlocked), Ring1 (no such slot)');

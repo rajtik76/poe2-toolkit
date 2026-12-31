@@ -351,7 +351,7 @@ describe('TreeScreen', () => {
     expect(rows(host)).toHaveLength(3);
     // One that is on stays under the search with a cross, the menu closed or not.
     click(keystone);
-    click(host.querySelector('[aria-label="Remove the filter keystone"]'));
+    click(host.querySelector('[aria-label="Turn off keystone"]'));
     expect(rows(host)).toHaveLength(3);
   });
 

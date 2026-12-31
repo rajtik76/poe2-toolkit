@@ -6,7 +6,7 @@ import { augmentCode } from '../src/augments/augmentCode';
 import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, change, click, flush, openTab, press, render, until } from './dom';
+import { byText, change, click, flush, openFilters, openTab, press, render, until } from './dom';
 import { byId, item, itemSheetFiles } from './itemFixture';
 import { RUNE, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -132,6 +132,7 @@ describe('augments sheet', () => {
     expect(host.querySelectorAll('.item-grid button')).toHaveLength(4);
     expect(host.querySelector('.detail')!.textContent).toContain('rune-extractor reads every rune');
 
+    openFilters(host);
     click(byText(host, '.ui-chip', 'Idol'));
     expect(rows(host)).toEqual(['Idol of Maxarius']);
     click(byText(host, '.ui-chip', 'Idol'));
@@ -168,6 +169,9 @@ describe('augments sheet', () => {
     expect(box.value).toBe('');
     expect(options()).toEqual(['Boots', 'Sceptres', 'Armour', 'Martial Weapon']);
     key('Escape');
+    // One that is on goes by its cross under the search.
+    click(host.querySelector('[aria-label="Turn off Sceptres"]'));
+    expect(rows(host)).toEqual(['Desert Rune']);
     // The cross unchecks every value at once, and goes with them.
     expect(host.querySelector('.ui-multi-clear')!.getAttribute('aria-label')).toBe('Clear slot');
     click(host.querySelector('.ui-multi-clear'));

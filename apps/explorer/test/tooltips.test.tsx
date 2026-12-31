@@ -17,7 +17,7 @@ import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keyw
 import { tooltipStages } from '../src/tooltips/tooltipStages';
 import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
-import { byText, change, click, flush, layOutStage, openTab, render } from './dom';
+import { byText, change, click, flush, layOutStage, openFilters, openTab, render } from './dom';
 import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
 import { gem, gemFiles, gemsJson } from './gemFixture';
 import { itemFiles, itemsJson } from './itemFixture';
@@ -232,6 +232,7 @@ describe('augment tooltips', () => {
     expect(host.querySelector('.node-columns')?.textContent).toContain('Type');
     expect(byText(host, '.node-row .name', 'Desert Rune')?.closest('button')?.querySelector('.id')?.textContent).toBe('Rune');
 
+    openFilters(host);
     click(chip('Idol'));
     expect(names()).toEqual(['Idol of Maxarius']);
     click(chip('Idol'));
@@ -460,6 +461,7 @@ describe('item tooltips', () => {
     expect(asked).toContain('/d/mods/mods.json');
     expect(names()).toEqual(['Crest Shield', 'Heavy Belt', "Meginord's Girdle", 'Neural Catalyst', 'Refined Neural Catalyst']);
     expect(host.querySelector('.node-columns')?.textContent).toContain('Class');
+    openFilters(host);
     click(chip('unique'));
     expect(names()).toEqual(["Meginord's Girdle"]);
     click(chip('unique'));
@@ -753,6 +755,7 @@ describe('Tooltips sheet', () => {
     const names = () => [...host.querySelectorAll('.node-row .name')].map((row) => row.textContent);
     const chips = () => [...host.querySelectorAll('.kinds button')].map((chip) => chip.textContent);
 
+    openFilters(host);
     expect(chips()).toContain('notable');
     expect(chips()).toContain('ascendancyNotable');
 
@@ -994,6 +997,7 @@ describe('Tooltips sheet', () => {
     const names = () => [...host.querySelectorAll('.node-row .name')].map((row) => row.textContent);
     const chip = (text: string) => [...host.querySelectorAll('.ui-chip')].find((item) => item.textContent === text);
 
+    openFilters(host);
     expect([...host.querySelectorAll('.ui-chip')].map((item) => item.textContent)).toEqual(['active', 'support', 'spirit', 'lineage']);
     click(chip('support'));
     expect(names()).toEqual(['Fire Attunement']);

@@ -1,9 +1,9 @@
+import { Button } from '@headlessui/react';
 import type { OffHandRule, PaperdollScene } from '@poe2-toolkit/paperdoll-scene';
 import { Chips } from '../ui/Chips';
-import { Field } from '../ui/Field';
+import { activeOf, FilterMenu } from '../ui/FilterMenu';
 import { Filters } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
-import { ChipButton } from '../ui/ToggleChip';
 import { holds } from './names';
 import { OFF_HAND_RULES, SHOWN_KINDS } from './urlState';
 import type { ShownKind } from './urlState';
@@ -55,21 +55,26 @@ export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, charm, ta
     '+1 charm slot': { on: charm, toggle: onToggleCharm },
     'runes on the body': { on: tattoos, toggle: onToggleTattoos },
   };
+  const owned = new Set(HAS.filter((what) => has[what].on));
 
   return (
     <Sidebar title={`Slots · ${scene.slots.length}`} label="slot list" onHide={onHide}>
       <Filters>
-        <Chips label="The character has" values={HAS} picked={new Set(HAS.filter((what) => has[what].on))} onToggle={(what) => has[what].toggle()} />
-        <Chips label="Beside a two-handed weapon" values={OFF_HAND_RULES} picked={new Set(rules)} onToggle={onToggleRule} name={(rule) => RULE_NAMES[rule]} />
-        <Chips label="Show, as a planner does" values={SHOWN_KINDS} picked={new Set(show)} onToggle={onToggleShow} name={(kind) => SHOWN_NAMES[kind]} />
-        <Field label="Example">
-          {() => (
-            // A row as the chips have, so the button keeps its own width.
-            <div className="kinds">
-              <ChipButton onClick={onRoll}>Roll the mods again</ChipButton>
-            </div>
-          )}
-        </Field>
+        <FilterMenu
+          label="Options"
+          active={[
+            ...activeOf(HAS, owned, (what) => has[what].toggle()),
+            ...activeOf(OFF_HAND_RULES, new Set(rules), onToggleRule, (rule) => RULE_NAMES[rule]),
+            ...activeOf(SHOWN_KINDS, new Set(show), onToggleShow, (kind) => SHOWN_NAMES[kind]),
+          ]}
+        >
+          <Chips label="The character has" values={HAS} picked={owned} onToggle={(what) => has[what].toggle()} />
+          <Chips label="Beside a two-handed weapon" values={OFF_HAND_RULES} picked={new Set(rules)} onToggle={onToggleRule} name={(rule) => RULE_NAMES[rule]} />
+          <Chips label="Show, as a planner does" values={SHOWN_KINDS} picked={new Set(show)} onToggle={onToggleShow} name={(kind) => SHOWN_NAMES[kind]} />
+        </FilterMenu>
+        <Button className="ui-button" onClick={onRoll}>
+          Roll the mods again
+        </Button>
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={picked === null} onClick={() => onPick(null)}>
         <span className="name">The whole doll</span>

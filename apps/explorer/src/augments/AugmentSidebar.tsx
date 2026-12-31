@@ -1,7 +1,9 @@
 import { Chips } from '../ui/Chips';
+import { activeOf, FilterMenu } from '../ui/FilterMenu';
 import { Filters, SearchField } from '../ui/Filters';
 import { FilterSelect } from '../ui/FilterSelect';
 import { Sidebar } from '../ui/Sidebar';
+import { toggled } from '../ui/toggled';
 import { VirtualList } from '../ui/VirtualList';
 import { AugmentIcon } from './AugmentIcon';
 import type { AugmentEntry } from './augmentQuery';
@@ -32,9 +34,16 @@ export function AugmentSidebar(props: AugmentSidebarProps) {
   return (
     <Sidebar title={`Augments · ${props.augments.length}`} label="augment list" onHide={props.onHide}>
       <Filters>
-        <SearchField label="Search name / effect" value={props.query} onChange={props.onQuery} />
-        <Chips label="Kind" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
-        <FilterSelect label="Slot" any="Any slot" values={props.slots} picked={props.pickedSlots} onChange={props.onSlots} />
+        <SearchField label="Name or effect" value={props.query} onChange={props.onQuery} />
+        <FilterMenu
+          active={[
+            ...activeOf(props.kinds, props.pickedKinds, props.onToggleKind),
+            ...activeOf(props.slots, props.pickedSlots, (slot) => props.onSlots(toggled(props.pickedSlots, slot))),
+          ]}
+        >
+          <Chips label="Kind" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
+          <FilterSelect label="Slot" any="Any slot" values={props.slots} picked={props.pickedSlots} onChange={props.onSlots} />
+        </FilterMenu>
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
         <span className="name">All augments</span>

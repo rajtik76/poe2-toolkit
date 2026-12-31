@@ -1,4 +1,5 @@
 import { Chips } from '../ui/Chips';
+import { activeOf, FilterMenu } from '../ui/FilterMenu';
 import { Filters, SearchField } from '../ui/Filters';
 import { Label } from '../ui/Label';
 import type { Segment } from '../ui/SegmentedControl';
@@ -39,11 +40,11 @@ export interface TooltipSidebarProps {
 const ROW_HEIGHT = 34;
 
 const SEARCH_LABELS: Record<TooltipList, string> = {
-  tree: 'Search name / stat / id',
-  keywords: 'Search keyword',
-  gems: 'Search name / key',
-  augments: 'Search name',
-  items: 'Search name / class',
+  tree: 'Name, stat or id',
+  keywords: 'Keyword',
+  gems: 'Name or key',
+  augments: 'Name',
+  items: 'Name or class',
 };
 
 /** The heading of a row's second column: the id, the key, an augment's type or an item's class. */
@@ -60,7 +61,11 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
     <Sidebar title={`Tooltip list · ${props.rows.length} items`} label="tooltip list" onHide={props.onHide}>
       <Filters>
         <SearchField label={SEARCH_LABELS[props.list]} value={props.query} onChange={props.onQuery} />
-        {props.chips.length > 0 && <Chips label="Show" values={props.chips} picked={props.picked} onToggle={props.onToggleChip} />}
+        {props.chips.length > 0 && (
+          <FilterMenu active={activeOf(props.chips, props.picked, props.onToggleChip)}>
+            <Chips label="Show" values={props.chips} picked={props.picked} onToggle={props.onToggleChip} />
+          </FilterMenu>
+        )}
       </Filters>
       <VirtualList
         items={props.rows}

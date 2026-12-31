@@ -91,13 +91,15 @@ runs on `poe2-toolkit.rajtik.com` alone (`data-domains`), so a local run or a co
 The menu on the left has the search box, which opens the search sheet, the
 sheets in three groups (Character, Database, Display), a card that leads to
 exile2exile, and the patch. It hides to a narrow strip; on a narrow screen it is
-a bar on top, closed on every page.
+a bar on top, closed on every page, and a sheet's drawing comes first, its list and
+detail under it.
 
 A sheet has its address: `?sheet=classes`. The tree has `?sheet=tree`, and a
 link with a passive alone (`?node=52`) opens it too. Every sheet shares one layout
 (`SheetScreen`): the bar on top with the sheet's controls, then a list, the
 drawing and the detail panel, and under the drawing a strip that says what players
-do with it in exile2exile, with a link there (`src/shell/exile.ts`). The list and
+do with it in exile2exile, with a link there (`src/shell/exile.ts`). A list's filters open from one button, the ones on kept under the search,
+each with a cross. The list and
 the detail resize by the grip on their edge (drag, or the arrow keys) and hide; the bar
 then has a button that shows them. The browser remembers the menu, the panels and their
 widths (`useStored`), as every sheet loads the page anew.
@@ -122,7 +124,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
    node grants, `grantedSkill`), and the `PlacedNode`
    from `buildScene`, plus a Code tab with the calls that produce each.
    - Left, the parts list: search by name, stat text or id, filter by node
-     kind (the Filters button; the ones on stay under the search, each with a cross), every node in a virtualised list with a sticky Name / Id header. The quests' passives are in it too, a kind of their own.
+     kind, every node in a virtualised list with a sticky Name / Id header. The quests' passives are in it too, a kind of their own.
    - Middle, `TreeView`: search hits and the picked node get a ring (a mastery, which
      takes none, its lit pattern); picking
      from the list pans to the node.
@@ -174,7 +176,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
    the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
    by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
-   - Left, what the character has of what only some have (a third weapon
+   - Left, under Options, what the character has of what only some have (a third weapon
      set, a third ring, one more charm slot, the runes on the body, whose button on
      the doll opens their panel over it) and the passives that let an off hand beside a
      two-handed weapon (Giant's Blood, Lord of the Wilds, Instruments of Power,

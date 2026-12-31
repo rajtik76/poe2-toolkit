@@ -466,6 +466,7 @@
 
 /* A sidebar's search and filters: the filters' button beside the search, anything else on lines of its own. */
 .filters {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 10px 8px;
@@ -503,6 +504,7 @@
   height: 100%;
   padding: 0 16px;
   text-align: left;
+  text-decoration: none;
   background: none;
   border: 0;
 }
@@ -926,6 +928,10 @@
   align-self: flex-start;
 }
 
+.item-stage .caption {
+  margin-inline: 0;
+}
+
 .item-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
@@ -1266,8 +1272,8 @@
   }
 }
 
-/* Narrow screens (the same breakpoint as in ui.css): the page scrolls, and list, canvas and detail stack in that
-   order instead of sitting side by side. */
+/* Narrow screens (the same breakpoint as in ui.css): the page scrolls, and the drawing, the list and the
+   detail stack in that order instead of sitting side by side. */
 
 @media (max-width: 900px) {
   .page {
@@ -1341,6 +1347,11 @@
 
   .drawing {
     flex: none;
+  }
+
+  /* The drawing first, then its list. The search has no drawing: its box comes before its hits. */
+  .drawing:has(> .exile-strip) {
+    order: -1;
   }
 
   .canvas {

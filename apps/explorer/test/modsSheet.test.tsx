@@ -8,7 +8,7 @@ import { fittingBases, modLines, modOnBase, rollOf } from '../src/mods/modBuild'
 import { modCode } from '../src/mods/modCode';
 import { findMods, generationTypes, modDomains, modEntries, modTags } from '../src/mods/modQuery';
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
-import { byText, change, click, flush, openTab, press, render, until } from './dom';
+import { byText, change, click, flush, openFilters, openTab, press, render, until } from './dom';
 import { ID, itemSheetFiles } from './itemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -214,14 +214,15 @@ describe('mods sheet', () => {
     // A mod without a name: its key once, as its name.
     expect(byText(host, '.mod-row', 'Unused')!.querySelector('.mod-head')!.textContent).toBe('UnusedUnique');
 
-    const [domain, generation] = host.querySelectorAll<HTMLElement>('.ui-multi-toggle');
+    openFilters(host);
+    const [domain, generation, tag] = host.querySelectorAll<HTMLElement>('.ui-multi-toggle');
 
     click(generation);
     await until(() => host.querySelector('.ui-multi-list') !== null);
     press(byText(host, '.ui-multi-option', 'Suffix'));
     await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(1);
-    press(byText(host, '.ui-multi-option', 'Suffix'));
+    click(host.querySelector('[aria-label="Turn off Suffix"]'));
     act(() => host.querySelectorAll('.ui-multi-box')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await until(() => host.querySelector('.ui-multi-list') === null);
     click(domain);
@@ -229,6 +230,19 @@ describe('mods sheet', () => {
     press(byText(host, '.ui-multi-option', 'Item'));
     await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
+    click(host.querySelector('[aria-label="Turn off Item"]'));
+    act(() => host.querySelectorAll('.ui-multi-box')[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await until(() => host.querySelector('.ui-multi-list') === null);
+    click(tag);
+    await until(() => host.querySelector('.ui-multi-list') !== null);
+    const option = host.querySelector('.ui-multi-option')!;
+    const name = option.textContent;
+
+    press(option);
+    await flush();
+    click(host.querySelector(`[aria-label="Turn off ${name}"]`));
+    expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
+    expect(host.querySelector('.ui-active-filters')).toBeNull();
 
     click(byText(host, '.mod-row', 'IncreasedMana1'));
     expect(window.location.search).toBe('?sheet=mods&mod=IncreasedMana1');

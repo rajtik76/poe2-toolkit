@@ -2,7 +2,7 @@ import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, change, click, flush, openTab, render, unmountAll } from './dom';
+import { byText, change, click, flush, openFilters, openTab, render, unmountAll } from './dom';
 import { gemFiles } from './gemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -111,6 +111,7 @@ describe('GemsScreen', () => {
     expect(window.location.search).toBe('?sheet=gems');
 
     // Closing the card keeps the search and the filters, as the bundle row does.
+    openFilters(host);
     click(chip(host, 'active'));
     click(host.querySelector('.gem-grid [aria-label="Ice Nova"]'));
     click(host.querySelector('[aria-label="Close the gem, back to all gems"]'));
@@ -339,6 +340,7 @@ describe('GemsScreen', () => {
     change(host.querySelector('input[type=search]'), 'fire');
     expect(rows(host)).toEqual(['Fire Attunement']);
     change(host.querySelector('input[type=search]'), '');
+    openFilters(host);
     click(chip(host, 'active'));
     expect(rows(host)).toEqual(['Bare', 'Ice Nova']);
     click(chip(host, 'g'));
@@ -347,7 +349,7 @@ describe('GemsScreen', () => {
     expect(chip(host, 'active')?.className).toBe('ui-chip');
     expect(host.querySelectorAll('.gem-grid li')).toHaveLength(1);
     click(chip(host, 'active'));
-    click(chip(host, 'g'));
+    click(host.querySelector('[aria-label="Turn off color g"]'));
     expect(rows(host)).toHaveLength(4);
   });
 

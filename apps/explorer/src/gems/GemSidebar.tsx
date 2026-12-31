@@ -1,5 +1,6 @@
 import type { GemColor, GemType } from '@poe2-toolkit/gem-extractor';
 import { Chips } from '../ui/Chips';
+import { activeOf, FilterMenu } from '../ui/FilterMenu';
 import { Filters, SearchField } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
 import { VirtualList } from '../ui/VirtualList';
@@ -31,9 +32,11 @@ export function GemSidebar(props: GemSidebarProps) {
   return (
     <Sidebar title={`Gems · ${props.gems.length}`} label="gem list" onHide={props.onHide}>
       <Filters>
-        <SearchField label="Search name / tag / key" value={props.query} onChange={props.onQuery} />
-        <Chips label="Type" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
-        <Chips label="Color" values={props.colors} picked={props.pickedColors} onToggle={props.onToggleColor} tint={gemColorClass} />
+        <SearchField label="Name, tag or key" value={props.query} onChange={props.onQuery} />
+        <FilterMenu active={[...activeOf(props.kinds, props.pickedKinds, props.onToggleKind), ...activeOf(props.colors, props.pickedColors, props.onToggleColor, (color) => `color ${color}`)]}>
+          <Chips label="Type" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
+          <Chips label="Color" values={props.colors} picked={props.pickedColors} onToggle={props.onToggleColor} tint={gemColorClass} />
+        </FilterMenu>
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
         <span className="name">Bundle</span>

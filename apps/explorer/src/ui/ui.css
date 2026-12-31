@@ -196,7 +196,7 @@
   border-color: var(--paper);
 }
 
-/* A list's filters behind a button: the panel lies over the drawing, the filters that are on stay under the search. */
+/* A list's filters, or the doll's options, behind a button: the panel lies over the drawing, the filters that are on stay under the search. */
 
 .ui-filter-menu {
   position: relative;
@@ -226,6 +226,12 @@
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: 10px;
+}
+
+/* A dropdown in it opens past its edge. */
+.ui-filter-panel:has(.ui-multi) {
+  width: min(320px, 80vw);
+  overflow: visible;
 }
 
 .ui-active-filters {
@@ -471,6 +477,19 @@
 
   .ui-grip {
     display: none;
+  }
+
+  /* As wide as the list, whose button is at the right edge. */
+  .ui-filter-menu {
+    position: static;
+  }
+
+  .ui-filter-panel,
+  .ui-filter-panel:has(.ui-multi) {
+    top: 100%;
+    right: 14px;
+    left: 14px;
+    width: auto;
   }
 }
 

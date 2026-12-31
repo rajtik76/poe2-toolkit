@@ -9,26 +9,26 @@ export interface ActiveFilter {
 }
 
 /** The values picked of one filter, each as an active filter. */
-export function activeOf<T extends string>(values: readonly T[], picked: ReadonlySet<T>, onToggle: (value: T) => void): ActiveFilter[] {
-  return values.filter((value) => picked.has(value)).map((value) => ({ label: value, onRemove: () => onToggle(value) }));
+export function activeOf<T extends string>(values: readonly T[], picked: ReadonlySet<T>, onToggle: (value: T) => void, name: (value: T) => string = String): ActiveFilter[] {
+  return values.filter((value) => picked.has(value)).map((value) => ({ label: name(value), onRemove: () => onToggle(value) }));
 }
 
 /** A list's filters behind one button, Headless UI's Popover, so the list keeps its room; the ones that are on stay in sight, each with a cross. */
-export function FilterMenu({ active, children }: { active: readonly ActiveFilter[]; children: ReactNode }) {
+export function FilterMenu({ label = 'Filters', active, children }: { label?: string; active: readonly ActiveFilter[]; children: ReactNode }) {
   return (
     <>
       <Popover className="ui-filter-menu">
         <PopoverButton className="ui-button">
           <FilterIcon />
-          Filters
+          {label}
         </PopoverButton>
         <PopoverPanel className="ui-filter-panel">{children}</PopoverPanel>
       </Popover>
       {active.length > 0 && (
-        <div className="ui-active-filters" role="group" aria-label="Filters that are on">
-          {active.map(({ label, onRemove }) => (
-            <Button key={label} className="ui-active-filter" aria-label={`Remove the filter ${label}`} onClick={onRemove}>
-              {label}
+        <div className="ui-active-filters" role="group" aria-label={`${label} that are on`}>
+          {active.map(({ label: name, onRemove }) => (
+            <Button key={name} className="ui-active-filter" aria-label={`Turn off ${name}`} onClick={onRemove}>
+              {name}
               <CrossIcon />
             </Button>
           ))}
