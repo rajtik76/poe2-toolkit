@@ -182,6 +182,16 @@ coordinates, the window less its scrollbars (the root's client area) cut down
 by each ancestor that clips its content, with `EDGE_MARGIN` (8 px) to keep
 from its edge.
 
+A bar of your app fixed over the page covers what lies under it. Say how much of the window it takes, on any
+element round the tooltips, and they and their popups keep out of it:
+
+```css
+:root {
+  --poe2-tooltip-inset-top: 28px;
+  --poe2-tooltip-inset-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+}
+```
+
 ### A tooltip in a view of your own
 
 `useHoverTooltip` is the whole of it for a view of a game panel, as
@@ -302,6 +312,7 @@ from its own stylesheet, without a prop:
 | --- | --- |
 | `--poe2-tooltip-colour-<tag>` | the game's colour of that tag, from `data.colours` (`--poe2-tooltip-colour-magic`: `#8888ff`) |
 | `--poe2-tooltip-scale` | `1`, the size of the whole tooltip: `1.5` makes its text, its art, its pin and its popups half as large again. On any element round it. The window still bounds a popup, and the tooltip `useHoverTooltip` places |
+| `--poe2-tooltip-inset-top`, `--poe2-tooltip-inset-bottom` | `0px`, what the app's fixed bars take of the window at its top and bottom: any length, not a percentage |
 | `--poe2-tooltip-font-size` | the page's; set it so keyword popups (`1rem` otherwise) match the tooltip |
 | `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it. The tooltip sets no common ligatures: Fontin's Italic, Bold and SmallCaps cuts lack the "ffi" one, which a browser would draw as a gap ("Su x" for "Suffix") |
 | `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |

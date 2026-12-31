@@ -59,7 +59,7 @@ describe('clipBounds', () => {
       [panel, { overflowX: 'visible', overflowY: 'auto' }],
     ]);
     vi.spyOn(window, 'getComputedStyle').mockImplementation(
-      (element) => (styles.get(element) ?? { overflowX: 'visible', overflowY: 'visible' }) as CSSStyleDeclaration,
+      (element) => ({ overflowX: 'visible', overflowY: 'visible', getPropertyValue: () => '', ...styles.get(element) }) as CSSStyleDeclaration,
     );
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       return (this === outer ? { left: 100, top: 0, right: 1300, bottom: 700 } : { left: 300, top: 50, right: 900, bottom: 1000 }) as DOMRect;
@@ -67,6 +67,35 @@ describe('clipBounds', () => {
 
     expect(clipBounds(word)).toEqual({ left: 300, top: 50, right: 900, bottom: 700 });
     outer.remove();
+  });
+
+  it("leaves the app's bars out, and the element's own style as it was", () => {
+    Object.assign(window, { innerWidth: 1000, innerHeight: 800 });
+    const word = document.createElement('span');
+
+    word.style.setProperty('scroll-margin-top', '5px');
+    document.body.append(word);
+
+    const asked: string[] = [];
+
+    // jsdom works out no var(): the browser's answer to what the element is set to.
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      () =>
+        ({
+          overflowX: 'visible',
+          overflowY: 'visible',
+          getPropertyValue: (property: string) => {
+            asked.push(word.style.getPropertyValue(property));
+
+            return property === 'scroll-margin-top' ? '28px' : '56.5px';
+          },
+        }) as unknown as CSSStyleDeclaration,
+    );
+
+    expect(clipBounds(word)).toEqual({ left: 0, top: 28, right: 1000, bottom: 743.5 });
+    expect(asked).toEqual(['var(--poe2-tooltip-inset-top, 0px)', 'var(--poe2-tooltip-inset-bottom, 0px)']);
+    expect([word.style.getPropertyValue('scroll-margin-top'), word.style.getPropertyValue('scroll-margin-bottom')]).toEqual(['5px', '']);
+    word.remove();
   });
 
   it("leaves the window's scrollbars out: the root's client area, not the window's", () => {

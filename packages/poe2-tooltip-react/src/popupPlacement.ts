@@ -1,6 +1,6 @@
 /**
  * Where a keyword popup goes so it stays in view: below its word, moved left, narrowed or opened above when it would
- * leave the area it can be seen in. That area is the window, cut down by every ancestor that clips its content
+ * leave the area it can be seen in. That area is the window less the app's insets, cut down by every ancestor that clips its content
  * (`overflow` other than visible): a tooltip in a scrolling panel keeps its popups inside the panel.
  */
 
@@ -27,12 +27,31 @@ export const EDGE_MARGIN = 8;
 const CLIPPING = /(hidden|auto|scroll|clip)/;
 
 /**
- * The part of the window `element` can be seen in: the window less its scrollbars (the root's client area), cut down by
- * each ancestor that clips its content.
+ * What the app's own bars take of the window (`--poe2-tooltip-inset-top`, `-bottom`), in pixels. A custom property is
+ * computed as the text it was set to, `calc(3rem + 4px)`: a real one, which moves nothing here, has the browser work it out.
+ */
+function inset(element: Element, side: 'top' | 'bottom'): number {
+  const { style } = element as HTMLElement | SVGElement;
+  const property = `scroll-margin-${side}`;
+  const own = style.getPropertyValue(property);
+
+  style.setProperty(property, `var(--poe2-tooltip-inset-${side}, 0px)`);
+
+  // None where the browser knows no such property (jsdom).
+  const length = Number.parseFloat(getComputedStyle(element).getPropertyValue(property)) || 0;
+
+  style.setProperty(property, own);
+
+  return length;
+}
+
+/**
+ * The part of the window `element` can be seen in: the window less its scrollbars (the root's client area) and the app's
+ * insets, cut down by each ancestor that clips its content.
  */
 export function clipBounds(element: Element): Bounds {
   const root = document.documentElement;
-  let bounds: Bounds = { left: 0, top: 0, right: root.clientWidth, bottom: root.clientHeight };
+  let bounds: Bounds = { left: 0, top: inset(element, 'top'), right: root.clientWidth, bottom: root.clientHeight - inset(element, 'bottom') };
 
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     const style = getComputedStyle(parent);

@@ -21,6 +21,8 @@ export const REACT_STAGE = {
   cssVariables: {
     '--poe2-tooltip-colour-<tag>': "the game's colour of the tag",
     '--poe2-tooltip-scale': '1',
+    '--poe2-tooltip-inset-top': '0px',
+    '--poe2-tooltip-inset-bottom': '0px',
     '--poe2-tooltip-font': 'serif',
     '--poe2-tooltip-font-size': "the page's",
     '--poe2-tooltip-line-height': "the game's for each kind: 1.18 on an item",

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `--poe2-tooltip-inset-top` and `--poe2-tooltip-inset-bottom`: what the app's fixed bars take of the window. `clipBounds`
+  leaves it out, so the tooltips and their popups keep out from under them (#185).
 - `--poe2-tooltip-scale`: the size of the whole tooltip with its popups, `1.5` for half as large again.
 - "(?)" after a line that is no known modifier of the game (tooltip-core's `Span.unrecognised`), always, which says so in
   a popup under the pointer or on a tap. Its colour is `--poe2-tooltip-unrecognised-colour` (#182).

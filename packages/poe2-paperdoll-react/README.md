@@ -124,7 +124,7 @@ The tooltip shows while the pointer or the focus is on an item or a socket
 own),
 beside it and never over it, as the game's: right or left (first the side of
 the panel with more room), else below or above, the first that fits in the
-area it can be seen in (tooltip-react's `clipBounds`: the window less its scrollbars, cut down by
+area it can be seen in (tooltip-react's `clipBounds`: the window less its scrollbars and the app's `--poe2-tooltip-inset-top` and `-bottom`, cut down by
 any ancestor that clips its content), slid along that side to stay in it;
 one that fits on no side is moved into that area, over what it is about rather
 than out of sight (`placeTooltip`, exported); placed again whenever its size
