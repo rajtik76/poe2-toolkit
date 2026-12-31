@@ -1,8 +1,9 @@
+import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, checkTooltip, itemProperties, itemSkillLines } from '../src/index.js';
-import type { ItemTooltipInput, TooltipData, TooltipInput, TooltipItemGrantedSkill, TooltipRarity } from '../src/index.js';
-import { augment, augmentInput, byIds, DATA, DESCRIPTIONS, gem, gemInput, item, level, mod, scaling, sockets } from './fixture.js';
+import type { ItemTooltipInput, TooltipData, TooltipInput, TooltipItemGrantedSkill, TooltipRarity, TooltipTree } from '../src/index.js';
+import { augment, augmentInput, byIds, DATA, DESCRIPTIONS, gem, gemInput, item, level, mod, node, scaling, sockets } from './fixture.js';
 import type { ItemEntriesInput } from './fixture.js';
 
 const FIRE = 'SkillGemPurityOfFire';
@@ -458,6 +459,58 @@ describe('a gem', () => {
   });
 });
 
+/** A plain passive, one with a pick, an attribute one with an option passive 9 opens, and a quest's reward of two. */
+const TREE: TooltipTree = {
+  nodes: {
+    1: node({ skill: 1, name: 'Plain' }),
+    3: node({ skill: 3, name: 'Covenant', isMultipleChoiceVariant: true, options: [{ id: 31, name: 'Blood', stats: [], icon: '' }] }),
+    4: node({
+      skill: 4, name: 'Attribute', isAttribute: true,
+      options: [{ id: 41, name: 'Strength', stats: ['+5 to Strength'], icon: '' }],
+      conditionalOptions: [{ id: 42, name: 'Damage', stats: ['5% increased Damage'], icon: '', unlockNodes: [9] }],
+    }),
+  },
+  questRewards: [
+    { skill: 40, name: 'Draught', stats: [] },
+    { skill: 41, name: 'Draught of Stone', stats: ['Stone'], choiceOf: 40 },
+  ],
+};
+
+describe('a pick of the build', () => {
+  type Pick = Omit<BuildAllocation, 'allocated'> & { allocated?: number[] };
+
+  it.each<[string, 'node' | 'questReward', number, Pick, Pick, object]>([
+    ['a passive without picks', 'node', 1, { variantChoices: { 1: 77 } }, {}, { code: 'unknown-id', path: 'allocation.variantChoices[1]', id: '77' }],
+    ['a passive without the pick', 'node', 3, { allocated: [3], variantChoices: { 3: 77 } }, { allocated: [3] }, { code: 'unknown-id', path: 'allocation.variantChoices[3]', id: '77' }],
+    ['a passive that is no attribute', 'node', 1, { attributeChoices: { 1: 'str' } }, {}, { code: 'unknown-id', path: 'allocation.attributeChoices[1]', id: 'str' }],
+    ['an attribute without that one', 'node', 4, { attributeChoices: { 4: 'dex' } }, {}, { code: 'unknown-id', path: 'allocation.attributeChoices[4]', id: 'dex' }],
+    ['an attribute without the pick', 'node', 4, { variantChoices: { 4: 77 } }, {}, { code: 'unknown-id', path: 'allocation.variantChoices[4]', id: '77' }],
+    [
+      'an option its passive does not open', 'node', 4, { attributeChoices: { 4: 'str' }, variantChoices: { 4: 42 } }, { attributeChoices: { 4: 'str' } },
+      { code: 'locked-choice', path: 'allocation.variantChoices[4]', id: '42' },
+    ],
+    ['a quest reward without the pick', 'questReward', 40, { allocated: [40], variantChoices: { 40: 77 } }, { allocated: [40] }, { code: 'unknown-id', path: 'allocation.variantChoices[40]', id: '77' }],
+  ])('is left out where the game does not offer it: %s', (_, kind, id, wrong, without, reason) => {
+    const given = (allocation: Pick): Extract<TooltipInput, { kind: 'node' | 'questReward' }> => ({ kind, id, tree: TREE, allocation: { allocated: [], ...allocation } });
+    const problems = [{ severity: 'error', ...reason }];
+    const clean = buildTooltip(given(without), DATA);
+    const shown = buildTooltip({ ...given(wrong), showProblems: true }, DATA);
+    const pick = (reason as { id: string }).id;
+
+    expect(clean.problems).toEqual([]);
+    expect(checkTooltip(given(wrong), DATA)).toEqual({ canBuild: true, problems });
+    expect(buildTooltip(given(wrong), DATA)).toEqual({ ...clean, problems });
+    expect(shown.sections).toEqual([...clean.sections, [[{ text: `Invalid choice: ${pick}`, colour: 'magic' }]]]);
+    expect(shown.sectionStyles?.length).toBe(clean.sectionStyles && shown.sections.length);
+  });
+
+  it('of another passive is no problem of this one', () => {
+    const allocation: BuildAllocation = { allocated: [], variantChoices: { 3: 77 }, attributeChoices: { 1: 'str' } };
+
+    expect(checkTooltip({ kind: 'node', id: 4, tree: TREE, allocation }, DATA)).toEqual({ canBuild: true, problems: [] });
+  });
+});
+
 describe('a tooltip of something the data does not have', () => {
   it.each<[string, TooltipInput, object]>([
     ['a gem', { ...gemInput({ gem: gem() }), id: 'Nonsense' }, { code: 'unknown-id', path: 'id', id: 'Nonsense' }],
@@ -465,6 +518,16 @@ describe('a tooltip of something the data does not have', () => {
     ['a gem without an id', { ...gemInput({ gem: gem() }), id: undefined as never }, { code: 'missing-id', path: 'id' }],
     ['an augment', { ...augmentInput({ name: 'Rune', augment: augment() }), id: 'Nonsense' }, { code: 'unknown-id', path: 'id', id: 'Nonsense' }],
     ['a keyword', { kind: 'keyword', id: 'Nonsense' }, { code: 'unknown-id', path: 'id', id: 'Nonsense' }],
+    ['a keyword without an id', { kind: 'keyword', id: undefined as never }, { code: 'missing-id', path: 'id' }],
+    ['a passive', { kind: 'node', id: 999, tree: TREE }, { code: 'unknown-id', path: 'id', id: '999' }],
+    ['a passive named as the prototype is', { kind: 'node', id: 'constructor' as never, tree: TREE }, { code: 'unknown-id', id: 'constructor' }],
+    ['a passive without an id', { kind: 'node', id: undefined as never, tree: TREE }, { code: 'missing-id', path: 'id' }],
+    ['a quest reward given for a passive', { kind: 'node', id: 40, tree: TREE }, { code: 'unknown-id', path: 'id', id: '40' }],
+    ['a quest reward', { kind: 'questReward', id: 999, tree: TREE }, { code: 'unknown-id', path: 'id', id: '999' }],
+    ['a quest reward without an id', { kind: 'questReward', id: undefined as never, tree: TREE }, { code: 'missing-id', path: 'id' }],
+    ['a passive given for a quest reward', { kind: 'questReward', id: 1, tree: TREE }, { code: 'unknown-id', path: 'id', id: '1' }],
+    ['one choice of a quest reward', { kind: 'questReward', id: 41, tree: TREE }, { code: 'unknown-id', path: 'id', id: '41' }],
+    ['a quest reward of a tree without them', { kind: 'questReward', id: 40, tree: { nodes: {} } }, { code: 'unknown-id', path: 'id', id: '40' }],
   ])('cannot be built: %s', (_, given, reason) => {
     expect(checkTooltip(given, DATA)).toMatchObject({ canBuild: false, problems: [{ severity: 'error', ...reason }] });
     expect(() => buildTooltip(given, DATA)).toThrow();

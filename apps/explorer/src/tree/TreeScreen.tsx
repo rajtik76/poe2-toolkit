@@ -197,10 +197,11 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
     pointerType.current = event.pointerType;
   };
   const tooltipOf = (skill: number): TooltipInput | undefined => {
-    const quest = passives.get(skill);
-    const node = shownNode(data, skill, allocation);
+    if (passives.has(skill)) {
+      return { kind: 'questReward', id: skill, tree: data, allocation };
+    }
 
-    return quest ? { kind: 'questReward', ...quest } : node && { kind: 'node', node };
+    return data.nodes[skill] && { kind: 'node', id: skill, tree: data, allocation };
   };
   const hoveredInput = shown === null ? undefined : tooltipOf(shown.skill);
 

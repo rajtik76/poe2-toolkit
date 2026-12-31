@@ -2,7 +2,7 @@ import type { QualityBonus } from '@poe2-toolkit/gem-extractor/quality';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { AugmentStat, ModRaise } from '@poe2-toolkit/item-core';
 import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
-import type { NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
+import type { AscendancyDef, BuildAllocation, ClassDef, JewelPassive, NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 import type { TooltipProblem } from './problems.js';
 
 /** What a tier reads of an Abyssal bone: mod-extractor's `Bone` fits. */
@@ -362,15 +362,34 @@ export interface TooltipTab {
   tabs?: TooltipTab[];
 }
 
-/**
- * What a node's tooltip reads: a whole `TreeNode`, or only these fields, for a node known outside the tree (a planner's
- * reference to a notable carries its name, stats and kind, not its place on the tree).
- */
+/** What a passive's tooltip reads of a tree's node: a whole `TreeNode` of tree-core fits. */
 export type TooltipNode = NodeKindFlags &
-  Pick<TreeNode, 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'flavourText' | 'recipe'>;
+  Pick<TreeNode, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'flavourText' | 'recipe' | 'isMultipleChoiceVariant' | 'options' | 'conditionalOptions'>;
 
 /** What a quest reward's tooltip reads of the reward and of each choice: a `QuestReward` of tree-core fits. */
-export type TooltipQuestReward = Pick<QuestReward, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup'>;
+export type TooltipQuestReward = Pick<QuestReward, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'choiceOf'>;
+
+/** What a passive's tooltip reads of the tree, each by its skill id: tree-core's whole `TreeData` fits, and so does a part of it with the one passive. */
+export interface TooltipTree {
+  nodes: Readonly<Record<number, TooltipNode>>;
+  /** For what a class or an ascendancy shows in place of a node (`allocation.classId`, `ascendId`). */
+  classes?: readonly (Pick<ClassDef, 'id' | 'overridePairs'> & { ascendancies: readonly Pick<AscendancyDef, 'id' | 'overridePairs'>[] })[];
+  /** The notables a jewel puts in place of the tree's (Undying Hate). */
+  jewelPassives?: Readonly<Record<number, Pick<JewelPassive, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup'>>>;
+  /** The quests' passives, their choices among them. */
+  questRewards?: readonly TooltipQuestReward[];
+}
+
+/** A passive or a quest's reward by its skill id, with the tree that has it. */
+export interface PassiveTooltipInput {
+  /** The skill id: a node's key in the tree. */
+  id: number;
+  tree: TooltipTree;
+  /** The build: what its class, its ascendancy and its pick show. Without it, the passive's own text. */
+  allocation?: Pick<BuildAllocation, 'classId' | 'ascendId' | 'allocated' | 'attributeChoices' | 'variantChoices'>;
+  /** Shows the problems (`Tooltip.problems`) in the tooltip, as {@link ItemTooltipInput.showProblems} does. */
+  showProblems?: boolean;
+}
 
 /** What a gem's tooltip reads of gem-extractor's data, each part by the gem's id: its whole `GemData` fits. */
 export interface TooltipGemData {
@@ -381,10 +400,10 @@ export interface TooltipGemData {
 
 /** What {@link buildTooltip} is given. */
 export type TooltipInput =
-  /** A passive tree node, as `tree-core`'s `shownNode` gives it (the override or pick a build shows). */
-  | { kind: 'node'; node: TooltipNode }
-  /** A quest's passive as a build has it: tree-core's `QuestPassive` fits, `{ kind: 'questReward', ...passive }`. */
-  | { kind: 'questReward'; reward: TooltipQuestReward; choices?: readonly TooltipQuestReward[]; picked?: TooltipQuestReward }
+  /** A passive of the tree, or a notable a jewel puts in place of one, as the build shows it (tree-core's `shownNode`). */
+  | ({ kind: 'node' } & PassiveTooltipInput)
+  /** A quest's passive, with its choices and the build's pick (tree-core's `questPassives`). A choice is none by itself. */
+  | ({ kind: 'questReward' } & PassiveTooltipInput)
   /**
    * A gem by its id, with gem-extractor's data that has it. Without a `level`, the tooltip shows the gem's level range;
    * with one, the gem at that level.

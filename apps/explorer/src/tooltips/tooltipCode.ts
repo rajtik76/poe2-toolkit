@@ -5,11 +5,10 @@ import type { TooltipPick } from './urlState';
 function coreStep(pick: TooltipPick, unique: boolean): string {
   switch (pick.kind) {
     case 'node':
-      return `// The node as the tree shows it: a whole TreeNode, or only the fields a tooltip reads
+      return `// The passive by its skill id, and the tree that has it; allocation shows it as a build has it, with its class and picks
 const { data: raw } = await extractTree(source);
-const data = normalizeGggTree(raw, patch);
-const node = shownNode(data, ${pick.skill})!; // undefined for an id the tree does not have
-const tooltip = buildTooltip({ kind: 'node', node }, tooltipData); // Tooltip`;
+const tree = normalizeGggTree(raw, patch);
+const tooltip = buildTooltip({ kind: 'node', id: ${pick.skill}, tree }, tooltipData); // Tooltip; throws for an id the tree lacks`;
     case 'gem': {
       const key = JSON.stringify(pick.key);
       const options = [
@@ -67,7 +66,6 @@ const EXTRA: Record<TooltipPick['kind'], { imports: string; tables: string }> = 
   node: {
     imports: `
 import { extractTree, GGPK_COLUMNS as TREE_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { shownNode } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';`,
     tables: '[...TOOLTIP_COLUMNS, ...TREE_COLUMNS]',
   },

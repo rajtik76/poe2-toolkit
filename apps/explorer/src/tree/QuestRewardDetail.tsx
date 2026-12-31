@@ -1,6 +1,6 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
-import type { BuildAllocation, QuestPassive, QuestReward } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, QuestPassive, QuestReward, TreeData } from '@poe2-toolkit/tree-core';
 import type { PlacedQuestReward } from '@poe2-toolkit/tree-scene';
 import { QUEST_REWARDS_HOW_IT_WORKS } from '../docs/howItWorks';
 import { ImageStrip } from '../inspector/ImageStrip';
@@ -24,6 +24,7 @@ export interface QuestRewardDetailProps {
   stages: QuestRewardStages;
   sprites: readonly StripImage[];
   patch: string;
+  data: TreeData;
   allocation: BuildAllocation;
   tooltips: TooltipKit | null;
   /** The reward or one of its choices, by skill id: what tree-core's `toggleQuestReward` is called with. */
@@ -32,7 +33,7 @@ export interface QuestRewardDetailProps {
 }
 
 /** The picked quest reward: its tooltip, whether the build has it and with which choice, then its stages. */
-export function QuestRewardDetail({ stages: { exported, core, placed }, sprites, patch, allocation, tooltips, onToggle, onHide }: QuestRewardDetailProps) {
+export function QuestRewardDetail({ stages: { exported, core, placed }, sprites, patch, data, allocation, tooltips, onToggle, onHide }: QuestRewardDetailProps) {
   const { skill, reward, choices, taken, picked } = core;
   const shown = picked ?? reward;
   // The one a build has: the reward without a choice, else the picked one.
@@ -46,7 +47,7 @@ export function QuestRewardDetail({ stages: { exported, core, placed }, sprites,
           <StatBlock label="Stats · game text" stats={shown.stats} />
         ) : (
           <div className="panel-tooltip">
-            <TooltipView tooltip={buildTooltip({ kind: 'questReward', ...core }, tooltips.data)} data={tooltips.data} artUrl={tooltips.artUrl} />
+            <TooltipView tooltip={buildTooltip({ kind: 'questReward', id: skill, tree: data, allocation }, tooltips.data)} data={tooltips.data} artUrl={tooltips.artUrl} />
           </div>
         )}
         <div className="socket-jewel">

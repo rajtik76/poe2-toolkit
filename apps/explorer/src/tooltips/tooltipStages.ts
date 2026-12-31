@@ -13,7 +13,7 @@ import type { TooltipPick } from './urlState';
 export interface TooltipStages {
   title: string;
   badges: string[];
-  /** What buildTooltip is given: the node as a build shows it, a gem's entries, an augment, an item, or a keyword id. */
+  /** What buildTooltip is given: a passive's id and its node, a gem's entries, an augment, an item, or a keyword id. */
   input: TooltipInput;
   tooltip: Tooltip;
   /** The parts of tooltips.json the tooltip draws with. */
@@ -132,7 +132,8 @@ export function tooltipStages(
     return null;
   }
 
-  const input: TooltipInput = { kind: 'node', node };
+  // The one passive of the tree: the whole would fill the panel's JSON.
+  const input: TooltipInput = { kind: 'node', id: pick.skill, tree: { nodes: { [pick.skill]: node } } };
   const tooltip = buildTooltip(input, tooltips);
 
   return withUse({ title: node.name, badges: [classifyNode(node), String(pick.skill)], input }, tooltip, tooltips);

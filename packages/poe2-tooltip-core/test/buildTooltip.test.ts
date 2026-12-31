@@ -1,22 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, NODE_FRAMES } from '../src/index.js';
-import { DATA, node } from './fixture.js';
+import type { TooltipNode } from '../src/index.js';
+import { DATA, node, nodeInput } from './fixture.js';
 
 describe('buildTooltip for a passive node', () => {
   it('titles the node, lists its marked-up stats and its flavour, and draws its kind\'s header', () => {
     const tooltip = buildTooltip(
-      {
-        kind: 'node',
-        node: node({
-          name: 'Heavy Blow',
-          isNotable: true,
-          stats: ['20% increased Damage with Hits', 'Two\nlines'],
-          statsMarkup: ['20% increased Damage with [Hit|Hits]', 'Two\nlines'],
-          flavourText: 'Old words',
-          recipe: ['Fear', 'Ire', 'Unknown'],
-        }),
-      },
+      nodeInput({
+        name: 'Heavy Blow',
+        isNotable: true,
+        stats: ['20% increased Damage with Hits', 'Two\nlines'],
+        statsMarkup: ['20% increased Damage with [Hit|Hits]', 'Two\nlines'],
+        flavourText: 'Old words',
+        recipe: ['Fear', 'Ire', 'Unknown'],
+      }),
       DATA,
     );
 
@@ -38,35 +36,70 @@ describe('buildTooltip for a passive node', () => {
       // An item the data does not know is left out.
       anointment: [DATA.anointments['Fear'], DATA.anointments['Ire']],
       align: 'left',
+      problems: [],
     });
   });
 
   it('reads the plain stats without marked-up lines and leaves out empty sections', () => {
-    const tooltip = buildTooltip({ kind: 'node', node: node({ stats: ['+5 to Strength'] }) }, DATA);
+    const tooltip = buildTooltip(nodeInput({ stats: ['+5 to Strength'] }), DATA);
 
     expect(tooltip.frame).toBe('normal');
     expect(tooltip.sections).toEqual([[[{ text: '+5 to Strength', colour: 'magic' }]]]);
-    expect(buildTooltip({ kind: 'node', node: node({ isJewelSocket: true }) }, DATA).sections).toEqual([]);
+    expect(buildTooltip(nodeInput({ isJewelSocket: true }), DATA).sections).toEqual([]);
   });
 
   it('gives a jewel socket and a keystone their own header and an ascendancy notable the notable one', () => {
-    expect(buildTooltip({ kind: 'node', node: node({ isJewelSocket: true }) }, DATA).header).toBe(DATA.art.passive.headers.jewel);
-    expect(buildTooltip({ kind: 'node', node: node({ isJewelSocket: true, name: 'Hit Socket', nameMarkup: '[Hit] Socket' }) }, DATA).title).toEqual([
+    expect(buildTooltip(nodeInput({ isJewelSocket: true }), DATA).header).toBe(DATA.art.passive.headers.jewel);
+    expect(buildTooltip(nodeInput({ isJewelSocket: true, name: 'Hit Socket', nameMarkup: '[Hit] Socket' }), DATA).title).toEqual([
       { text: 'Hit', colour: 'skillpopuptitle', keyword: 'Hit' },
       { text: ' Socket', colour: 'skillpopuptitle' },
     ]);
-    expect(buildTooltip({ kind: 'node', node: node({ isKeystone: true }) }, DATA).frame).toBe('keystone');
-    expect(buildTooltip({ kind: 'node', node: node({ isNotable: true, ascendancyName: 'Lich' }) }, DATA).frame).toBe('notable');
+    expect(buildTooltip(nodeInput({ isKeystone: true }), DATA).frame).toBe('keystone');
+    expect(buildTooltip(nodeInput({ isNotable: true, ascendancyName: 'Lich' }), DATA).frame).toBe('notable');
     expect(NODE_FRAMES.ascendancyNormal).toBe('normal');
   });
 
-  it('builds from a node known outside the tree: its name, stats and kind', () => {
-    const reference = { name: 'Heavy Blow', stats: ['20% increased Damage'], isNotable: true, recipe: ['Ire'] };
+  it('builds from a tree of that one passive, with only what a tooltip reads', () => {
+    const reference: TooltipNode = { skill: 7, name: 'Heavy Blow', stats: ['20% increased Damage'], isNotable: true, recipe: ['Ire'] };
 
-    expect(buildTooltip({ kind: 'node', node: reference }, DATA)).toMatchObject({
+    expect(buildTooltip({ kind: 'node', id: 7, tree: { nodes: { 7: reference } } }, DATA)).toMatchObject({
       frame: 'notable',
       title: [{ text: 'Heavy Blow', colour: 'skillpopuptitle' }],
       anointment: [DATA.anointments['Ire']],
+    });
+  });
+
+  it('is what the build shows there: the override of its class, its pick', () => {
+    const option = (id: number, name: string) => ({ id, name, stats: [`Of ${name}`], icon: '' });
+    const tree = {
+      nodes: {
+        1: node({ skill: 1, name: 'Base' }),
+        2: node({ skill: 2, name: 'Of the class' }),
+        3: node({ skill: 3, name: 'Covenant', isMultipleChoiceVariant: true, options: [option(31, 'Blood'), option(32, 'Bone')] }),
+        4: node({ skill: 4, name: 'Attribute', isAttribute: true, options: [option(41, 'Strength')], conditionalOptions: [{ ...option(42, 'Damage'), unlockNodes: [9] }] }),
+      },
+      classes: [{ id: 5, overridePairs: { 1: 2 }, ascendancies: [] }],
+    };
+    const title = (id: number, allocation?: object) => {
+      const tooltip = buildTooltip({ kind: 'node', id, tree, ...(allocation && { allocation: { allocated: [], ...allocation } }) }, DATA);
+
+      expect(tooltip.problems).toEqual([]);
+
+      return tooltip.title[0]!.text;
+    };
+
+    expect([title(1), title(1, { classId: 5 })]).toEqual(['Base', 'Of the class']);
+    expect([title(3), title(3, { allocated: [3] }), title(3, { allocated: [3], variantChoices: { 3: 32 } })]).toEqual(['Covenant', 'Blood', 'Bone']);
+    expect([title(4), title(4, { attributeChoices: { 4: 'str' } }), title(4, { allocated: [4, 9], variantChoices: { 4: 42 } })]).toEqual(['Attribute', 'Strength', 'Damage']);
+  });
+
+  it('has the notable a jewel puts in place of one of the tree\'s, by its own id', () => {
+    const jewelPassives = { 8: { skill: 8, name: 'Deep Venom', stats: ['More [Hit|Hits]'] } };
+
+    expect(buildTooltip({ kind: 'node', id: 8, tree: { nodes: {}, jewelPassives } }, DATA)).toMatchObject({
+      frame: 'notable',
+      title: [{ text: 'Deep Venom' }],
+      problems: [],
     });
   });
 });
@@ -96,7 +129,7 @@ describe('buildTooltip for a keyword popup', () => {
   it('throws for a key the data has no popup for, a name of the object prototype included', () => {
     expect(() => buildTooltip({ kind: 'keyword', id: 'Nope' }, DATA)).toThrow('no keyword popup "Nope"');
     expect(() => buildTooltip({ kind: 'keyword', id: 'constructor' }, DATA)).toThrow('no keyword popup "constructor"');
-    expect(buildTooltip({ kind: 'node', node: node({ recipe: ['toString'] }) }, DATA).anointment).toEqual([]);
+    expect(buildTooltip(nodeInput({ recipe: ['toString'] }), DATA).anointment).toEqual([]);
   });
 });
 
@@ -105,15 +138,18 @@ describe('buildTooltip for a quest reward', () => {
   const stone = { skill: 41, name: 'Venom Draught of Stone', stats: ['25% increased Stun Threshold'] };
   const veil = { skill: 42, name: 'Venom Draught of the Veil', stats: ['30% increased Hits', 'Second line'], statsMarkup: ['30% increased [Hit|Hits]', 'Second line'] };
 
-  it('shows one without a choice as a small passive', () => {
-    const wolf = { skill: 34, name: 'Head of the Winter Wolf', stats: ['+10% to Cold Resistance'] };
+  const wolf = { skill: 34, name: 'Head of the Winter Wolf', stats: ['+10% to Cold Resistance'] };
+  const tree = { nodes: {}, questRewards: [wolf, draught, { ...stone, choiceOf: 40 }, { ...veil, choiceOf: 40 }] };
 
-    expect(buildTooltip({ kind: 'questReward', reward: wolf }, DATA)).toEqual(buildTooltip({ kind: 'node', node: wolf }, DATA));
-    expect(buildTooltip({ kind: 'questReward', reward: wolf, choices: [] }, DATA)).not.toHaveProperty('options');
+  it('shows one without a choice as a small passive', () => {
+    const tooltip = buildTooltip({ kind: 'questReward', id: 34, tree }, DATA);
+
+    expect(tooltip).toEqual(buildTooltip(nodeInput(wolf), DATA));
+    expect(tooltip).not.toHaveProperty('options');
   });
 
   it('names one with choices by the picked one, over all of them numbered, the others dimmed', () => {
-    const tooltip = buildTooltip({ kind: 'questReward', reward: draught, choices: [stone, veil], picked: veil }, DATA);
+    const tooltip = buildTooltip({ kind: 'questReward', id: 40, tree, allocation: { allocated: [40], variantChoices: { 40: 42 } } }, DATA);
 
     expect(tooltip).toMatchObject({
       frame: 'normal',
@@ -138,7 +174,7 @@ describe('buildTooltip for a quest reward', () => {
 
   it('names one without a pick by itself, and hands the art of the options on', () => {
     const options = { row: 'row', numberFrame: 'frame', numberFramePicked: 'frame-on', numbers: ['1'], numbersPicked: ['1-on'] };
-    const tooltip = buildTooltip({ kind: 'questReward', reward: draught, choices: [stone, veil] }, { ...DATA, art: { ...DATA.art, options } });
+    const tooltip = buildTooltip({ kind: 'questReward', id: 40, tree }, { ...DATA, art: { ...DATA.art, options } });
 
     expect(tooltip.title).toEqual([{ text: 'Venom Draught', colour: 'skillpopuptitle' }]);
     expect(tooltip.options!.items.map(({ picked }) => picked)).toEqual([false, false]);

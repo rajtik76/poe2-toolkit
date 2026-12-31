@@ -71,7 +71,7 @@ export function NodePanel({ stages, sprites, patch, data, allocation, tooltips, 
   let body: ReactNode;
 
   if (questReward !== null) {
-    body = <QuestRewardDetail stages={questReward} sprites={sprites} patch={patch} allocation={allocation} tooltips={tooltips} onToggle={onQuestReward} onHide={onHide} />;
+    body = <QuestRewardDetail stages={questReward} sprites={sprites} patch={patch} data={data} allocation={allocation} tooltips={tooltips} onToggle={onQuestReward} onHide={onHide} />;
   } else if (stages === null) {
     body = (
       <>
@@ -106,7 +106,7 @@ export function NodePanel({ stages, sprites, patch, data, allocation, tooltips, 
         >
           {tooltips !== null && stages.shown !== undefined ? (
             <div className="panel-tooltip">
-              <TooltipView tooltip={buildTooltip({ kind: 'node', node: stages.shown }, tooltips.data)} data={tooltips.data} artUrl={tooltips.artUrl} />
+              <TooltipView tooltip={buildTooltip({ kind: 'node', id: stages.skill, tree: data, allocation }, tooltips.data)} data={tooltips.data} artUrl={tooltips.artUrl} />
               <a className="panel-tooltip-link" href={nodeTooltipHref(stages.skill)}>
                 Open in Tooltips
               </a>

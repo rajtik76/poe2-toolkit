@@ -47,7 +47,7 @@ import { iconFile } from '@poe2-toolkit/ggpk/icon-file'; // the browser-safe ent
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 
-const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
+const tooltip = buildTooltip({ kind: 'node', id: skill, tree }, tooltipData);
 
 <TooltipView
   tooltip={tooltip}

@@ -235,10 +235,10 @@ the items, the mods, the augments and the tooltips.
      (what `TooltipView` is handed and the CSS variables that restyle it), the
      code and the docs of all three packages. The pick is in the URL
      (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
-     `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`,
-     `?sheet=tooltips&gem=SkillGemArc&level=13&global=3`,
-     `?sheet=tooltips&augment=Desert%20Rune&bonded=1`,
-     `?sheet=tooltips&item=Heavy%20Belt&alt=1&quality=20`).
+     `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemFreezingTrap&level=2`,
+     `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemArc&level=13&global=3`,
+     `?sheet=tooltips&augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
+     `?sheet=tooltips&item=Metadata/Items/Belts/FourBelt9&alt=1&quality=20`).
 5. **Items.** An item database: every base and unique of `item-extractor`,
    with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
    - Left, the list with its icons: search by name, id (a unique's is its name in
@@ -422,7 +422,7 @@ the items, the mods, the augments and the tooltips.
      where it does not go; for a warping rune, the tags it gives each kind of
      base, `augmentTags`), Tooltip (`buildTooltip`'s output, alone and
      socketed), the code and the docs. The pick is in the URL
-     (`?sheet=augments&augment=Desert%20Rune`).
+     (`?sheet=augments&augment=Metadata/Items/SoulCores/RuneFire`).
 9. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
    them to its raw values, and its weight and tier on a base.
    - Left, the search (a name, a key or a line its row shows), the domains (Item,

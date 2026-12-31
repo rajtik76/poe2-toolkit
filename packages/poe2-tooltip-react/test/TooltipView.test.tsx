@@ -64,14 +64,19 @@ const artUrl = (sprite: string): string => `/art/${sprite}.png`;
 const NODE: Tooltip = buildTooltip(
   {
     kind: 'node',
-    node: {
-
-      name: 'Heavy Blow',
-      isNotable: true,
-      stats: ['20% increased Damage with Hits'],
-      statsMarkup: ['20% increased Damage with [Hit|Hits]'],
-      flavourText: 'Old words',
-      recipe: ['Ire', 'Fear'],
+    id: 1,
+    tree: {
+      nodes: {
+        1: {
+          skill: 1,
+          name: 'Heavy Blow',
+          isNotable: true,
+          stats: ['20% increased Damage with Hits'],
+          statsMarkup: ['20% increased Damage with [Hit|Hits]'],
+          flavourText: 'Old words',
+          recipe: ['Ire', 'Fear'],
+        },
+      },
     },
   },
   DATA,

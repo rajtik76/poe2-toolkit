@@ -11,6 +11,7 @@ export type {
   Keyword,
   Line,
   PassiveFrame,
+  PassiveTooltipInput,
   SectionStyle,
   Span,
   SupportBoxArt,
@@ -56,12 +57,14 @@ export type {
   TooltipSupportRequirement,
   TooltipSupportRow,
   TooltipTab,
+  TooltipTree,
   TooltipSkillTypes,
   TooltipWeaponRequirement,
 } from './types.js';
 export type { TooltipString } from './strings.js';
 
-export { buildTooltip, checkTooltip, NODE_FRAMES } from './buildTooltip.js';
+export { buildTooltip, checkTooltip } from './buildTooltip.js';
+export { NODE_FRAMES } from './passiveTooltip.js';
 export type { TooltipCheck } from './buildTooltip.js';
 export { TooltipInputError } from './problems.js';
 export type { TooltipProblem, TooltipProblemCode } from './problems.js';

@@ -5,7 +5,7 @@ import type { Tooltip } from './types.js';
 export type TooltipProblemCode =
   /** The data lacks what the tooltip reads: a frame, a game text, the descriptions of rolled mods. */
   | 'missing-data'
-  /** A skill or a mod given without its id: by a name, or as a line of text. */
+  /** Given without its id: a skill by a name, a mod as a line of text, the tooltip's own. */
   | 'missing-id'
   /** The data has nothing under the id. Nothing to draw where it is the tooltip's own (`path` `id`). */
   | 'unknown-id'
@@ -13,6 +13,8 @@ export type TooltipProblemCode =
   | 'out-of-range'
   /** Another number of values or ranges (`value`) than the mod has rolls (`min` and `max`, the same). */
   | 'wrong-values'
+  /** A pick the passive has, but no passive the build allocates opens it. */
+  | 'locked-choice'
   /** A skill of the game that neither the item's base nor a mod on it grants, as far as the data says. */
   | 'unverified-skill'
   /** A line of a unique given as text: no mod of the data has it. */
@@ -58,14 +60,14 @@ export function withProblems(problems: TooltipProblem[], draw: () => Tooltip): T
  *
  * @throws {TooltipInputError} without an id, or for one the data does not have: there is nothing to draw.
  */
-export function entryOf<T>(entries: Readonly<Record<string, T>>, id: string | undefined, what: string): T {
+export function entryOf<T>(entries: Readonly<Record<string, T>>, id: string | number | undefined, what: string): T {
   if (id === undefined) {
     throw new TooltipInputError(`no id of the ${what}`, [{ severity: 'error', code: 'missing-id', path: 'id' }]);
   }
 
   // Own keys only: an id like "constructor" must not find the object's prototype.
   if (!Object.hasOwn(entries, id)) {
-    throw new TooltipInputError(`no ${what} "${id}"`, [{ severity: 'error', code: 'unknown-id', path: 'id', id }]);
+    throw new TooltipInputError(`no ${what} "${id}"`, [{ severity: 'error', code: 'unknown-id', path: 'id', id: String(id) }]);
   }
 
   return entries[id]!;

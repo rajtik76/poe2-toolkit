@@ -31,14 +31,14 @@ Node 22+ or any bundler. ESM only. TypeScript types are included.
 
 ```ts
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import { shownNode } from '@poe2-toolkit/tree-core';
 
-// `skill` is a node's id, for example the one under the pointer.
-const node = shownNode(tree, skill, allocation);            // the node as the build shows it
-const tooltip = node && buildTooltip({ kind: 'node', node }, tooltipData); // undefined for an id the tree does not have
+// `skill` is a passive's skill id, for example the one under the pointer; `tree` is tree-core's TreeData.
+const tooltip = buildTooltip({ kind: 'node', id: skill, tree }, tooltipData);
+// As a build shows it: what its class or ascendancy has there, and the attribute or the variant it picked.
+buildTooltip({ kind: 'node', id: skill, tree, allocation }, tooltipData);
 
-// A node known outside the tree (a planner's reference) needs only what the tooltip reads:
-buildTooltip({ kind: 'node', node: { name: 'Life from Death', stats: ['Recover 3% of maximum Life on Kill'], isNotable: true } }, tooltipData);
+// A page that has only the passives it shows gives those as the tree:
+buildTooltip({ kind: 'node', id: skill, tree: { nodes: { [skill]: tree.nodes[skill]! } } }, tooltipData);
 ```
 
 `tooltipData` is the `data` of `extractTooltips` from the extractor. One call
@@ -99,14 +99,12 @@ writes each as a PNG named by `iconFile(reference)` from `@poe2-toolkit/ggpk`.
 
 ### A quest reward
 
-A passive a quest grants, as tree-core's `questPassives` gives it:
+A passive a quest grants, by its skill id, from the tree's `questRewards`:
 
 ```ts
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import { questPassives } from '@poe2-toolkit/tree-core';
 
-const quest = questPassives(tree, allocation).find((passive) => passive.skill === skill);
-const tooltip = quest && buildTooltip({ kind: 'questReward', ...quest }, tooltipData);
+const tooltip = buildTooltip({ kind: 'questReward', id: skill, tree, allocation }, tooltipData);
 ```
 
 One without a choice reads as a small passive. One with choices is named by the picked
@@ -603,9 +601,10 @@ sword's Parry) unless `grantedSkills` of the input names it.
 
 ### What is wrong with the input
 
-An item's mods, augments and granted skills, a gem and an augment are named by the game's
-ids and held to its data. One that fails never stops the tooltip: it is left out, the rest is
-drawn, and `problems` of the tooltip says why. `checkTooltip(input, data)` gives
+Everything a tooltip is of or shows is named by the game's ids: an item with its mods, augments
+and granted skills, a gem, an augment, a passive and its pick, a quest reward, a keyword. All of it is
+held to the data given with it. What the tooltip is of has to be there; a part that fails never
+stops the tooltip: it is left out, the rest is drawn, and `problems` of the tooltip says why. `checkTooltip(input, data)` gives
 the same without a tooltip to draw, `{ canBuild, problems }`:
 
 ```ts
@@ -653,7 +652,9 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 | `unknown-id`, `missing-id` | an augment in an item the data does not have, or without its id | left out | `Unknown augment: <id>`, `Invalid augment: missing id` |
 | `out-of-range` | a gem's `level` its data does not have; `levelFromCorruption` or `levelFromGlobalModifiers` past what corruption gives or the skill has data for | the gem over its levels; at its own level | `Invalid level` |
 | `out-of-range` | a gem's `quality` over what it takes, corrupted or not | without one | `Invalid quality` |
-| `unknown-id`, `missing-id` at `path` `id` | the tooltip's own gem, augment or keyword | none: `buildTooltip` throws | the same |
+| `unknown-id` | a build's pick (`allocation`) the passive or the quest reward does not offer | as without the pick | `Invalid choice: <id>` |
+| `locked-choice` | a pick of an attribute passive that no allocated passive opens (Traveller's Wisdom) | as without the pick | `Invalid choice: <id>` |
+| `unknown-id`, `missing-id` at `path` `id` | the tooltip's own passive, quest reward, gem, augment or keyword; a choice of a quest reward is none by itself | none: `buildTooltip` throws | the same |
 | `unknown-id` at `path` `base` or `unique` | the item's own base or unique; a unique's id given for a base, or the other way round | none: `buildTooltip` throws | the same |
 | `missing-id` at `path` `base` | an item with neither a `base` nor a `unique` | none: `buildTooltip` throws | the same |
 | `missing-data` | data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
@@ -1140,8 +1141,10 @@ throws where the data lacks the text; `hasClientString(name, data)` asks first.
 The node's name, its stat lines, its flavour text, and the items that anoint it
 (the node's `recipe`, each with its name and icon, as the game shows them by
 the title). The name and stat lines are `nameMarkup` and `statsMarkup` from
-`tree-core` when the node has them (with links), `name` and `stats` otherwise. Pass the node `shownNode` gives, and the tooltip shows the
-class override or the attribute or variant pick the build shows.
+`tree-core` when the node has them (with links), `name` and `stats` otherwise. With the build (`allocation`), they are what tree-core's
+`shownNode` gives: the class override, or the attribute or variant pick. A notable a
+jewel puts in place of one of the tree's (`tree.jewelPassives`, Undying Hate's) has a
+tooltip by its own skill id.
 
 What else a planner shows in a node's tooltip (a socketed jewel, a picker) is the
 app's, drawn below the tooltip.

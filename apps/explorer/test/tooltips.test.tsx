@@ -514,7 +514,8 @@ describe('tooltip queries and stages', () => {
     expect(stages.badges).toEqual(['notable', '200']);
     expect(stages.input).toEqual({
       kind: 'node',
-      node: data.nodes[200],
+      id: 200,
+      tree: { nodes: { 200: data.nodes[200] } },
     });
     expect(Object.keys(stages.used.colours)).toEqual(['skillpopuptitle', 'magic']);
     expect(Object.keys(stages.used.keywords)).toEqual(['Movement']);
@@ -643,13 +644,12 @@ describe('tooltip queries and stages', () => {
   });
 
   it('writes the calls for a node and for a keyword', () => {
-    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain("buildTooltip({ kind: 'node', node }");
-    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain("from '@poe2-toolkit/tree-core'");
+    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain("buildTooltip({ kind: 'node', id: 200, tree }");
+    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain("from '@poe2-toolkit/tree-core/ggg'");
     expect(tooltipCode({ kind: 'keyword', id: 'Hit' }, '1.0')).toContain('{ kind: \'keyword\', id: "Hit" }');
     expect(tooltipCode({ kind: 'keyword', id: 'Hit' }, '1.0')).not.toContain('tree-core');
     // The node's tree is built in the sample itself, and the hook runs inside a component.
-    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain('const data = normalizeGggTree(raw, patch);');
-    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain('shownNode(data, 200)!');
+    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain('const tree = normalizeGggTree(raw, patch);');
     expect(tooltipCode({ kind: 'keyword', id: 'Hit' }, '1.0')).toContain('export function PinnedTooltip() {\n  const pin = useTooltipPin();');
   });
 

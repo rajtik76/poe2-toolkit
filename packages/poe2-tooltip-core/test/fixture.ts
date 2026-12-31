@@ -229,6 +229,13 @@ export function node(extra: Partial<TreeNode> = {}): TreeNode {
   return { skill: 1, group: 1, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], name: 'Node', icon: '', stats: [], ...extra };
 }
 
+/** The input of a passive, in a tree of it alone. */
+export function nodeInput(extra: Partial<TreeNode> = {}): Extract<TooltipInput, { kind: 'node' }> {
+  const entry = node(extra);
+
+  return { kind: 'node', id: entry.skill, tree: { nodes: { [entry.skill]: entry } } };
+}
+
 export function gem(extra: Partial<TooltipGem> = {}): TooltipGem {
   return {
     name: 'Gem',

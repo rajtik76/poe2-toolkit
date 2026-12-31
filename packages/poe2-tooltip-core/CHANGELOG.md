@@ -8,6 +8,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `buildTooltip` takes a passive and a quest reward by skill id, with the tree that has them, not their objects (#182):
+  `{ kind: 'node', id, tree, allocation }` in place of `node: shownNode(tree, id, allocation)`, and
+  `{ kind: 'questReward', id, tree, allocation }` in place of `reward`, `choices` and `picked`. `tree` is tree-core's `TreeData`,
+  or a part of it with the one passive: `{ nodes: { [id]: node } }`. An id it lacks throws `TooltipInputError`, and a keyword
+  without an id has the code `missing-id`.
+- **Breaking:** a build's pick the passive does not offer is left out and listed, `unknown-id`, or `locked-choice` where no allocated
+  passive opens it (#182). `TooltipNode` needs its `skill`.
 - **Breaking:** `buildTooltip` takes an item by the ids of its `base` and its `unique`, with `items` that have them (#182), not `name`,
   `item`, `origin` and `limit`: `{ kind: 'item', base: 'Metadata/Items/Rings/FourRing1', items, mods }`. The unique's name, flavour text,
   limit and origin are its data's; `title` is a rare's or a magic item's own name. An id the data lacks throws `TooltipInputError`.
@@ -36,7 +43,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `checkTooltip(input, data)`: whether a tooltip can be built, and what is wrong or not certain about its input, each
   with a code, where it is and its id (`TooltipProblem`, #182). `Tooltip.problems` has the same.
-- `showProblems` of an item's and a gem's input: a placeholder for what was left out, "(!)" after what is not certain (#182). Off by default.
+- `PassiveTooltipInput` and `TooltipTree`. The tree's `jewelPassives` have a tooltip too, a notable's: Undying Hate's Deep Venom (#182).
+- `showProblems` of an item's, a gem's, a passive's and a quest reward's input: a placeholder for what was left out, "(!)" after what is not certain (#182). Off by default.
 - `TooltipInputError`, thrown where the data lacks what a tooltip reads, with the reasons in `problems` (#182).
 - `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
 
