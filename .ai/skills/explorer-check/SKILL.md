@@ -1,6 +1,6 @@
 ---
 name: explorer-check
-description: Check the Explorer (apps/explorer) in a real browser without a window, with one ready script - open a sheet, hover, tap as on a phone, pin a tooltip, measure a part, take a screenshot. Use before EVERY check of this repo in a browser - a tooltip, the paper doll, the skills window, the tree, a layout, a touch, a screenshot of the Explorer. Never write a Playwright script of your own and never use the Playwright MCP tools here.
+description: Check the Explorer (apps/explorer) in a real browser without a window, with one ready script - open a sheet, hover, tap as on a phone, pin a tooltip, measure a part, take a screenshot. Use before EVERY check of this repo in a browser - a tooltip, the paper doll, the skills window, the tree, a layout, a touch, a screenshot of the Explorer. Never write a Playwright script of your own for the Explorer and never open it with the Playwright MCP tools; those are for other sites (poe.ninja).
 ---
 
 # explorer-check: the Explorer in a browser, no window
@@ -14,7 +14,7 @@ order and prints after each which tooltips the page shows. It runs from the pack
 
 ## Rules
 
-- **No script of your own, no Playwright MCP tool.** A step that is missing is added to `check.mjs`, and to the table below.
+- **No script of your own, no Playwright MCP tool on the Explorer.** Those tools are for other sites (poe.ninja). A step that is missing is added to `check.mjs`, and to the table below.
 - **One question, one run.** Few steps. Two things to check are two runs.
 - **No guessing.** Addresses and parts are below. One that is not: look in `apps/explorer/src/<sheet>/urlState.ts` or the
   package's `className`s, then write it here. A part not found fails with a list of what the page has: read it.
