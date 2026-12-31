@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
-import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
 import { fittingBases, modLines, modOnBase, rollOf } from './modBuild';
@@ -88,7 +87,8 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="mods" stats={`${entries.length} mods`}>{null}</SheetBar>}
+      sheet="mods"
+      stats={`${entries.length} mods`}
       left={{
         label: 'mod list',
         content: (hide) => (

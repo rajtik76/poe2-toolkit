@@ -1,51 +1,39 @@
 import type { ReactNode } from 'react';
 import { Field } from '../ui/Field';
-import { Label } from '../ui/Label';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { SHEETS, sheetOf } from './sheets';
+import { sheetOf } from './sheets';
 import type { SheetKey } from './sheets';
 
-/** A sheet's header row: its number and title, its own controls, and a stat on the right. */
-export function SheetBar({ sheet, stats, children }: { sheet: SheetKey; stats: string; children: ReactNode }) {
-  const { number, title } = sheetOf(sheet);
-
+/** A sheet's one header row: its title, what it holds, its own controls, and at the ends the buttons of hidden panels. */
+export function SheetBar({ sheet, stats, before, after, children }: { sheet: SheetKey; stats: string; before: ReactNode; after: ReactNode; children: ReactNode }) {
   return (
     <header className="top-bar">
-      <div className="cell">
-        <Label>
-          Sheet {number} / {String(SHEETS.length).padStart(2, '0')}
-        </Label>
-        <h1>{title}</h1>
-      </div>
-      {children}
-      <div className="cell stats">
-        <Label>{stats}</Label>
+      {before}
+      <h1>{sheetOf(sheet).title}</h1>
+      <span className="stats">{stats}</span>
+      <div className="controls">
+        {children}
+        {after}
       </div>
     </header>
   );
 }
 
-export function BarCell({ children }: { children: ReactNode }) {
-  return <div className="cell">{children}</div>;
-}
-
 /** Art or vector rendering; art stays off until the atlases have loaded. */
 export function RenderField({ art, artReady, onArt }: { art: boolean; artReady: boolean; onArt: (art: boolean) => void }) {
   return (
-    <BarCell>
-      <Field label="Render">
-        {(id) => (
-          <SegmentedControl
-            value={art && artReady ? 'art' : 'vector'}
-            segments={[
-              { value: 'art', label: 'Art', ...(!artReady && { unavailable: 'Atlases not loaded' }) },
-              { value: 'vector', label: 'Vector' },
-            ]}
-            onChange={(value) => onArt(value === 'art')}
-            labelledBy={id}
-          />
-        )}
-      </Field>
-    </BarCell>
+    <Field label="Render">
+      {(id) => (
+        <SegmentedControl
+          value={art && artReady ? 'art' : 'vector'}
+          segments={[
+            { value: 'art', label: 'Art', ...(!artReady && { unavailable: 'Atlases not loaded' }) },
+            { value: 'vector', label: 'Vector' },
+          ]}
+          onChange={(value) => onArt(value === 'art')}
+          labelledBy={id}
+        />
+      )}
+    </Field>
   );
 }

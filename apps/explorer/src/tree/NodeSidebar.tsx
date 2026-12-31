@@ -1,4 +1,5 @@
 import { Chips } from '../ui/Chips';
+import { activeOf, FilterMenu } from '../ui/FilterMenu';
 import { Filters, SearchField } from '../ui/Filters';
 import { Label } from '../ui/Label';
 import { Sidebar } from '../ui/Sidebar';
@@ -22,10 +23,12 @@ const ROW_HEIGHT = 34;
 
 export function NodeSidebar(props: NodeSidebarProps) {
   return (
-    <Sidebar title={`Parts list · ${props.nodes.length} items`} label="parts list" onHide={props.onHide}>
+    <Sidebar title={`${props.nodes.length} parts`} label="parts list" onHide={props.onHide}>
       <Filters>
-        <SearchField label="Search name / stat / id" value={props.query} onChange={props.onQuery} />
-        <Chips label="Kind" values={props.kinds} picked={props.picked} onToggle={props.onToggleKind} />
+        <SearchField label="Name, stat or id" value={props.query} onChange={props.onQuery} />
+        <FilterMenu active={activeOf(props.kinds, props.picked, props.onToggleKind)}>
+          <Chips label="Kind" values={props.kinds} picked={props.picked} onToggle={props.onToggleKind} />
+        </FilterMenu>
       </Filters>
       <VirtualList
         items={props.nodes}

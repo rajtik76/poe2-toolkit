@@ -107,7 +107,7 @@ export function ClassPanel(props: ClassPanelProps) {
   const { badges, title, stages } = stagesFor(props);
 
   return (
-    <DetailPanel drawing="classes" patch={props.source.patch}>
+    <DetailPanel>
       <DetailHead badges={badges} title={title} onHide={props.onHide} />
       <StageTabs tabs={STAGE_TABS} stages={stages} />
     </DetailPanel>

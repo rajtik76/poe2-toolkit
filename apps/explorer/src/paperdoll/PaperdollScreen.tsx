@@ -15,7 +15,6 @@ import type { PaperdollSource } from '../data/paperdollBundle';
 import type { RuneSource } from '../data/runeBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import { fittingUniques } from '../items/itemBuild';
-import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { PaperdollPanel } from './PaperdollPanel';
 import { PaperdollSidebar } from './PaperdollSidebar';
@@ -143,7 +142,8 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="paperdoll" stats={`${source.layout.slots.length} slots · ${held} items in the example`}>{null}</SheetBar>}
+      sheet="paperdoll"
+      stats={`${source.layout.slots.length} slots · ${held} items in the example`}
       left={{
         label: 'slot list',
         content: (hide) => (

@@ -1,10 +1,10 @@
 /** The tooltips sheet's tabs: one per package a tooltip passes through, then Code and Docs. */
 export const TOOLTIP_TABS = [
-  { key: 'extractor', number: '01', label: 'Extractor' },
-  { key: 'core', number: '02', label: 'Core' },
-  { key: 'react', number: '03', label: 'React' },
-  { key: 'code', number: '04', label: 'Code' },
-  { key: 'docs', number: '05', label: 'Docs' },
+  { key: 'extractor', label: 'Extractor' },
+  { key: 'core', label: 'Core' },
+  { key: 'react', label: 'React' },
+  { key: 'code', label: 'Code' },
+  { key: 'docs', label: 'Docs' },
 ] as const;
 
 export type TooltipTabKey = (typeof TOOLTIP_TABS)[number]['key'];

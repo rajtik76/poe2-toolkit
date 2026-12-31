@@ -62,7 +62,7 @@ function itemFacts(item: ItemSource['items'][string]): string {
 export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
-      <DetailPanel drawing="items" patch={source.patch}>
+      <DetailPanel>
         <DetailHead badges={['No selection']} title="No item picked" onHide={onHide}>
           <p>
             Pick an item in the list or by its icon. A base of gear can be made magic or rare: its mods are picked or rolled by the game's
@@ -76,7 +76,7 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
 
   if (input === null) {
     return (
-      <DetailPanel drawing="items" patch={source.patch}>
+      <DetailPanel>
         <DetailHead badges={['No item']} title={`No item ${pick.item}`} onHide={onHide}>
           <p>This extract has no item of that id.</p>
         </DetailHead>
@@ -102,7 +102,7 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
   const icons = [item.icon, ...item.grantedSkills.map((skill) => skill.icon)].flatMap((icon) => (icon ? [{ name: iconFile(icon), src: iconUrl(icon) }] : []));
 
   return (
-    <DetailPanel drawing="items" patch={source.patch}>
+    <DetailPanel>
       <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={item.name} onHide={onHide}>
         <p className="gem-key">{pick.item}</p>
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}

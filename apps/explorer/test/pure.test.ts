@@ -3,7 +3,7 @@ import { JSON_GRAMMAR, tokenize, TS_GRAMMAR } from '../src/inspector/tokens';
 import type { Token } from '../src/inspector/tokens';
 import { codeSample } from '../src/tree/codeSample';
 import { readSelectedNode, withSelectedNode } from '../src/tree/urlState';
-import { clampWidth, PANEL_WIDTH } from '../src/ui/panelWidth';
+import { clampWidth, DETAIL_WIDTH } from '../src/ui/panelWidth';
 import { rowOffsets, visibleRange, visibleRows } from '../src/ui/virtualRange';
 
 describe('tokenize', () => {
@@ -41,9 +41,9 @@ describe('tokenize', () => {
 
 describe('clampWidth', () => {
   it('keeps a width inside the panel range and rounds it', () => {
-    expect(clampWidth(100)).toBe(PANEL_WIDTH.min);
-    expect(clampWidth(5000)).toBe(PANEL_WIDTH.max);
-    expect(clampWidth(500.4)).toBe(500);
+    expect(clampWidth(100, DETAIL_WIDTH)).toBe(DETAIL_WIDTH.min);
+    expect(clampWidth(5000, DETAIL_WIDTH)).toBe(DETAIL_WIDTH.max);
+    expect(clampWidth(500.4, DETAIL_WIDTH)).toBe(500);
   });
 });
 

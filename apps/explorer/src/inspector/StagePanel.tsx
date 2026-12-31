@@ -2,13 +2,11 @@ import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { HowItWorks } from '../docs/howItWorks';
 import { HowItWorksBlock } from '../docs/HowItWorksBlock';
-import { TOOLKIT_REPO } from '../shell/links';
 import { countTab } from '../shell/usage';
 import { Badge } from '../ui/Badge';
 import { HideButton } from '../ui/Panel';
 import { Tabs } from '../ui/Tabs';
 import type { Tab } from '../ui/Tabs';
-import { TitleBlock } from '../ui/TitleBlock';
 import { CodeView, JsonView } from './JsonView';
 
 /** The two tabs every detail panel ends with, after its data tabs. */
@@ -67,26 +65,46 @@ export function DetailHead({
   );
 }
 
-/** The tabs over one object: its data tabs, then Code and Docs. The tree and classes sheets pass STAGE_TABS. */
-export function StageTabs<K extends string>({ tabs, stages }: { tabs: readonly Tab<K | FixedKey>[]; stages: Stages<K> }) {
-  const [tab, setTab] = useState<K | FixedKey>(tabs[0]!.key);
+/** The detail's three views, the same on every sheet. */
+const VIEWS = [
+  { key: 'data', label: 'Data' },
+  { key: 'code', label: 'Code' },
+  { key: 'docs', label: 'Docs' },
+] as const;
 
-  const open = (next: K | FixedKey): void => {
-    setTab(next);
+type ViewKey = (typeof VIEWS)[number]['key'];
+
+/** The tabs over one object: Data, with the object's stages as tabs of their own, then Code and Docs. The tree and classes sheets pass STAGE_TABS. */
+export function StageTabs<K extends string>({ tabs, stages }: { tabs: readonly Tab<K | FixedKey>[]; stages: Stages<K> }) {
+  const data = tabs.filter((tab): tab is Tab<K> => tab.key !== 'code' && tab.key !== 'docs');
+  const [view, setView] = useState<ViewKey>('data');
+  const [stage, setStage] = useState<K>(data[0]!.key);
+
+  const openView = (next: ViewKey): void => {
+    setView(next);
+    countTab(next === 'data' ? stage : next);
+  };
+  const openStage = (next: K): void => {
+    setStage(next);
     countTab(next);
   };
 
   return (
-    <Tabs tabs={tabs} active={tab} onChange={open}>
-      {tab === 'code' && (
+    <Tabs tabs={VIEWS} active={view} onChange={openView}>
+      {view === 'data' && (
+        <Tabs tabs={data} active={stage} onChange={openStage} nested>
+          <StageView stage={stages[stage]} />
+        </Tabs>
+      )}
+      {view === 'code' && (
         <>
           <p className="caption">The calls that produce each stage</p>
           <CodeView code={stages.code} />
         </>
       )}
-      {tab === 'docs' && (
+      {view === 'docs' && (
         <>
-          <p className="caption">How it works · in short, the full story behind the links</p>
+          <p className="caption">How it works, in short: the full story is behind the links</p>
           {stages.docs.length === 0 ? (
             <p className="caption">Nothing to explain: the toolkit does not know what this is.</p>
           ) : (
@@ -94,7 +112,6 @@ export function StageTabs<K extends string>({ tabs, stages }: { tabs: readonly T
           )}
         </>
       )}
-      {tab !== 'code' && tab !== 'docs' && <StageView stage={stages[tab as K]} />}
     </Tabs>
   );
 }
@@ -109,19 +126,7 @@ function StageView({ stage }: { stage: Stage }) {
   );
 }
 
-/** The detail panel's frame: its body, then the drawing's title block. */
-export function DetailPanel({ drawing, patch, children }: { drawing: string; patch: string; children: ReactNode }) {
-  return (
-    <div className="detail">
-      <div className="detail-body">{children}</div>
-      <TitleBlock
-        entries={[
-          { term: 'Project', value: 'poe2-toolkit', href: TOOLKIT_REPO },
-          { term: 'Drawing', value: `explorer / ${drawing}` },
-          { term: 'Source', value: 'GGPK patch CDN' },
-          { term: 'Rev', value: patch },
-        ]}
-      />
-    </div>
-  );
+/** The detail panel's frame, which scrolls on its own. */
+export function DetailPanel({ children }: { children: ReactNode }) {
+  return <div className="detail">{children}</div>;
 }

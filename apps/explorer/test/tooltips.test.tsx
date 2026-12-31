@@ -17,7 +17,7 @@ import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keyw
 import { tooltipStages } from '../src/tooltips/tooltipStages';
 import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
-import { byText, change, click, flush, layOutStage, render } from './dom';
+import { byText, change, click, flush, layOutStage, openTab, render } from './dom';
 import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
 import { gem, gemFiles, gemsJson } from './gemFixture';
 import { itemFiles, itemsJson } from './itemFixture';
@@ -86,7 +86,7 @@ async function open(search: string, served = files(), hold?: Promise<void>): Pro
 }
 
 const tree = () => normalizeGggTree(rawTree(), '1.0.0.3.3');
-const tab = (host: HTMLElement, label: string) => click(byText(host, '[role=tab]', label));
+const tab = (host: HTMLElement, label: string) => openTab(host, label);
 
 beforeEach(() => {
   view.props = null;
@@ -727,7 +727,7 @@ describe('Tooltips sheet', () => {
   it('shows the tour, then a picked node: its tooltip, and its tabs', async () => {
     const host = await open('?sheet=tooltips');
 
-    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('04 Tooltips');
+    expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Tooltips');
     expect(host.querySelector('.detail h2')?.textContent).toBe('No tooltip picked');
     expect(host.textContent).toContain('Three packages draw');
 
@@ -1078,7 +1078,7 @@ describe('Tree sheet tooltips', () => {
   });
 
   it('shows the hovered node beside the pointer, gone when the pointer leaves', async () => {
-    const host = await open('');
+    const host = await open('?sheet=tree');
     // jsdom lays nothing out: give the tooltip a size, so it is measured.
     const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300);
     const areaWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
@@ -1098,7 +1098,7 @@ describe('Tree sheet tooltips', () => {
   });
 
   it('holds the tooltip while Alt is down, then pins it and closes it with the cross', async () => {
-    const host = await open('');
+    const host = await open('?sheet=tree');
 
     act(() => view.props?.onNodeHover?.(300, { x: 40, y: 50 }));
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
@@ -1115,7 +1115,7 @@ describe('Tree sheet tooltips', () => {
   });
 
   it('lets the tooltip go when Alt comes up over it, and when Escape unpins it', async () => {
-    const host = await open('');
+    const host = await open('?sheet=tree');
     const key = (type: string, name: string) => act(() => window.dispatchEvent(new KeyboardEvent(type, { key: name })));
 
     act(() => view.props?.onNodeHover?.(300, { x: 40, y: 50 }));
@@ -1137,7 +1137,7 @@ describe('Tree sheet tooltips', () => {
   });
 
   it('shows no hover tooltip for a touch, which never reports leaving the node', async () => {
-    const host = await open('');
+    const host = await open('?sheet=tree');
     const pointer = (type: string, pointerType: string) => {
       const event = new MouseEvent(type, { bubbles: true });
       Object.defineProperty(event, 'pointerType', { value: pointerType });

@@ -25,7 +25,7 @@ export interface TooltipPanelProps {
 export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: TooltipPanelProps) {
   if (pick === null) {
     return (
-      <DetailPanel drawing="tooltips" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={['No selection']} title="No tooltip picked" onHide={onHide}>
           <p>Pick a node, a gem, an augment, an item or a keyword in the list.</p>
         </DetailHead>
@@ -36,7 +36,7 @@ export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: Too
 
   if (error !== null) {
     return (
-      <DetailPanel drawing="tooltips" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={[pickId(pick)]} title="The tooltip did not build" onHide={onHide}>
           <p>{error}</p>
         </DetailHead>
@@ -48,7 +48,7 @@ export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: Too
     const id = pickId(pick);
 
     return (
-      <DetailPanel drawing="tooltips" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={[id]} title={`No ${pick.kind} ${id}`} onHide={onHide}>
           <p>The data has no {pick.kind} with that id.</p>
         </DetailHead>
@@ -63,7 +63,7 @@ export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: Too
   ];
 
   return (
-    <DetailPanel drawing="tooltips" patch={patch}>
+    <DetailPanel>
       <DetailHead badges={stages.badges} title={stages.title} onHide={onHide} />
       <StageTabs
         tabs={TOOLTIP_TABS}

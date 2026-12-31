@@ -1,40 +1,51 @@
 /* Shared controls. Every screen builds from these; screens add layout only (styles.css). */
 
+.ui-icon {
+  flex: none;
+}
+
 .ui-label {
-  font: 500 11px var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 13px/1.4 var(--sans);
   color: var(--muted);
 }
 
-/* Badge: paper text on an orange fill. The fill takes the deeper orange, as paper on the brand one is too faint. */
+/* Badge: a fact about the thing shown. */
 .ui-badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  font: 600 11px var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 500 12px/1.4 var(--sans);
   color: var(--paper);
-  background: var(--orange-deep);
+  background: var(--selected);
+  border-radius: 4px;
 }
 
-/* External link: orange, underlined on hover, with an outward arrow. */
+/* A button with words, or a link that looks like one. */
+.ui-button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  font: 500 14px var(--sans);
+  color: var(--paper);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.ui-button:hover {
+  border-color: var(--edge);
+}
+
+/* External link: underlined, with an outward arrow. */
 .ui-external {
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  color: var(--orange);
-  text-decoration: none;
-}
-
-.ui-external:hover {
-  text-decoration: underline;
-}
-
-.ui-external:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
+  color: var(--paper);
 }
 
 .ui-field {
@@ -43,21 +54,17 @@
   gap: 6px;
 }
 
-:is(.ui-select, .ui-number-input, .ui-segmented [role='radio'], .ui-tabs [role='tab'], .ui-chip, .ui-icon-button, .ui-switch-track, .ui-rail, .ui-grip):focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-}
-
 /* A number input: an item level, a roll's value. */
 
 .ui-number-input {
   width: 5.5em;
   min-height: 32px;
   padding: 4px 8px;
-  font: 500 13px var(--mono);
+  font: 14px var(--sans);
   color: var(--paper);
-  background: var(--ink);
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
 }
 
 /* Select */
@@ -66,45 +73,46 @@
   min-height: 32px;
   /* The native arrow hugs the right edge; this one sits 10px in, with room before it. */
   padding: 4px 32px 4px 8px;
-  font: 500 13px var(--mono);
+  font: 14px var(--sans);
   appearance: none;
-  background: var(--ink)
+  background: var(--surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9d0dd' stroke-width='1.5'/%3E%3C/svg%3E")
     no-repeat right 10px center;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
 }
 
-/* Segmented control: one box split in two or more, the picked part filled. */
+/* Segmented control: one box split in two or more, the picked part filled. The nested tabs of the detail look the same. */
 
-.ui-segmented {
+.ui-segmented,
+.ui-subtabs > [role='tablist'] {
   display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
   width: fit-content;
-  border: 1px solid var(--muted);
+  padding: 3px;
+  background: var(--surface);
+  border-radius: var(--radius);
 }
 
-.ui-segmented [role='radio'] {
+.ui-segmented [role='radio'],
+.ui-subtabs > [role='tablist'] > [role='tab'] {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 72px;
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 12px;
-  font: 500 12px var(--mono);
-  text-transform: uppercase;
-  color: var(--muted);
+  font: 14px var(--sans);
+  color: var(--soft);
+  cursor: pointer;
   background: transparent;
   border: 0;
+  border-radius: 4px;
 }
 
-.ui-segmented [role='radio'] + [role='radio'] {
-  border-left: 1px solid var(--muted);
-}
-
-.ui-segmented [role='radio'] {
-  cursor: pointer;
-}
-
-.ui-segmented [role='radio'][aria-checked='true'] {
+.ui-segmented [role='radio'][aria-checked='true'],
+.ui-subtabs > [role='tablist'] > [role='tab'][aria-selected='true'] {
+  font-weight: 600;
   color: var(--ink);
   background: var(--paper);
 }
@@ -114,7 +122,11 @@
   opacity: 0.45;
 }
 
-/* Switch: a square thumb slides right and turns orange when on. */
+.ui-subtabs > [role='tablist'] {
+  margin: 14px 20px 0;
+}
+
+/* Switch: the thumb slides right and the track fills when on. */
 
 .ui-switch {
   display: flex;
@@ -130,7 +142,8 @@
   padding: 0;
   cursor: pointer;
   background: none;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
 }
 
 .ui-switch-thumb {
@@ -140,48 +153,103 @@
   width: 14px;
   height: 14px;
   background: var(--muted);
+  border-radius: 50%;
   transition: transform 0.15s;
 }
 
 .ui-switch-track[data-checked] {
-  border-color: var(--orange);
+  background: var(--paper);
+  border-color: var(--paper);
 }
 
 .ui-switch-track[data-checked] .ui-switch-thumb {
-  background: var(--orange);
+  background: var(--ink);
   transform: translateX(22px);
 }
 
 .ui-switch-state {
-  font: 500 12px var(--mono);
-  text-transform: uppercase;
+  font: 14px var(--sans);
 }
 
-/* Toggle chip: picked ones get the light fill and an orange square. Dark text on the saturated orange measured
-   fine (6:1) but read poorly at this size, so orange stays an accent and never sits under text. */
+/* Toggle chip: a picked one gets the light fill. */
 
 .ui-chip {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  padding: 4px 8px;
-  font: 500 11px var(--mono);
-  text-transform: uppercase;
+  min-height: 28px;
+  padding: 2px 10px;
+  font: 13px var(--sans);
   background: transparent;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+
+.ui-chip:hover {
+  background: var(--selected);
 }
 
 .ui-chip[aria-pressed='true'] {
+  font-weight: 600;
   color: var(--ink);
   background: var(--paper);
   border-color: var(--paper);
 }
 
-.ui-chip[aria-pressed='true']::before {
-  width: 6px;
-  height: 6px;
-  content: '';
-  background: var(--orange);
+/* A list's filters behind a button: the panel lies over the drawing, the filters that are on stay under the search. */
+
+.ui-filter-menu {
+  position: relative;
+}
+
+.ui-filter-menu > .ui-button {
+  height: 100%;
+}
+
+.ui-filter-menu > .ui-button[data-open] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.ui-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(520px, 80vw);
+  max-height: 70dvh;
+  padding: 18px 20px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+
+.ui-active-filters {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ui-active-filter {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px 0 10px;
+  font: 13px var(--sans);
+  background: var(--selected);
+  border: 0;
+  border-radius: 14px;
+}
+
+.ui-active-filter .ui-icon {
+  width: 12px;
+  height: 12px;
 }
 
 /* Icon button */
@@ -193,90 +261,86 @@
   justify-content: center;
   width: 36px;
   height: 36px;
+  color: var(--soft);
   background: transparent;
-  border: 1px solid var(--line-faint);
+  border: 0;
+  border-radius: var(--radius);
 }
 
 .ui-icon-button:hover {
-  border-color: var(--orange);
+  color: var(--paper);
+  background: var(--selected);
 }
 
-/* Search input: a dashed baseline, as on a drawing. */
+/* Search input */
 
 .ui-search {
   width: 100%;
-  padding: 6px 0;
-  font: 500 14px var(--mono);
+  min-height: 36px;
+  padding: 0 12px;
+  font: 14px var(--sans);
   color: var(--paper);
-  background: transparent;
-  border: 0;
-  border-bottom: 1px dashed var(--line);
-  outline: none;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
 }
 
-.ui-search:focus {
-  border-bottom-color: var(--orange);
-}
-
-/* Text of several lines: a box on the drawing's line. */
-
-.ui-textarea {
-  width: 100%;
-  padding: 6px 8px;
-  font: 500 13px var(--mono);
-  color: var(--paper);
-  background: transparent;
-  border: 1px dashed var(--line);
-  outline: none;
-  resize: vertical;
-}
-
-.ui-textarea:focus {
-  border-color: var(--orange);
-}
-
-/* Tabs */
-
-/* Tabs that do not fit the panel's width go on a second row, never past its edge. */
-.ui-tabs [role='tablist'] {
-  display: flex;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--line-faint);
-}
-
-.ui-tabs [role='tab'] {
-  display: flex;
-  cursor: pointer;
-  flex: 1;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  font: 500 12px var(--mono);
-  text-transform: uppercase;
-  background: transparent;
-  border: 0;
-}
-
-.ui-tabs [role='tab'] + [role='tab'] {
-  border-left: 1px solid var(--line-faint);
-}
-
-.ui-tabs [role='tab'][aria-selected='true'] {
-  color: var(--ink);
-  background: var(--paper);
-}
-
-/* The number in front of a tab's label: grey, orange on the picked tab. Shared by the sheet tabs and the stage tabs. */
-.ui-number {
+.ui-search::placeholder {
   color: var(--muted);
 }
 
-:is([aria-selected='true'], [aria-current='page']) > .ui-number {
-  color: var(--orange);
+/* Text of several lines. */
+
+.ui-textarea {
+  width: 100%;
+  padding: 8px 12px;
+  font: 14px var(--sans);
+  color: var(--paper);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  resize: vertical;
 }
 
-/* Code: a classic editor scheme on an opaque ground, apart from the brand colours, so data reads as code. */
+/* Tabs: the open one underlined. */
+
+.ui-tabs > [role='tablist'] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  background: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.ui-tabs > [role='tablist'] > [role='tab'] {
+  min-height: 44px;
+  font: 15px var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.ui-tabs > [role='tablist'] > [role='tab']:hover {
+  color: var(--paper);
+}
+
+.ui-tabs > [role='tablist'] > [role='tab'][aria-selected='true'] {
+  font-weight: 600;
+  color: var(--paper);
+  border-bottom-color: var(--paper);
+}
+
+/* Inside the panel's edge, which would cut an outline around it. */
+.ui-tabs > [role='tablist'] > [role='tab']:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Code: a classic editor scheme on an opaque ground, with no orange in it, which is exile2exile's. */
 
 .ui-code {
   position: relative;
@@ -290,9 +354,8 @@
   font: 12px/1.6 var(--mono);
   font-variant-ligatures: none;
   color: #d4d4d4;
-  background: #0d1117;
-  border: 1px solid #30363d;
-  border-radius: 4px;
+  background: var(--ink-deep);
+  border-radius: 8px;
 }
 
 .ui-copy {
@@ -300,17 +363,17 @@
   top: 8px;
   right: 8px;
   padding: 2px 8px;
-  font: 500 11px var(--mono);
-  text-transform: uppercase;
-  color: #d4d4d4;
-  background: #21262d;
-  border: 1px solid #30363d;
+  min-height: 24px;
+  font: 13px var(--sans);
+  color: var(--soft);
+  background: var(--surface);
+  border: 0;
   border-radius: 4px;
 }
 
 .tok-key { color: #9cdcfe; }
-.tok-string { color: #ce9178; }
-.tok-number { color: #b5cea8; }
+.tok-string { color: #a9dcb4; }
+.tok-number { color: #e3c6f5; }
 .tok-literal { color: #569cd6; }
 .tok-keyword { color: #c586c0; }
 .tok-call { color: #dcdcaa; }
@@ -329,19 +392,23 @@
   top: 0;
   z-index: 1;
   background: var(--ink);
-  border-bottom: 1px solid var(--line-faint);
+  border-bottom: 1px solid var(--line);
 }
 
-/* Side panels: a right-hand one resizes from its left edge; a hidden one leaves a rail. */
+/* Side panels: each resizes from its free edge, and gives way before the drawing does. */
 
 .ui-side-panel {
   position: relative;
+  z-index: 3;
   display: flex;
-  flex: 0 0 var(--panel-width);
+  flex: 0 1 var(--panel-width);
   flex-direction: column;
-  max-width: 70%;
-  min-width: 0;
+  min-width: var(--panel-min);
   min-height: 0;
+}
+
+.ui-side-panel-left {
+  border-right: 1px solid var(--line);
 }
 
 .ui-side-panel-right {
@@ -352,7 +419,6 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -7px;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -365,103 +431,33 @@
   border: 0;
 }
 
+.ui-side-panel-left > .ui-grip {
+  right: -7px;
+}
+
+.ui-side-panel-right > .ui-grip {
+  left: -7px;
+}
+
 .ui-grip span {
   display: block;
-  width: 3px;
-  height: 56px;
-  background: var(--muted);
+  width: 5px;
+  height: 48px;
+  background: var(--edge);
+  border-radius: 3px;
 }
 
 .ui-grip:hover span,
 .ui-grip:focus-visible span {
-  background: var(--orange);
+  background: var(--paper);
 }
 
-.ui-rail {
-  display: flex;
-  flex: 0 0 44px;
-  flex-direction: column;
-  gap: 14px;
-  align-items: center;
-  padding-top: 14px;
-  font: 500 11px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-}
-
-.ui-rail:hover {
-  background: rgb(238 241 247 / 8%);
-}
-
-.ui-rail span {
-  writing-mode: vertical-rl;
-}
-
-.ui-rail-left {
-  border-right: 1px solid var(--line);
-}
-
-.ui-rail-right {
-  border-left: 1px solid var(--line);
-}
-
-.ui-rail-right span {
-  color: var(--orange);
-}
-
-/* Title block: the drawing's stamp in the bottom-right corner of a sheet. */
-
-.ui-title-block {
-  display: flex;
-  border-top: 1px solid var(--line);
-}
-
-.ui-title-block dl {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
-  font: 11px var(--mono);
-}
-
-.ui-title-block dl > div {
-  padding: 8px 12px;
-  border-right: 1px solid var(--line-faint);
-}
-
-.ui-title-block dl > div:nth-child(-n + 2) {
-  border-bottom: 1px solid var(--line-faint);
-}
-
-.ui-title-block dl > div:nth-child(2n) {
-  border-right-color: var(--line);
-}
-
-.ui-title-block dt {
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.ui-title-block dd {
-  margin: 0;
-}
-
-.ui-title-block img {
-  display: block;
-  padding: 6px;
-}
-
-/* Narrow screens (the same breakpoint as in styles.css): panels stack, so the detail takes the full width with no
-   grip, a hidden panel leaves a bar across the sheet instead of a rail down its side, and the chevrons turn to
-   point up and down. */
+/* Narrow screens (the same breakpoint as in styles.css): the panels stack at full width, with no grip. */
 
 @media (max-width: 900px) {
   .ui-side-panel {
     flex: none;
-    max-width: none;
+    min-width: 0;
   }
 
   .ui-side-panel-right {
@@ -469,45 +465,12 @@
     border-left: 0;
   }
 
+  .ui-side-panel-left {
+    border-right: 0;
+  }
+
   .ui-grip {
     display: none;
-  }
-
-  .ui-rail {
-    flex: none;
-    flex-direction: row;
-    min-height: 44px;
-    padding: 0 16px;
-  }
-
-  .ui-rail span {
-    writing-mode: horizontal-tb;
-  }
-
-  .ui-rail-left {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .ui-rail-right {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .ui-chevron {
-    rotate: 90deg;
-  }
-
-  /* The stage tabs keep one line and scroll sideways once they no longer fit. */
-  .ui-tabs [role='tablist'] {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-
-  .ui-tabs [role='tab'] {
-    flex: 1 0 auto;
-    padding: 0 12px;
-    white-space: nowrap;
   }
 }
 
@@ -551,8 +514,7 @@
 
 .ui-multi-clear:hover,
 .ui-multi-clear:focus-visible {
-  color: var(--orange);
-  outline: none;
+  color: var(--paper);
 }
 
 /* The select's arrow is the box's background; this button over it opens the list by the pointer. */
@@ -574,8 +536,8 @@
   z-index: 10;
   max-height: 320px;
   overflow-y: auto;
-  background: var(--ink);
-  border: 1px solid var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--edge);
   border-top: 0;
 }
 
@@ -588,7 +550,7 @@
   gap: 8px;
   align-items: center;
   padding: 6px 8px;
-  font: 500 13px var(--mono);
+  font: 14px var(--sans);
   cursor: pointer;
 }
 
@@ -601,19 +563,20 @@
   flex: none;
   width: 14px;
   height: 14px;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
 }
 
 .ui-multi-option[data-selected] .ui-multi-check {
-  background: var(--orange)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l3 3 5-6' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E")
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l3 3 5-6' fill='none' stroke='%230e1830' stroke-width='1.6'/%3E%3C/svg%3E")
     no-repeat center;
-  border-color: var(--orange);
+  border-color: var(--paper);
 }
 
 .ui-multi-empty {
   margin: 0;
   padding: 6px 8px;
-  font: 500 13px var(--mono);
+  font: 14px var(--sans);
   color: var(--muted);
 }

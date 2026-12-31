@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import page from '../index.html?raw';
 import { StageTabs } from '../src/inspector/StagePanel';
 import { countTab, timeBand, watchUsage } from '../src/shell/usage';
-import { byText, click, flush, render } from './dom';
+import { byText, click, flush, openTab, render } from './dom';
 
 type Payload = Record<string, unknown>;
 
@@ -48,7 +48,8 @@ afterEach(() => {
 
 describe('watchUsage', () => {
   it.each([
-    ['', '/tree', 'Passive tree'],
+    ['', '/overview', 'Overview'],
+    ['?node=52', '/tree', 'Passive tree'],
     ['?sheet=items&item=Gold+Ring', '/items', 'Item database'],
     ['?sheet=search&q=my+secret', '/search', 'Search everything'],
     ['?sheet=legal', '/legal', 'Legal'],
@@ -93,7 +94,7 @@ describe('watchUsage', () => {
     transition('pagehide', false);
 
     expect(sent.filter(({ name }) => name === undefined)).toHaveLength(2);
-    expect(times()).toEqual([{ sheet: 'tree', time: 'over 2 min' }, { sheet: 'tree', time: '0-10 s' }]);
+    expect(times()).toEqual([{ sheet: 'overview', time: 'over 2 min' }, { sheet: 'overview', time: '0-10 s' }]);
   });
 
   it('stops', () => {
@@ -117,14 +118,18 @@ describe('timeBand', () => {
 describe('the tabs', () => {
   it('counts a tab of the detail panel once it is opened', async () => {
     window.history.replaceState(null, '', '/?sheet=gems&q=arc');
-    const tabs = [{ key: 'core', number: '01', label: 'Core' }, { key: 'code', number: '02', label: 'Code' }] as const;
+    const tabs = [{ key: 'core', label: 'Core' }, { key: 'code', label: 'Code' }] as const;
     const host = render(<StageTabs<'core'> tabs={tabs} stages={{ core: { caption: 'Core', value: 1 }, code: 'x', docs: [] }} />);
 
     expect(sent).toEqual([]);
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     await flush();
 
     expect(sent).toEqual([{ ...FILLED, url: '/gems', title: 'Gems and skills', name: 'tab', data: { sheet: 'gems', tab: 'code' } }]);
+    // Back to the data, the stage it opens on is what counts.
+    click(byText(host, '[role=tab]', 'Data'));
+    await flush();
+    expect(sent.at(-1)).toMatchObject({ data: { tab: 'core' } });
   });
 
   it('goes on without the script', () => {

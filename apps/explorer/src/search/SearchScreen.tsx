@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { DetailHead, DetailPanel } from '../inspector/StagePanel';
-import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Chips } from '../ui/Chips';
 import { Filters, SearchField } from '../ui/Filters';
@@ -14,8 +13,6 @@ export interface SearchScreenProps {
   sources: SearchSources;
   /** The kinds whose data has not loaded yet: searched once it has. */
   loading: readonly HitKind[];
-  /** The patch of the data searched, for the title block. */
-  patch: string;
   initialPick: SearchPick;
   /** Reports the pick, to keep it in the URL. */
   onPick: (pick: SearchPick) => void;
@@ -24,7 +21,7 @@ export interface SearchScreenProps {
 const ROW_HEIGHT = 52;
 
 /** The search sheet: a query across every sheet's data, the hits by kind, each a link that opens it on its own sheet. */
-export function SearchScreen({ sources, loading, patch, initialPick, onPick }: SearchScreenProps) {
+export function SearchScreen({ sources, loading, initialPick, onPick }: SearchScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const hits = useMemo(() => search(sources, pick.query), [sources, pick.query]);
   const counts = useMemo(() => Object.fromEntries(HIT_KINDS.map((kind) => [kind, hits.filter((hit) => hit.kind === kind).length])), [hits]);
@@ -39,7 +36,8 @@ export function SearchScreen({ sources, loading, patch, initialPick, onPick }: S
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="search" stats={pick.query.trim().length < MIN_QUERY ? `type ${MIN_QUERY} letters or more` : `${hits.length} hits`}>{null}</SheetBar>}
+      sheet="search"
+      stats={pick.query.trim().length < MIN_QUERY ? `type ${MIN_QUERY} letters or more` : `${hits.length} hits`}
       left={{
         label: 'search',
         content: (hide) => (
@@ -70,7 +68,7 @@ export function SearchScreen({ sources, loading, patch, initialPick, onPick }: S
       right={{
         label: 'detail panel',
         content: (hide) => (
-          <DetailPanel drawing="search" patch={patch}>
+          <DetailPanel>
             <DetailHead badges={['Search']} title="Search everything" onHide={hide}>
               <p>
                 Every sheet's data in one search: the passives, the gems, the items, the mods, the augments and the tooltip keywords, by name, stat

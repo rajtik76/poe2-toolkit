@@ -38,7 +38,7 @@ import { baseLabel, findItems, gearCategories, itemEntries, toldApart } from '..
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
 import { ProblemsChip } from '../src/ui/ProblemsChip';
-import { byText, change, click, flush, render, until } from './dom';
+import { byText, change, click, flush, openFilters, openTab, render, until } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles } from './gemFixture';
 import { ID, item, itemSheetFiles, jewelSheetFiles, withNamesakes } from './itemFixture';
@@ -588,7 +588,7 @@ describe('Items sheet', () => {
 
     expect(host.textContent).toContain('Loading the items');
     await flush();
-    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('05 Items');
+    expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Items');
     expect(host.querySelector('.top-bar h1')?.textContent).toBe('Item database');
     expect(host.querySelector('.top-bar .stats')?.textContent).toContain('8 items · 5 gear');
     // Gear only at first: no currency.
@@ -606,6 +606,7 @@ describe('Items sheet', () => {
     const host = await open();
     vi.useFakeTimers();
 
+    openFilters(host);
     click(chip(host, 'gear only'));
     expect(rows(host)).toContain('Orb');
     click(chip(host, 'Belt'));
@@ -765,7 +766,7 @@ describe('Items sheet', () => {
       await flush();
       expect(window.location.search).toContain('enchant=CorruptionMana1&mirrored=1');
       expect(host.querySelector('.item-tooltip')?.textContent).toMatch(/to maximum Mana.*Corrupted.*Mirrored/s);
-      click(byText(host, '[role=tab]', 'Code'));
+      openTab(host, 'Code');
       await flush();
       expect(host.querySelector('.detail pre')?.textContent).toMatch(/corrupted: true, mirrored: true, enchants: \[\{"id":"CorruptionMana1","values":\[\d+\]\}\]/);
       expect(host.querySelector('.item-tooltip')?.textContent).not.toContain('Twice');
@@ -791,7 +792,7 @@ describe('Items sheet', () => {
       change(notable(), '200');
       await flush();
       expect(host.querySelector('.item-tooltip')?.textContent).toContain('Allocates Swift Hunter');
-      click(byText(host, '[role=tab]', 'Code'));
+      openTab(host, 'Code');
       await flush();
       expect(host.querySelector('.detail pre')?.textContent).toContain('passives: { 200: { name: "Swift Hunter" } }');
       change(notable(), '');
@@ -875,7 +876,7 @@ describe('Items sheet', () => {
       await flush();
       expect(window.location.search).toContain('lock=1');
       expect(host.querySelector('.item-tooltip')?.textContent).toMatch(/The Lock foresees\.$/);
-      click(byText(host, '[role=tab]', 'Code'));
+      openTab(host, 'Code');
       await flush();
       expect(host.querySelector('.detail pre')?.textContent).toContain('hinekorasLock: true');
     });
@@ -916,7 +917,7 @@ describe('Items sheet', () => {
         await flush();
         expect(window.location.search).toContain('vaal=UniqueIntelligence11%3AVaalOne');
         expect(host.querySelector('.item-tooltip')?.textContent).toContain('Corrupted');
-        click(byText(host, '[role=tab]', 'Code'));
+        openTab(host, 'Code');
         await flush();
 
         const code = host.querySelector('.detail pre')?.textContent;
@@ -963,7 +964,7 @@ describe('Items sheet', () => {
       it('shows the item uncorrupted in the code where the link names a modifier it does not have', async () => {
         const host = await open('&item=Soul%20Tether&vaal=Gone:VaalOne', vaalFiles('Vaal'));
 
-        click(byText(host, '[role=tab]', 'Code'));
+        openTab(host, 'Code');
         await flush();
         expect(host.querySelector('.detail pre')?.textContent).toContain('newUnique(data, "Soul Tether")');
         expect(host.querySelector('.detail pre')?.textContent).not.toContain('corrupted: true');
@@ -1101,7 +1102,7 @@ describe('Items sheet', () => {
     click(chip(host, 'show problems (1)'));
     expect(window.location.search).toContain('item=Odd&problems=1');
     expect(tooltipText(host)).toContain('Unknown mod: Gone');
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain(', showProblems: true');
     click(chip(host, 'show problems (1)'));
     expect(window.location.search).not.toContain('problems');
@@ -1359,7 +1360,7 @@ describe('Items sheet', () => {
 
   it("shows the item's tabs: its entry and icons, its mods, its tooltip with the input, the code and the docs", async () => {
     const host = await open('&item=Crest%20Shield');
-    const tab = (label: string) => click(byText(host, '[role=tab]', label));
+    const tab = (label: string) => openTab(host, label);
     const pre = () => host.querySelector('.detail pre')?.textContent;
 
     expect([...host.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['normal', 'Shield']);
@@ -1379,7 +1380,7 @@ describe('Items sheet', () => {
   it('gives what the item does by stat id, each total with what it is made of', async () => {
     const host = await open('&item=FourWand1&rarity=rare&mod=IncreasedMana1:11');
 
-    click(byText(host, '[role=tab]', 'Stats'));
+    openTab(host, 'Stats');
     const mana = [...host.querySelectorAll('.stat-breakdown details')].find((row) => row.textContent?.includes('IncreasedMana1'));
 
     expect(mana?.querySelector('summary b')?.textContent).toBe('11');
@@ -1457,7 +1458,7 @@ describe('Items sheet', () => {
     const host = await open('&item=Heavy%20Belt', { ...served(), '/d/tooltips/tooltips.json': data });
 
     expect(host.querySelector('.item-stage .caption')?.textContent).toBe('The tooltip did not build: TooltipInputError: no item frame "Normal"');
-    click(byText(host, '[role=tab]', 'Tooltip'));
+    openTab(host, 'Tooltip');
     expect(host.querySelector('.detail .caption')?.textContent).toContain('buildTooltip failed');
   });
 

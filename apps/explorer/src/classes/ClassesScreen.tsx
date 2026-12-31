@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { defaultClassId, findClass, hasAscendancy } from '../data/classes';
 import { centreArtUrl } from '../data/treeBundle';
 import type { TreeSource } from '../data/treeBundle';
-import { RenderField, SheetBar } from '../shell/SheetBar';
+import { RenderField } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { ClassList } from './ClassList';
 import { ClassPanel } from './ClassPanel';
@@ -73,11 +73,9 @@ export function ClassesScreen({ source, base, initialPick, onPick }: ClassesScre
 
   return (
     <SheetScreen
-      bar={
-        <SheetBar sheet="classes" stats={`${classes.length} classes`}>
-          <RenderField art={art} artReady onArt={setArt} />
-        </SheetBar>
-      }
+      sheet="classes"
+      stats={`${classes.length} classes`}
+      controls={<RenderField art={art} artReady onArt={setArt} />}
       left={{
         label: 'class list',
         content: (hide) => <ClassList classes={classes} pick={pick} onPick={select} onHide={hide} />,

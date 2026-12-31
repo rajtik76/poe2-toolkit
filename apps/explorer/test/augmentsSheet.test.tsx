@@ -6,7 +6,7 @@ import { augmentCode } from '../src/augments/augmentCode';
 import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, change, click, flush, press, render, until } from './dom';
+import { byText, change, click, flush, openTab, press, render, until } from './dom';
 import { byId, item, itemSheetFiles } from './itemFixture';
 import { RUNE, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -187,11 +187,11 @@ describe('augments sheet', () => {
     expect(host.querySelectorAll('.augment-tooltip .poe2-tooltip')).toHaveLength(2);
     expect(host.querySelector('.detail-head h2')!.textContent).toBe('Desert Rune');
 
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('"Shield": [');
-    click(byText(host, '[role=tab]', 'Tooltip'));
+    openTab(host, 'Tooltip');
     expect(host.querySelector('.detail')!.textContent).toContain('socketed: true');
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail')!.textContent).toContain('augmentSlots(items["Crest Shield"]!, augment)');
 
     click(host.querySelector('.item-head button'));
@@ -200,7 +200,7 @@ describe('augments sheet', () => {
 
     click(byText(host, '.item-row', 'Odd Core'));
     // It applies to no base: the sample asks no slots.
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail')!.textContent).not.toContain('const slots');
     click(byText(host, '.item-row', 'Idol of Maxarius'));
     expect(host.querySelector('.detail-head')!.textContent).toContain('Limited to 1');
@@ -216,7 +216,7 @@ describe('augments sheet', () => {
     files['/d/runes/runes.json'] = runes;
     const host = await open(`&augment=${encodeURIComponent(RUNE.desert)}`, files);
 
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('augmentTags(augments, base, [id])');
     expect(host.querySelector('.detail')!.textContent).toContain('"soul"');
   });
@@ -232,7 +232,7 @@ describe('augments sheet', () => {
 
     expect(host.querySelectorAll('.item-view .item-art')).toHaveLength(2);
     expect(host.querySelectorAll('.detail .art-strip li')).toHaveLength(2);
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('waiting for the items');
   });
 

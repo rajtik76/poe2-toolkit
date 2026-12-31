@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
-import { Footer, SheetNav } from './SheetNav';
+import { SheetNav } from './SheetNav';
 import type { SheetKey } from './sheets';
 
-/** The page around every sheet: the grid, the framed sheet with its nav on top, and the footer under the frame. */
+/** The page around every sheet: the menu on the left and the sheet beside it. */
 export function Page({ sheet, patch, children }: { sheet: SheetKey | null; patch: string | null; children: ReactNode }) {
   return (
     <div className="page">
-      <div className="sheet">
-        <SheetNav patch={patch} current={sheet} />
-        {children}
-      </div>
-      <Footer />
+      <SheetNav patch={patch} current={sheet} />
+      <div className="sheet">{children}</div>
     </div>
   );
 }

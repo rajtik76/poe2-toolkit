@@ -2,7 +2,7 @@ import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, change, click, flush, render, unmountAll } from './dom';
+import { byText, change, click, flush, openTab, render, unmountAll } from './dom';
 import { gemFiles } from './gemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -29,7 +29,6 @@ async function open(search = '', served = gemFiles()): Promise<HTMLElement> {
 
 const rows = (host: HTMLElement) => [...host.querySelectorAll('.gem-row .name')].map((row) => row.textContent);
 const heading = (host: HTMLElement) => host.querySelector('.detail h2')?.textContent;
-const tab = (host: HTMLElement, label: string) => byText(host, '[role=tab]', label);
 const caption = (host: HTMLElement) => host.querySelector('.detail .caption')?.textContent;
 const pre = (host: HTMLElement) => host.querySelector('.detail pre')?.textContent;
 const level = (host: HTMLElement) => host.querySelector<HTMLSelectElement>('.top-bar select');
@@ -46,7 +45,7 @@ describe('GemsSheet', () => {
 
     expect(host.textContent).toContain('Loading the gems');
     await flush();
-    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('03 Gems');
+    expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Gems');
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
     expect(host.querySelector('.top-bar h1')?.textContent).toBe('Gems and skills');
   });
@@ -70,18 +69,18 @@ describe('GemsScreen', () => {
     const host = await open();
 
     expect(rows(host)).toEqual(['Bare', 'Fire Attunement', 'Ice Nova', 'Spectre']);
-    expect(host.querySelector('.stats .ui-label')?.textContent).toBe('4 gems');
+    expect(host.querySelector('.top-bar .stats')?.textContent).toBe('4 gems');
     expect(host.querySelector('.panel-bar .ui-label')?.textContent).toBe('Gems · 4');
     expect(heading(host)).toBe('Gem bundle');
     expect(host.querySelector('.bundle-row')?.getAttribute('aria-current')).toBe('true');
     expect(level(host)).toBeNull();
     expect([...host.querySelectorAll('.toolkit-intro li strong')].map((li) => li.textContent)).toEqual([
-      '01 Gem',
-      '02 Requirements',
-      '03 Scaling',
-      '04 Tooltip',
-      '05 Code',
-      '06 Docs',
+      'Gem',
+      'Requirements',
+      'Scaling',
+      'Tooltip',
+      'Code',
+      'Docs',
     ]);
     expect(pre(host)).toContain('"hoverFallback": "UI/HoverEmpty"');
     expect([...host.querySelectorAll('.detail .art-strip span')].map((span) => span.textContent)).toEqual([
@@ -212,10 +211,10 @@ describe('GemsScreen', () => {
     expect(card().textContent).not.toContain('Echoes once');
     expect(card().textContent).toContain('(0-20)% more Damage with Hits against Enemies that are Chilled');
 
-    click(tab(host, 'Requirements'));
+    openTab(host, 'Requirements');
     expect(caption(host)).toContain('GemRequirement');
     expect(pre(host)).toContain('"requiredLevel": 90');
-    click(tab(host, 'Scaling'));
+    openTab(host, 'Scaling');
     expect(caption(host)).toContain('at level 20');
     expect(pre(host)).toContain('Cold-Infused');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('Chilled');
@@ -223,10 +222,10 @@ describe('GemsScreen', () => {
     expect(host.querySelectorAll('.detail pre')[3]?.textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
     expect(host.querySelectorAll('.detail pre')[4]?.textContent).toContain('IceNovaFrostBurst');
     expect(host.querySelectorAll('.detail pre')[5]?.textContent?.replace(/\s/g, '')).toBe('[1,0,2]');
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     expect(pre(host)).toContain('requirement?.levels[20]');
     expect(pre(host)).toContain('scaling?.grantedSkills');
-    click(tab(host, 'Docs'));
+    openTab(host, 'Docs');
     expect(host.querySelectorAll('.how-it-works').length).toBeGreaterThan(5);
     expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('packages/poe2-gem-extractor#');
   });
@@ -254,13 +253,13 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('tier');
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Fire.png', 'FireBacking.png', 'FireItem.png']);
     expect(host.querySelector('.gem-card .badges')?.textContent).not.toContain('supports');
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     expect(pre(host)).toContain('icons.icons[iconFile(gem.socketArt!.backing)]');
     expect(pre(host)).toContain('gemStatRequirement(at');
     click(byText(host, '.gem-row', 'Bare'));
     // A gem with no levels at all: no formula to show.
     expect(pre(host)).not.toContain('gemStatRequirement(at');
-    click(tab(host, 'Gem'));
+    openTab(host, 'Gem');
     expect(host.querySelector('.art-strip')).toBeNull();
     click(byText(host, '.gem-row', 'Ice Nova'));
     expect(level(host)?.value).toBe('20');
@@ -275,7 +274,7 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
     // Gem data from before origins: no line, rather than a card that fails.
     expect(host.querySelector('.gem-card .gem-origins')).toBeNull();
-    click(tab(host, 'Scaling'));
+    openTab(host, 'Scaling');
     expect(pre(host)).toBe('undefined');
 
     click(byText(host, '.gem-row', 'Bare'));
@@ -357,7 +356,7 @@ describe('GemsScreen', () => {
 
     click(host.querySelector('[aria-label="Hide the gem list"]'));
     expect(host.querySelector('.gem-row')).toBeNull();
-    click(host.querySelector('[aria-label="Show the gem list"]'));
+    click(byText(host, '.top-bar button', 'Show gem list'));
     expect(host.querySelector('.gem-row')).not.toBeNull();
   });
 
@@ -365,7 +364,7 @@ describe('GemsScreen', () => {
     const served = { ...gemFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.2' }, '/d/tooltips/tooltips.json': tooltipsJson() };
     const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', served);
 
-    click(tab(host, 'Tooltip'));
+    openTab(host, 'Tooltip');
     expect(caption(host)).toBe("Tooltip · buildTooltip({ kind: 'gem', id, gemData, level: 20 }, tooltipData)");
     expect(pre(host)).toContain('"frame": "gem"');
 
@@ -382,7 +381,7 @@ describe('GemsScreen', () => {
     const served = { ...gemFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.2' }, '/d/tooltips/tooltips.json': { ...tooltipsJson(), strings: {} } };
     const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova&level=20', served);
 
-    click(tab(host, 'Tooltip'));
+    openTab(host, 'Tooltip');
     expect(caption(host)).toContain('Tooltip · buildTooltip failed: TooltipInputError: no client string');
     expect(host.querySelector('.gem-tooltips')).toBeNull();
   });
@@ -390,7 +389,7 @@ describe('GemsScreen', () => {
   it("says the gem's tooltip waits for the tooltip data", async () => {
     const host = await open('&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
 
-    click(tab(host, 'Tooltip'));
+    openTab(host, 'Tooltip');
     expect(caption(host)).toBe("Tooltip · waiting for tooltip-extractor's tooltips.json");
     expect(host.querySelector('.gem-tooltips')).toBeNull();
   });

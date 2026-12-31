@@ -53,7 +53,7 @@ export function SkillpanelPanel({ patch, data, granted, scene, skills, pick, nam
 
   if (row === undefined) {
     return (
-      <DetailPanel drawing="skills" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={['No selection']} title={pick.skill === null ? 'No skill picked' : `No skill ${pick.skill + 1}`} onHide={onHide}>
           <p>{pick.skill === null ? 'Pick a skill in the list, or a skill or a support socket in the window.' : 'The example has no skill there.'}</p>
         </DetailHead>
@@ -82,7 +82,7 @@ export function SkillpanelPanel({ patch, data, granted, scene, skills, pick, nam
   };
 
   return (
-    <DetailPanel drawing="skills" patch={patch}>
+    <DetailPanel>
       <DetailHead badges={[socket === null ? 'slot' : `socket ${socket.index + 1}`, ...(socket?.problem ? [socket.problem] : [])]} title={title} onHide={onHide}>
         <p className="gem-key">{key ?? row.label ?? `slot ${row.index + 1}`}</p>
       </DetailHead>

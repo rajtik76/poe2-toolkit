@@ -1,25 +1,17 @@
-/* Page: the grid, a framed sheet on it, and the footer under the frame. */
+/* Page: the menu on the left, the sheet beside it. */
 
 .page {
   display: flex;
-  flex-direction: column;
   height: 100dvh;
-  padding: 20px;
-  background-color: var(--ink);
-  background-image:
-    linear-gradient(rgb(238 241 247 / 7%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(238 241 247 / 7%) 1px, transparent 1px),
-    linear-gradient(rgb(238 241 247 / 3%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(238 241 247 / 3%) 1px, transparent 1px);
-  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background: var(--ink);
 }
 
 .sheet {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  border: 2px solid var(--line);
 }
 
 .notice {
@@ -37,153 +29,375 @@
 
 .legal h1 {
   margin: 0 0 1.5rem;
-  font: 600 28px var(--display);
+  font: 700 28px var(--sans);
   color: var(--paper);
 }
 
 .legal h2 {
   margin: 1.5rem 0 0.5rem;
-  font: 11px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.legal a {
-  color: var(--orange);
+  font: 600 17px var(--sans);
+  color: var(--paper);
 }
 
 .notice code {
   font-family: var(--mono);
 }
 
-.site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 12px;
-  font: 11px var(--mono);
-  color: var(--muted);
-}
-
-.footer-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.made-by {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.site-footer img {
-  display: block;
-  width: auto;
-}
-
-/* Sheet nav: product name, the sheets as tabs, the patch on the right, on one row: tabs that do not fit scroll sideways. */
+/* The menu: the product, the search, the sheets by group, and at its foot exile2exile and what the site is. */
 
 .sheet-nav {
   display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  border-bottom: 1px solid var(--line);
-  font: 12px var(--mono);
-  text-transform: uppercase;
+  flex: 0 0 250px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 14px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--ink-deep);
+  border-right: 1px solid var(--line);
+}
+
+.nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 6px;
 }
 
 .product {
   display: flex;
-  flex: none;
-  gap: 8px;
-  white-space: nowrap;
+  gap: 7px;
   align-items: baseline;
-  align-self: center;
-  padding: 0 20px;
-  text-transform: none;
+  white-space: nowrap;
+  text-decoration: none;
 }
 
 .product-name {
-  gap: 6px;
-  font: 900 20px var(--display);
-  color: var(--paper);
+  font: 900 21px var(--display);
   font-stretch: 62%;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .product-app {
-  font: 600 15px var(--sans);
+  font: 500 15px var(--sans);
   color: var(--muted);
 }
 
-.sheet-tab {
-  display: flex;
+.nav-search {
+  position: relative;
   flex: none;
-  gap: 10px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  color: var(--paper);
+}
+
+.nav-search .ui-icon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.nav-search input[name='q'] {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 38px;
+  font: 14px var(--sans);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+
+.nav-search input::placeholder {
+  color: var(--muted);
+}
+
+.sheet-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sheet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sheet-group > span {
+  padding: 0 12px 3px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sheet-link {
+  padding: 6px 12px;
+  font-size: 15px;
+  color: var(--soft);
   text-decoration: none;
-  border-left: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
-.sheet-tabs {
+.sheet-link:hover {
+  color: var(--paper);
+  background: var(--surface);
+}
+
+.sheet-link[aria-current='page'] {
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--selected);
+}
+
+.nav-foot {
   display: flex;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  border-right: 1px solid var(--line);
-}
-
-/* Tighter tabs where the row is short of room for all of them at full width. */
-@media (max-width: 1500px) {
-  .sheet-tab {
-    padding: 0 12px;
-  }
-
-  .product,
-  .patch {
-    padding: 0 14px;
-  }
-}
-
-.sheet-tab[aria-current='page'] {
-  font-weight: 500;
-  color: var(--ink);
-  background: var(--paper);
-}
-
-.patch {
-  display: flex;
-  flex: none;
+  flex-direction: column;
   gap: 10px;
-  white-space: nowrap;
-  align-items: center;
-  min-height: 44px;
-  margin-left: auto;
-  padding: 0 20px;
-  border-left: 1px solid var(--line);
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nav-foot p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.nav-foot a:not(.exile-card) {
+  color: var(--soft);
 }
 
 .patch .value {
+  color: var(--paper);
+}
+
+.made-by {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* Hidden, the menu leaves a strip: the button that opens it, the search and exile2exile. */
+.nav-strip {
+  flex: 0 0 56px;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 0 16px;
+}
+
+.nav-strip .product {
+  display: none;
+}
+
+/* exile2exile: the one thing on the site in the ember. */
+
+.exile-card {
+  display: block;
+  overflow: hidden;
+  color: var(--paper);
+  text-decoration: none;
+  background: var(--exile-ground);
+  border: 1px solid var(--ember);
+  border-radius: 8px;
+}
+
+.exile-picture {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+
+.exile-card .exile-picture {
+  height: 72px;
+  object-position: 50% 28%;
+}
+
+.exile-card-text {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 11px;
+}
+
+.exile-card-text > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   font-size: 13px;
-  font-weight: 500;
+  line-height: 1.3;
+  color: var(--soft);
 }
 
-.patch .dot {
-  width: 8px;
-  height: 8px;
-  background: var(--orange);
+.exile-card-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--paper);
 }
 
-/* Every sheet: header row, then list | canvas | detail. */
+.exile-card-text > .ui-icon {
+  color: var(--ember);
+}
+
+.exile-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: auto;
+  background: var(--exile-ground);
+  border: 1px solid var(--ember);
+  border-radius: 8px;
+}
+
+.exile-button {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  font-weight: 600;
+  color: var(--ink-deep);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--ember);
+  border-radius: var(--radius);
+}
+
+.exile-button:hover {
+  color: var(--ink-deep);
+  background: var(--ember-text);
+}
+
+.exile-strip {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 9px 14px;
+  background: var(--exile-ground);
+  border-top: 2px solid var(--ember);
+}
+
+.exile-strip p {
+  flex: 1 1 160px;
+  margin: 0;
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+/* The overview. */
+
+.overview {
+  padding: 40px;
+  overflow-y: auto;
+}
+
+.overview-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 40px;
+  align-items: center;
+  max-width: 1280px;
+}
+
+.overview h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.overview-lead p {
+  max-width: 46ch;
+  margin: 18px 0 24px;
+  font-size: 17px;
+  color: var(--soft);
+}
+
+.overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.overview-actions > a {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.overview-picture {
+  overflow: hidden;
+  background: var(--exile-ground);
+  border: 2px solid var(--ember);
+  border-radius: 10px;
+}
+
+.overview-picture .exile-picture {
+  height: auto;
+}
+
+.overview h2 {
+  margin: 44px 0 4px;
+  font-size: 24px;
+  letter-spacing: -0.015em;
+}
+
+.overview h2 + p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.overview-sheets {
+  max-width: 1280px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.overview-sheets li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: 4px 24px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.overview-sheet {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+}
+
+.overview-sheet strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.overview-sheet:hover strong {
+  text-decoration: underline;
+}
+
+.overview-sheet span {
+  color: var(--soft);
+}
+
+.overview-packages {
+  color: var(--muted);
+}
+
+.overview-use {
+  color: var(--soft);
+}
+
+/* Every sheet: one header row, then list | drawing | detail. */
 
 .sheet-screen {
   display: flex;
@@ -195,29 +409,37 @@
 .top-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  gap: 8px 16px;
+  align-items: center;
+  min-height: 60px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--line);
-}
-
-.top-bar .cell {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 14px 20px;
-  border-right: 1px solid var(--line);
 }
 
 .top-bar h1 {
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .top-bar .stats {
-  flex: 1;
-  align-items: flex-end;
-  border-right: 0;
+  color: var(--muted);
+}
+
+.top-bar .controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* In the bar a control's label sits before it. */
+.top-bar .ui-field {
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
 }
 
 .workspace {
@@ -230,28 +452,35 @@
 
 .sidebar {
   display: flex;
-  flex: 0 0 280px;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--line);
 }
 
 .panel-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid var(--line-faint);
+  padding: 8px 10px 0 16px;
 }
 
-/* A sidebar's search and filters, one under another; a field's chips or select sit under its label. */
+/* A sidebar's search and filters: the filters' button beside the search, anything else on lines of its own. */
 .filters {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border-bottom: 1px solid var(--line-faint);
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  padding: 6px 14px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters > .ui-search {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.filters > .ui-field {
+  flex-basis: 100%;
+  min-width: 0;
 }
 
 .kinds {
@@ -284,8 +513,7 @@
 
 .node-row[aria-current='true'] {
   font-weight: 600;
-  background: rgb(255 106 0 / 14%);
-  box-shadow: inset 3px 0 var(--orange);
+  background: var(--selected);
 }
 
 .node-row .name {
@@ -309,16 +537,30 @@
 }
 
 .node-row[aria-current='true'] .id {
-  color: var(--orange);
+  color: var(--soft);
 }
 
-/* Middle: the tree, on black that covers the sheet's grid. */
+/* An id in a long list is short, a number: the name beside it gives way. */
+.ui-virtual-list .node-row > .id {
+  flex: none;
+}
+
+/* Middle: the drawing on black, exile2exile's strip under it. It keeps some room however wide the panels are. */
+
+.drawing {
+  display: flex;
+  flex: 1 0 330px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
 
 .canvas {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   background: #000;
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .canvas > * {
@@ -326,19 +568,11 @@
   inset: 0;
 }
 
-/* Right: the detail panel, resized from its left edge. */
+/* Right: the detail panel, which scrolls on its own. */
 
 .detail {
-  display: flex;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
-  min-height: 0;
-}
-
-/* Scrolls on its own, so the title block stays on the sheet's bottom edge. */
-.detail-body {
-  flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
@@ -347,8 +581,7 @@
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--line-faint);
+  padding: 16px 14px 14px 20px;
 }
 
 .detail-title {
@@ -364,9 +597,9 @@
 
 .detail-title h2 {
   margin: 8px 0 0;
-  font-size: 26px;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 .detail-title p {
@@ -379,7 +612,7 @@
   margin-top: 12px;
   padding: 8px 12px 10px;
   background: var(--ink-deep);
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .stat-block ul {
@@ -400,8 +633,7 @@
 
 .caption {
   margin: 12px 20px 0;
-  font: 11px var(--mono);
-  letter-spacing: 0.06em;
+  font: 13px/1.45 var(--sans);
   color: var(--muted);
 }
 
@@ -471,7 +703,7 @@
   aspect-ratio: 1;
   object-fit: contain;
   background: #000;
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .art-strip span {
@@ -492,13 +724,11 @@
 
 .how-it-works {
   margin: 12px 20px 16px;
-  padding: 4px 12px 10px;
-  border-left: 3px solid var(--orange);
 }
 
 .how-it-works p {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--soft);
 }
@@ -506,14 +736,12 @@
 /* The tour of the toolkit while nothing is picked: the stage tabs in order, one line each. */
 
 .toolkit-intro {
-  margin: 16px 20px;
-  padding: 4px 12px 10px;
-  border-left: 3px solid var(--orange);
+  margin: 6px 20px 20px;
 }
 
 .toolkit-intro p {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--soft);
 }
@@ -529,13 +757,13 @@
   grid-template-columns: 7.5em 1fr;
   gap: 10px;
   padding: 6px 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
-  border-top: 1px solid var(--line-faint);
+  border-top: 1px solid var(--line);
 }
 
 .toolkit-intro li strong {
-  font: 500 12px var(--mono);
+  font-weight: 600;
 }
 
 .toolkit-intro li span {
@@ -546,12 +774,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font: 400 12px var(--mono);
+  font-size: 14px;
 }
 
 /* Gems sheet: the list with each gem's icon, the card or the icon grid on the canvas. */
 
-/* A gem's colour on its badge and its filter chip: the game's socket colours, deepened like --orange-deep so paper
+/* A gem's colour on its badge and its filter chip: the game's socket colours, deepened so paper
    text stays readable on them (5:1 and up); white takes ink text. */
 .gem-color-r {
   --gem-tone: #a8322d;
@@ -595,14 +823,10 @@
   border-color: var(--gem-tone);
 }
 
-.ui-chip.gem-color[aria-pressed='true']::before {
-  background: var(--orange);
-}
-
 .bundle-row {
   flex: none;
   height: 40px;
-  border-bottom: 1px solid var(--line-faint);
+  border-bottom: 1px solid var(--line);
 }
 
 .gem-icon {
@@ -612,7 +836,7 @@
   height: 28px;
   object-fit: contain;
   background: var(--ink-deep);
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .gem-names {
@@ -641,6 +865,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.item-sockets .ui-select {
+  width: 190px;
 }
 
 /* An item's slot, sockets, size and quality: a quieter line under its class. */
@@ -681,8 +909,7 @@
 
 .gem-grid button:hover .gem-icon,
 .gem-grid button:focus-visible .gem-icon {
-  border-color: var(--orange);
-  outline: none;
+  border-color: var(--paper);
 }
 
 /* The items sheet: the grid of icons, or the picked item made of its base, over its tooltip. */
@@ -724,7 +951,7 @@
   height: 28px;
   object-fit: contain;
   background: var(--ink-deep);
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .item-variants {
@@ -746,8 +973,7 @@
 
 .item-grid button:hover .item-icon,
 .item-grid button:focus-visible .item-icon {
-  border-color: var(--orange);
-  outline: none;
+  border-color: var(--paper);
 }
 
 /* The picked item's name and the cross back to every listed item, as a gem's card has. */
@@ -761,7 +987,7 @@
 
 .item-head h2 {
   margin: 0;
-  font: 600 20px var(--display);
+  font: 700 20px var(--sans);
 }
 
 .item-crafter {
@@ -796,7 +1022,6 @@
 .item-mod-type {
   width: 5em;
   color: var(--muted);
-  text-transform: uppercase;
 }
 
 .item-mod-id {
@@ -844,11 +1069,12 @@
 .item-art {
   display: block;
   flex: none;
-  max-width: 100%;
+  /* Narrow enough for its tooltip to stand beside it. */
+  max-width: min(200px, 100%);
   height: auto;
   padding: 12px;
   background: var(--ink-deep);
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .item-tooltip {
@@ -862,7 +1088,7 @@
   padding: 20px;
   overflow: hidden;
   background: var(--ink-deep);
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 /* Where the game paints it: behind the top right of the tooltip, fading out toward the text. The Gem tab shows the
@@ -982,8 +1208,8 @@
   flex-wrap: wrap;
   gap: 1px;
   margin: 6px 0 0;
-  background: var(--line-faint);
-  border: 1px solid var(--line-faint);
+  background: var(--line);
+  border: 1px solid var(--line);
 }
 
 .gem-fields dl > div {
@@ -1028,9 +1254,16 @@
 
 .gem-description {
   margin: 16px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--soft);
+}
+
+/* A low window: the menu keeps its links in sight before the picture. */
+@media (max-height: 820px) and (min-width: 901px) {
+  .exile-card .exile-picture {
+    display: none;
+  }
 }
 
 /* Narrow screens (the same breakpoint as in ui.css): the page scrolls, and list, canvas and detail stack in that
@@ -1038,93 +1271,60 @@
 
 @media (max-width: 900px) {
   .page {
+    flex-direction: column;
     height: auto;
     min-height: 100dvh;
-    padding: 8px;
   }
 
-  .sheet {
-    flex: none;
-  }
-
-  /* Product and patch share the first row; the sheet tabs get their own, scrolling sideways when they overflow. */
+  /* The menu is a bar on top; open, it takes the page's width over the sheet. */
   .sheet-nav {
-    flex-wrap: wrap;
-  }
-
-  .product {
-    min-height: 44px;
-    padding: 0 14px;
-  }
-
-  .sheet-tabs {
-    order: 1;
-    width: 100%;
-    overflow-x: auto;
-    border-top: 1px solid var(--line);
+    flex: none;
     border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
-  .sheet-tab {
-    padding: 0 14px;
-    white-space: nowrap;
+  .sheet-link {
+    padding: 10px 12px;
   }
 
-  .sheet-tab:first-child {
-    border-left: 0;
+  .nav-strip {
+    flex-direction: row;
+    padding: 6px 10px;
   }
 
-  .patch {
-    padding: 0 14px;
+  .nav-strip .product {
+    display: flex;
+    margin-right: auto;
   }
 
-  /* Out of sight, so product and patch fit one row, but still read out with the value. */
-  .patch .ui-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .exile-mark {
+    height: 36px;
+    margin: 0;
   }
 
-  /* Header: the title across the top with the stat in its corner, then the controls two to a row. */
+  .overview {
+    padding: 24px 16px;
+  }
+
+  .overview-lead,
+  .overview-sheets li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-lead {
+    gap: 24px;
+  }
+
   .top-bar {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .top-bar .cell {
     padding: 10px 14px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line-faint);
-  }
-
-  .top-bar .cell:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .top-bar .cell:nth-child(even) {
-    border-right: 1px solid var(--line-faint);
-  }
-
-  /* A control left alone in the last row takes the whole row. */
-  .top-bar .cell:nth-child(even):nth-last-child(2) {
-    grid-column: 1 / -1;
-    border-right: 0;
-  }
-
-  .top-bar .cell.stats {
-    position: absolute;
-    top: 0;
-    right: 0;
-    padding: 12px 14px;
-    border-right: 0;
-    border-bottom: 0;
   }
 
   .top-bar h1 {
     font-size: 20px;
+  }
+
+  .top-bar .controls {
+    margin-left: 0;
   }
 
   .workspace {
@@ -1136,8 +1336,11 @@
   .sidebar {
     flex: none;
     height: 60dvh;
-    border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .drawing {
+    flex: none;
   }
 
   .canvas {
@@ -1300,7 +1503,7 @@
   flex-wrap: wrap;
   gap: 12px 24px;
   padding: 10px 14px;
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
   background: rgb(11 20 40 / 92%);
 }
 
@@ -1344,8 +1547,7 @@
 .panel-tooltip-link {
   display: inline-block;
   margin-top: 6px;
-  color: var(--orange);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .swatches {
@@ -1369,7 +1571,7 @@
 .swatches .swatch {
   width: 16px;
   height: 16px;
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .swatches .value {
@@ -1458,7 +1660,7 @@
 
 .sidebar .fitting-supports {
   margin-top: 12px;
-  border-top: 1px solid var(--line-faint);
+  border-top: 1px solid var(--line);
 }
 
 .sidebar .fitting-supports .caption {
@@ -1492,7 +1694,7 @@
   align-items: start;
   padding-top: 6px;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--line-faint);
+  border-bottom: 1px solid var(--line);
 }
 
 .mod-head {
@@ -1576,7 +1778,7 @@
 .mod-lines {
   padding: 10px 14px;
   background: var(--ink-deep);
-  border: 1px solid var(--line-faint);
+  border: 1px solid var(--line);
 }
 
 .mod-rolls {

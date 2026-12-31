@@ -1,0 +1,123 @@
+/** The site around the sheets: the overview, the menu, the way into exile2exile, and the layout the browser remembers. */
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
+import type { Fetchers } from '../src/data/fetchers';
+import { readSheet } from '../src/shell/sheets';
+import { SheetScreen } from '../src/shell/SheetScreen';
+import { byText, click, flush, render, unmountAll } from './dom';
+
+vi.mock('@poe2-toolkit/tree-react', () => ({ TreeView: () => null, centreSprites: () => ({}) }));
+
+const fetchers = (meta: unknown): Fetchers => ({ json: async () => meta, image: async () => ({}) as CanvasImageSource });
+
+async function openOverview(meta: unknown = { patch: '1.0.1.2.3' }): Promise<HTMLElement> {
+  window.history.replaceState(null, '', '/');
+  const host = render(<App base="/d" fetchers={fetchers(meta)} />);
+  await flush();
+
+  return host;
+}
+
+const sheet = (key: 'tree' | 'search') =>
+  render(<SheetScreen sheet={key} stats="" left={{ label: 'list', content: () => null }} canvas={null} right={{ label: 'detail panel', content: () => null }} />);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('readSheet', () => {
+  it('opens the overview, and the tree for the address of a passive from before the tree had its own', () => {
+    expect(readSheet('')).toBe('overview');
+    expect(readSheet('?sheet=nope')).toBe('overview');
+    expect(readSheet('?node=52')).toBe('tree');
+    expect(readSheet('?sheet=tree')).toBe('tree');
+    expect(readSheet('?sheet=tooltips&node=52')).toBe('tooltips');
+  });
+});
+
+describe('the overview', () => {
+  it('leads to exile2exile and lists every sheet of data with its packages and its place in that app', async () => {
+    const host = await openOverview();
+    const items = [...host.querySelectorAll('.overview-sheets li')];
+
+    expect(host.querySelector('.overview h1')?.textContent).toContain('exile2exile');
+    expect(host.querySelector('.overview .exile-button')?.getAttribute('href')).toBe('https://poe2.rajtik.com');
+    expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Overview');
+    expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.1.2.3');
+    expect(items).toHaveLength(9);
+    expect([...items[0]!.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['./?sheet=tree']);
+    expect(items[0]!.querySelector('.overview-use')?.textContent).toBe('The tree planner');
+    expect(items[0]!.textContent).toContain('tree-extractor, tree-core');
+  });
+
+  it.each([[{}], [null]])('goes without the patch where the extract says none: %j', async (meta) => {
+    expect((await openOverview(meta)).querySelector('.patch')).toBeNull();
+  });
+});
+
+describe('the menu', () => {
+  it('hides to a strip that keeps exile2exile, and stays hidden on the next page', async () => {
+    let host = await openOverview();
+
+    click(host.querySelector('[aria-label="Hide the menu"]'));
+    expect(host.querySelector('.sheet-link')).toBeNull();
+    expect(host.querySelector('.nav-strip .exile-mark')?.getAttribute('href')).toBe('https://poe2.rajtik.com');
+    unmountAll();
+
+    host = await openOverview();
+    expect(host.querySelector('.nav-strip')).not.toBeNull();
+    click(host.querySelector('[aria-label="Show the menu"]'));
+    expect(host.querySelector('.sheet-link')).not.toBeNull();
+  });
+
+  it('is closed on every page of a narrow screen, whatever a wide one remembers', async () => {
+    vi.stubGlobal('innerWidth', 390);
+    let host = await openOverview();
+
+    expect(host.querySelector('.nav-strip')).not.toBeNull();
+    click(host.querySelector('[aria-label="Show the menu"]'));
+    expect(host.querySelector('.sheet-link')).not.toBeNull();
+    unmountAll();
+    host = await openOverview();
+    expect(host.querySelector('.nav-strip')).not.toBeNull();
+  });
+
+  it("sends the search box to the search sheet, by that sheet's own parameters", async () => {
+    const form = (await openOverview()).querySelector<HTMLFormElement>('.nav-search')!;
+
+    form.querySelector<HTMLInputElement>('[name=q]')!.value = 'life';
+    expect(form.getAttribute('action')).toBe('./');
+    expect([...new FormData(form)]).toEqual([['sheet', 'search'], ['q', 'life']]);
+  });
+});
+
+describe('SheetScreen', () => {
+  it('says under a drawing where exile2exile uses it, and nothing under the search', () => {
+    expect(sheet('tree').querySelector('.exile-strip a')?.getAttribute('href')).toBe('https://poe2.rajtik.com/tree');
+    expect(sheet('search').querySelector('.exile-strip')).toBeNull();
+  });
+
+  it('starts from its own layout where the browser kept nonsense', () => {
+    localStorage.setItem('explorer:list-open', '{');
+    localStorage.setItem('explorer:list-width', '"wide"');
+
+    expect(sheet('tree').querySelector<HTMLElement>('.ui-side-panel-left')?.style.getPropertyValue('--panel-width')).toBe('290px');
+  });
+
+  it('works where the browser keeps nothing', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const host = render(
+      <SheetScreen sheet="tree" stats="" left={{ label: 'list', content: (hide) => <button onClick={hide}>hide</button> }} canvas={null} right={{ label: 'detail panel', content: () => null }} />,
+    );
+
+    click(byText(host, 'button', 'hide'));
+    expect(byText(host, '.top-bar button', 'Show list')).toBeDefined();
+  });
+});

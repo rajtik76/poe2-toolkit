@@ -6,7 +6,6 @@ import type { ItemSource } from '../data/itemBundle';
 import type { RuneSource } from '../data/runeBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
-import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
@@ -117,7 +116,8 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="augments" stats={`${entries.length} augments`}>{null}</SheetBar>}
+      sheet="augments"
+      stats={`${entries.length} augments`}
       left={{
         label: 'augment list',
         content: (hide) => (

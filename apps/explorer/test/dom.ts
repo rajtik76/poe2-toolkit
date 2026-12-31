@@ -24,6 +24,8 @@ export function unmountAll(): void {
 }
 
 afterEach(unmountAll);
+// The layout the browser remembers: every test starts from the first visit's.
+afterEach(() => localStorage.clear());
 
 export function render(element: ReactNode): HTMLElement {
   const host = document.createElement('div');
@@ -80,6 +82,22 @@ export function change(element: Element | null | undefined, value: string | bool
 
 export function byText(host: ParentNode, selector: string, text: string): HTMLElement | undefined {
   return [...host.querySelectorAll<HTMLElement>(selector)].find((element) => element.textContent?.includes(text));
+}
+
+/** Opens a tab of the detail panel: Code and Docs beside the data, a stage inside the Data tab. */
+export function openTab(host: ParentNode, label: string): void {
+  const tab = () => byText(host, '[role=tab]', label);
+
+  if (tab() === undefined) {
+    click(byText(host, '[role=tab]', 'Data'));
+  }
+
+  click(tab());
+}
+
+/** Opens the menu of a list's filters. */
+export function openFilters(host: ParentNode): void {
+  click(byText(host, '.ui-filter-menu > button', 'Filters'));
 }
 
 /** Lets pending promises settle inside act. */

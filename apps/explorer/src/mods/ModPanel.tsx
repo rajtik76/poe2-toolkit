@@ -26,7 +26,7 @@ export interface ModPanelProps {
 export function ModPanel({ patch, id, mod, values, lines, itemLines, onBase, onHide }: ModPanelProps) {
   if (id === null) {
     return (
-      <DetailPanel drawing="mods" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={['No selection']} title="No mod picked" onHide={onHide}>
           <p>Pick a mod in the list: its lines over its range and at a roll, and on a base its weight and tier.</p>
         </DetailHead>
@@ -37,7 +37,7 @@ export function ModPanel({ patch, id, mod, values, lines, itemLines, onBase, onH
 
   if (mod === null || lines === null) {
     return (
-      <DetailPanel drawing="mods" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={['No mod']} title={`No mod ${id}`} onHide={onHide}>
           <p>This extract has no mod of that key.</p>
         </DetailHead>
@@ -46,7 +46,7 @@ export function ModPanel({ patch, id, mod, values, lines, itemLines, onBase, onH
   }
 
   return (
-    <DetailPanel drawing="mods" patch={patch}>
+    <DetailPanel>
       <DetailHead badges={[mod.domain, mod.generationType]} title={mod.name ?? id} onHide={onHide}>
         <p className="gem-key">{id}</p>
       </DetailHead>

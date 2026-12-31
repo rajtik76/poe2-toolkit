@@ -160,7 +160,7 @@ export function GemPanel(props: GemPanelProps) {
   }
 
   return (
-    <DetailPanel drawing="gems" patch={props.source.patch}>
+    <DetailPanel>
       {body}
     </DetailPanel>
   );

@@ -263,7 +263,7 @@ published to npm.
 
 | App | What it does | Status |
 | --- | --- | --- |
-| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Ten sheets: Passive tree, Classes, Gems, Tooltips, Items, Paper doll, Skills, Augments, Mods and Search |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | An overview and ten sheets: Passive tree, Classes, Gems, Tooltips, Items, Paper doll, Skills, Augments, Mods and Search |
 
 ## How it fits together
 

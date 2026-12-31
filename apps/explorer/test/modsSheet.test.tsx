@@ -8,7 +8,7 @@ import { fittingBases, modLines, modOnBase, rollOf } from '../src/mods/modBuild'
 import { modCode } from '../src/mods/modCode';
 import { findMods, generationTypes, modDomains, modEntries, modTags } from '../src/mods/modQuery';
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
-import { byText, change, click, flush, press, render, until } from './dom';
+import { byText, change, click, flush, openTab, press, render, until } from './dom';
 import { ID, itemSheetFiles } from './itemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -201,7 +201,7 @@ describe('mods sheet', () => {
     const [, rolled, onItem] = [...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent);
 
     expect(onItem).toBe(`Small Passive Skills in Radius also grant ${rolled}`);
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain("As an item shows it · tooltip-core's modLines at the roll");
   });
 
@@ -247,9 +247,9 @@ describe('mods sheet', () => {
     change(host.querySelector('.mod-card .ui-select'), ID.wand);
     expect(window.location.search).toContain('base=FourWand1');
 
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('"spawnWeight": 1000');
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail')!.textContent).toContain('const values = [8, 5];');
 
     click(host.querySelector('.item-head button'));
@@ -283,7 +283,7 @@ describe('mods sheet', () => {
     const host = await open('&mod=Unused');
 
     expect(stage(host)).toContain('It rolls on no base of the data');
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('It rolls on no base: no weight or tier to read.');
 
     const files = itemSheetFiles();

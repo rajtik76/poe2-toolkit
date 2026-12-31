@@ -11,7 +11,7 @@ import { holds } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
-import { byText, click, flush, render } from './dom';
+import { byText, click, flush, openTab, render } from './dom';
 import { ID } from './itemFixture';
 import { paperdollSheetFiles } from './paperdollFixture';
 import { RUNE } from './runeFixture';
@@ -47,7 +47,6 @@ const doll = (host: HTMLElement) => host.querySelector<HTMLElement>('.poe2-paper
 const onDoll = (host: HTMLElement, label: string) => doll(host).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 const row = (host: HTMLElement, slot: string) => byText(host, '.sidebar .node-row', slot)!;
 const title = (host: HTMLElement) => host.querySelector('.detail-head h2')?.textContent;
-const tab = (host: HTMLElement, label: string) => byText(host, '[role="tab"]', label)!;
 const strip = (host: HTMLElement) => [...host.querySelectorAll('.detail .art-strip img')].map((img) => img.getAttribute('src'));
 const enter = (element: Element) => act(() => element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
 
@@ -222,7 +221,7 @@ describe('paper doll sheet', () => {
     expect(sources().some((each) => each.startsWith('Belt1 · '))).toBe(true);
     expect(host.querySelector('.detail')?.textContent).toContain('"uncapped"');
     click(row(host, 'Belt1'));
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(sources().length).toBeGreaterThan(0);
     expect(sources().every((each) => each.startsWith('Belt1 · '))).toBe(true);
   });
@@ -243,12 +242,12 @@ describe('paper doll sheet', () => {
     expect(title(host)).toBe('Tabula Rasa');
     expect(host.querySelector('.detail')!.textContent).toContain('PaperdollSlot');
 
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('SceneSlot');
     expect(host.querySelector('.detail')!.textContent).toContain('Tooltip');
-    click(tab(host, 'React'));
+    openTab(host, 'React');
     expect(host.querySelector('.detail')!.textContent).toContain('PaperdollView');
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail')!.textContent).toContain('buildScene');
 
     click(row(host, 'The whole doll'));
@@ -262,7 +261,7 @@ describe('paper doll sheet', () => {
     expect(window.location.search).toContain('slot=Boots1&socket=0');
     expect(title(host)).toBe('Lesser Ward Rune');
     expect(host.querySelector('.detail')!.textContent).toContain('socketArtShown');
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')!.textContent).toContain('SceneSocket');
 
     click(onDoll(host, 'Rough Greaves'));
@@ -414,7 +413,7 @@ describe('paper doll sheet', () => {
   it('rolls the mods again: other mods, the same items', async () => {
     const host = await open('&slot=Belt1');
 
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     const before = host.querySelector('.detail')!.textContent;
 
     click(byText(host, '.sidebar .ui-chip', 'Roll the mods again'));

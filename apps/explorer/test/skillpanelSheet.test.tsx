@@ -4,7 +4,7 @@ import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { loadSkillpanelSource } from '../src/data/skillpanelBundle';
 import { NO_SKILL, readSkillPick, withSkillPick } from '../src/skillpanel/urlState';
-import { byText, click, flush, render } from './dom';
+import { byText, click, flush, openTab, render } from './dom';
 import { skillpanelSheetFiles } from './skillpanelFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -37,7 +37,6 @@ const view = (host: HTMLElement) => host.querySelector<HTMLElement>('.poe2-skill
 const inView = (host: HTMLElement, label: string) => view(host).querySelector<HTMLElement>(`button[aria-label="${label}"]`);
 const row = (host: HTMLElement, text: string) => byText(host, '.sidebar .node-row', text);
 const title = (host: HTMLElement) => host.querySelector('.detail-head h2')?.textContent;
-const tab = (host: HTMLElement, label: string) => byText(host, '[role="tab"]', label);
 const strip = (host: HTMLElement) => [...host.querySelectorAll('.detail .art-strip img')].map((img) => img.getAttribute('src'));
 const enter = (element: Element) => act(() => void element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
 const tooltip = (host: HTMLElement) => host.querySelector('.poe2-skillpanel-tooltip');
@@ -143,13 +142,13 @@ describe('the skills sheet', () => {
     expect(strip(host)).toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelExpandGem.png');
     expect(strip(host)).not.toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelFrame.png');
     expect(strip(host)).toEqual(expect.arrayContaining(['/d/gems/icons/Art/Bonestorm.png', '/d/gems/icons/Art/BonestormItem.png']));
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.detail')?.textContent).toContain('SkillInstance');
-    click(tab(host, 'Scene'));
+    openTab(host, 'Scene');
     expect(host.querySelector('.detail')?.textContent).toContain('SceneRow');
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain('const row = scene.rows[1]!');
-    click(tab(host, 'Docs'));
+    openTab(host, 'Docs');
     expect(host.querySelectorAll('.how-it-works')).toHaveLength(6);
     click(byText(host, '.sidebar .bundle-row', 'The whole window'));
     expect(title(host)).toBe('No skill picked');
@@ -168,21 +167,22 @@ describe('the skills sheet', () => {
 
     // Its own 7 and the 3 of the character's modifiers.
     expect(view(host).textContent).toContain('Level:10');
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(title(host)).toBe('Exsanguinate');
     expect(detail()).toMatch(/grantedSkillLevel · the skill's level for a level 22 character\D*7/);
     expect(detail()).toMatch(/grantedSocketCount · the support sockets of a granted skill at level 7\D*2/);
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain("import { grantedSkillLevel, grantedSocketCount } from '@poe2-toolkit/gem-core';");
     // An item says the level of its skill.
     click(row(host, 'Skeletal Warrior'));
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(detail()).toContain('grantedSocketCount');
     expect(detail()).not.toContain('grantedSkillLevel');
-    click(tab(host, 'Code'));
+    await flush();
+    openTab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain("import { grantedSocketCount } from '@poe2-toolkit/gem-core';");
     click(row(host, 'Bonestorm'));
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     expect(detail()).not.toContain('grantedSocketCount');
   });
 

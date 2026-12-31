@@ -13,6 +13,7 @@ import { useGems } from './data/useGems';
 import { useItems } from './data/useItems';
 import { usePaperdoll } from './data/usePaperdoll';
 import { usePassives } from './data/usePassives';
+import { usePatch } from './data/usePatch';
 import { useRunes } from './data/useRunes';
 import { useSkillpanel } from './data/useSkillpanel';
 import { useTooltips } from './data/useTooltips';
@@ -35,6 +36,7 @@ import { SearchScreen } from './search/SearchScreen';
 import { readSearchPick, withSearchPick } from './search/urlState';
 import type { SearchPick } from './search/urlState';
 import { LegalScreen } from './shell/LegalScreen';
+import { OverviewScreen } from './shell/OverviewScreen';
 import { LoadNotice, Page } from './shell/Page';
 import { isLegal, readSheet } from './shell/sheets';
 import type { SheetKey } from './shell/sheets';
@@ -58,7 +60,7 @@ function TreeSheets({
   root,
   fetchers,
 }: {
-  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll' | 'skills' | 'augments' | 'mods' | 'search'>;
+  sheet: Extract<SheetKey, 'tree' | 'classes'>;
   /** Where every sheet's data is served from: the tree under `tree/`, the tooltip data under `tooltips/`. */
   root: string;
   fetchers: Fetchers;
@@ -332,8 +334,17 @@ function SearchSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
       {error !== null ? (
         <LoadNotice what="search" error={error} />
       ) : (
-        <SearchScreen sources={sources} loading={loading} patch={patch ?? ''} initialPick={initialPick} onPick={keepPick} />
+        <SearchScreen sources={sources} loading={loading} initialPick={initialPick} onPick={keepPick} />
       )}
+    </Page>
+  );
+}
+
+/** The overview, which shows no data of its own: only the patch, for the menu. */
+function OverviewSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  return (
+    <Page sheet="overview" patch={usePatch(`${base}/tree`, fetchers)}>
+      <OverviewScreen />
     </Page>
   );
 }
@@ -349,6 +360,10 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   }
 
   const sheet = readSheet(window.location.search);
+
+  if (sheet === 'overview') {
+    return <OverviewSheet base={base} fetchers={fetchers} />;
+  }
 
   if (sheet === 'gems') {
     return <GemsSheet root={base} fetchers={fetchers} />;

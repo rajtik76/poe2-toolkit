@@ -2,7 +2,6 @@ import type { GemColor, GemType } from '@poe2-toolkit/gem-extractor';
 import { useMemo, useState } from 'react';
 import { gemArtUrl } from '../data/gemBundle';
 import type { GemSource } from '../data/gemBundle';
-import { BarCell, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Field } from '../ui/Field';
 import { Select } from '../ui/Select';
@@ -55,23 +54,22 @@ export function GemsScreen({ source, base, initialPick, onPick, tooltips }: Gems
 
   return (
     <SheetScreen
-      bar={
-        <SheetBar sheet="gems" stats={`${entries.length} gems`}>
-          {gem && level !== undefined && (
-            <BarCell>
-              <Field label="Gem level">
-                {(id) => (
-                  <Select
-                    value={String(level)}
-                    options={levels.map((value) => ({ value: String(value), label: String(value) }))}
-                    onChange={(value) => select({ gem: pick.gem, level: Number(value) })}
-                    labelledBy={id}
-                  />
-                )}
-              </Field>
-            </BarCell>
-          )}
-        </SheetBar>
+      sheet="gems"
+      stats={`${entries.length} gems`}
+      controls={
+        gem &&
+        level !== undefined && (
+          <Field label="Gem level">
+            {(id) => (
+              <Select
+                value={String(level)}
+                options={levels.map((value) => ({ value: String(value), label: String(value) }))}
+                onChange={(value) => select({ gem: pick.gem, level: Number(value) })}
+                labelledBy={id}
+              />
+            )}
+          </Field>
+        )
       }
       left={{
         label: 'gem list',

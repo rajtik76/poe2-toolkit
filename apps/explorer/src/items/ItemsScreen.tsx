@@ -12,7 +12,6 @@ import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
 import type { PassivesState } from '../data/usePassives';
 import type { RunesState } from '../data/useRunes';
-import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
@@ -229,7 +228,8 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="items" stats={`${entries.length} items · ${entries.filter((entry) => entry.item.gearCategory !== null).length} gear`}>{null}</SheetBar>}
+      sheet="items"
+      stats={`${entries.length} items · ${entries.filter((entry) => entry.item.gearCategory !== null).length} gear`}
       left={{
         label: 'item list',
         content: (hide) => (

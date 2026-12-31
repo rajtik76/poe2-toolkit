@@ -1,6 +1,5 @@
 import { ExternalLink } from '../ui/ExternalLink';
 import { Label } from '../ui/Label';
-import { Numbered } from '../ui/Numbered';
 import type { Intro } from './toolkitIntro';
 
 /** A sheet's tour of the toolkit, for the detail panel while nothing is picked. */
@@ -12,9 +11,7 @@ export function ToolkitIntroBlock({ intro }: { intro: Intro }) {
       <ol>
         {intro.tabs.map((tab) => (
           <li key={tab.key}>
-            <strong>
-              <Numbered number={tab.number}>{tab.label}</Numbered>
-            </strong>
+            <strong>{tab.label}</strong>
             <span>{tab.line}</span>
           </li>
         ))}

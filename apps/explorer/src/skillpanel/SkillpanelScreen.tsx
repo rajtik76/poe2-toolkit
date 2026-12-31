@@ -13,7 +13,6 @@ import { skillpanelArtUrl, skillTooltipArtUrl } from '../data/skillpanelBundle';
 import type { SkillpanelSource } from '../data/skillpanelBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import { useFitWidth } from '../paperdoll/useFitWidth';
-import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { SAMPLE_CHARACTER, sampleSkills } from './sampleSkills';
 import { SkillpanelPanel } from './SkillpanelPanel';
@@ -86,7 +85,8 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="skills" stats={`${instances.filter((skill) => skill !== null).length} skills in the example · level ${SAMPLE_CHARACTER.level}`}>{null}</SheetBar>}
+      sheet="skills"
+      stats={`${instances.filter((skill) => skill !== null).length} skills in the example · level ${SAMPLE_CHARACTER.level}`}
       left={{
         label: 'skill list',
         content: (hide) => (

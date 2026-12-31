@@ -32,7 +32,7 @@ export interface AugmentPanelProps {
 export function AugmentPanel({ patch, id, augment, kinds, tooltips, error, iconUrl, onHide }: AugmentPanelProps) {
   if (id === null) {
     return (
-      <DetailPanel drawing="augments" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={['No selection']} title="No augment picked" onHide={onHide}>
           <p>Pick a rune, a soul core or an idol in the list or by its icon.</p>
         </DetailHead>
@@ -43,7 +43,7 @@ export function AugmentPanel({ patch, id, augment, kinds, tooltips, error, iconU
 
   if (augment === null) {
     return (
-      <DetailPanel drawing="augments" patch={patch}>
+      <DetailPanel>
         <DetailHead badges={['No augment']} title={`No augment ${id}`} onHide={onHide}>
           <p>This extract has no augment of that id.</p>
         </DetailHead>
@@ -58,7 +58,7 @@ export function AugmentPanel({ patch, id, augment, kinds, tooltips, error, iconU
   const base = slots === null ? null : (kinds!.find(({ label }) => Object.hasOwn(slots, label))?.id ?? null);
 
   return (
-    <DetailPanel drawing="augments" patch={patch}>
+    <DetailPanel>
       <DetailHead badges={['augment', augment.type ?? 'no kind']} title={augment.name} onHide={onHide}>
         <p className="gem-key">{id}</p>
         {augment.limit !== null && <p className="gem-key">Limited to {augment.limit.label}</p>}

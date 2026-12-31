@@ -23,10 +23,10 @@ import { NodeSidebar } from './NodeSidebar';
 import { nodeSprites, questRewardSprites } from './nodeSprites';
 import type { QuestRewardStages } from './QuestRewardDetail';
 import { jewelsFor, withSampleJewel } from './sampleJewels';
-import { TopBar } from './TopBar';
+import { TreeControls } from './TreeControls';
 
-/** Rings in the brand's orange (--orange in tokens.css), a lighter core over a soft glow. */
-const RING_STYLE: HighlightStyle = { glowColor: 0xff6a00, coreColor: 0xff8a33 };
+/** Rings in the page's light colour (--paper in tokens.css) over a blue glow: the orange is exile2exile's. */
+const RING_STYLE: HighlightStyle = { glowColor: 0x9cc3ff, coreColor: 0xeef1f7 };
 
 /** World units of margin around a node the view pans to. */
 const FOCUS_PADDING = 1200;
@@ -232,12 +232,13 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
 
   return (
     <SheetScreen
-      bar={
-        <TopBar
+      sheet="tree"
+      stats={`${Object.keys(raw.nodes).length} nodes`}
+      controls={
+        <TreeControls
           classes={classes}
           classId={classId}
           ascendId={ascendId}
-          nodeCount={Object.keys(raw.nodes).length}
           art={art}
           artReady={resources !== null}
           ids={ids}

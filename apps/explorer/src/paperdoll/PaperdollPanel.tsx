@@ -45,7 +45,7 @@ export function PaperdollPanel({ source, scene, stats, equipment, items, runes, 
 
   if (pick.slot === null || layoutSlot === undefined) {
     return (
-      <DetailPanel drawing="paperdoll" patch={source.patch}>
+      <DetailPanel>
         <DetailHead badges={['No selection']} title={pick.slot === null ? 'No slot picked' : `No slot ${pick.slot}`} onHide={onHide}>
           <p>{pick.slot === null ? 'Pick a slot in the list, or an item or a rune on the doll.' : 'The panel has no slot of that name.'}</p>
         </DetailHead>
@@ -81,7 +81,7 @@ export function PaperdollPanel({ source, scene, stats, equipment, items, runes, 
   const badge = augment !== null ? 'augment' : (missing ?? (item !== null ? item.item.rarity : holds(slot!)));
 
   return (
-    <DetailPanel drawing="paperdoll" patch={source.patch}>
+    <DetailPanel>
       <DetailHead badges={[pick.slot, badge]} title={title} onHide={onHide}>
         {shown !== null && <p>{shown}</p>}
       </DetailHead>

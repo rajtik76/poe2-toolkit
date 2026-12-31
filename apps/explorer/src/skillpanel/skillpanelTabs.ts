@@ -1,11 +1,11 @@
 /** The skills sheet's tabs: one per package a skill passes through, then Code and Docs. */
 export const SKILLPANEL_TABS = [
-  { key: 'extractor', number: '01', label: 'Extractor' },
-  { key: 'core', number: '02', label: 'Core' },
-  { key: 'scene', number: '03', label: 'Scene' },
-  { key: 'react', number: '04', label: 'React' },
-  { key: 'code', number: '05', label: 'Code' },
-  { key: 'docs', number: '06', label: 'Docs' },
+  { key: 'extractor', label: 'Extractor' },
+  { key: 'core', label: 'Core' },
+  { key: 'scene', label: 'Scene' },
+  { key: 'react', label: 'React' },
+  { key: 'code', label: 'Code' },
+  { key: 'docs', label: 'Docs' },
 ] as const;
 
 export type SkillpanelTabKey = (typeof SKILLPANEL_TABS)[number]['key'];

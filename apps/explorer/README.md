@@ -77,10 +77,10 @@ leaves the last good site up and is not retried until the next push or patch.
 The live site counts its use with [Umami](https://umami.is), self-hosted and without cookies
 (`src/shell/usage.ts`, the script in `index.html`):
 
-- which sheet was opened, each under an address of its own (`/tree`, `/items`);
+- which sheet was opened, each under an address of its own (`/overview`, `/tree`, `/items`);
 - an event `time` on leaving a sheet: how long it was on screen, in a band (`0-10 s`, `10-30 s`, `30 s-2 min`,
   `over 2 min`). A phone that ends the browser in the background sends none;
-- an event `tab` for a tab opened in the detail panel (`code`, `docs`).
+- an event `tab` for a tab opened in the detail panel: `code`, `docs`, or the stage the Data tab shows.
 
 With them goes what Umami reads of every visit: the browser, the language, the size of the screen, the country and the
 site the visitor came from. What was searched or picked is never sent: the query of the address is left out. The script
@@ -88,10 +88,22 @@ runs on `poe2-toolkit.rajtik.com` alone (`data-domains`), so a local run or a co
 
 ## Screens
 
-The screens are numbered like the sheets of a drawing set; `?sheet=classes`
-picks the second. Every built sheet shares one layout (`SheetScreen`): the bar on
-top, then a list, the drawing and the detail panel. The detail panel shows the
-picked object at each stage, the calls that produce it, and a Docs tab: a few
+The menu on the left has the search box, which opens the search sheet, the
+sheets in three groups (Character, Database, Display), a card that leads to
+exile2exile, and the patch. It hides to a narrow strip; on a narrow screen it is
+a bar on top, closed on every page.
+
+A sheet has its address: `?sheet=classes`. The tree has `?sheet=tree`, and a
+link with a passive alone (`?node=52`) opens it too. Every sheet shares one layout
+(`SheetScreen`): the bar on top with the sheet's controls, then a list, the
+drawing and the detail panel, and under the drawing a strip that says what players
+do with it in exile2exile, with a link there (`src/shell/exile.ts`). The list and
+the detail resize by the grip on their edge (drag, or the arrow keys) and hide; the bar
+then has a button that shows them. The browser remembers the menu, the panels and their
+widths (`useStored`), as every sheet loads the page anew.
+
+The detail panel has three tabs on every sheet: Data, with the picked object at
+each stage under tabs of its own; Code, the calls that produce it; and Docs, a few
 sentences on how the toolkit gets it, linked to the section of the package's
 README (and DATA.md) and to the source file. The open tab stays as you pick
 another object. Each sheet loads only its own data: the tree sheets
@@ -99,22 +111,25 @@ another object. Each sheet loads only its own data: the tree sheets
 `data/items/` and `data/mods/`, the augments sheet `data/runes/` (with the
 items, for where they go), the paper doll `data/paperdoll/` with the items and
 the augments, the skills `data/skillpanel/` with the gems; the search sheet the tree, the gems,
-the items, the mods, the augments and the tooltips.
+the items, the mods, the augments and the tooltips. The overview reads the patch alone.
 
-1. **Passive tree.** One node at its three stages: the extractor's
+1. **Overview.** The page the site opens on (`src/shell/OverviewScreen.tsx`):
+   [exile2exile](https://poe2.rajtik.com), the app the toolkit runs in, then every
+   sheet of data with its packages and what that app uses it for. The app's picture
+   is its own `og-image.png`, loaded from its site, so it changes with it.
+2. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree` (both with the skill the
    node grants, `grantedSkill`), and the `PlacedNode`
    from `buildScene`, plus a Code tab with the calls that produce each.
    - Left, the parts list: search by name, stat text or id, filter by node
-     kind, every node in a virtualised list with a sticky Name / Id header. The quests' passives are in it too, a kind of their own.
+     kind (the Filters button; the ones on stay under the search, each with a cross), every node in a virtualised list with a sticky Name / Id header. The quests' passives are in it too, a kind of their own.
    - Middle, `TreeView`: search hits and the picked node get a ring (a mastery, which
      takes none, its lit pattern); picking
      from the list pans to the node.
    - Right, the detail panel: the node's kind and id, its tooltip as
      `tooltip-react` draws it (with a link to the Tooltips sheet; its plain
      stat lines until the tooltip data loads), the stage tabs, the code and the
-     docs. It resizes from its left edge (drag, or the arrow keys); both side
-     panels can be hidden.
+     docs.
    - A picked jewel socket takes a sample jewel (`src/tree/sampleJewels.ts`), of those
      `jewelSocketProblem` lets in (the Lich's Crystalline Phylactery a Ruby alone): its
      circle shows on the tree, with rings around the nodes inside while the socket
@@ -130,7 +145,7 @@ the items, the mods, the augments and the tooltips.
      node: the panel shows the tapped node's tooltip.
    - The top bar switches class, ascendancy (both from tree-extractor's
      `classes.json`), art or vector render, and node ids. The picked node is in
-     the URL (`?node=52`), so it can be linked.
+     the URL (`?sheet=tree&node=52`), so it can be linked.
    - The passives quests grant are on the ring around the ascendancy, hovered and
      picked as nodes are. The panel of one says whether the build has it and with
      which choice (`toggleQuestReward`), which the tree then draws, and shows the
@@ -141,7 +156,7 @@ the items, the mods, the augments and the tooltips.
    - With nothing picked, the detail panel lists all of them (`questRewards`), with
      the code that takes what a Path of Building export lists, and the notables Undying Hate puts
      in place of the tree's (`jewelPassives`).
-2. **Classes and the hub.** How the centre of the tree is put together and
+3. **Classes and the hub.** How the centre of the tree is put together and
    where each class starts.
    - Left, the hub, then every class with its ascendancies, from
      `classes.json`.
@@ -155,94 +170,79 @@ the items, the mods, the augments and the tooltips.
      export, `AscendancyDef`, its nodes that grant a skill by `ascendancySkills`,
      where its disc lands), each with the images
      `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
-3. **Gems and skills.** Everything gem-extractor returns: the three maps it
-   files each gem in under one key, the tooltip art, and the icons.
-   - Left, the bundle, then every gem by name with its picture and key: search
-     by name, name template, key or tag, filter by type (active, support, meta) and by colour (the
-     colour chips and badges in the gem's own colour).
-   - Middle, the bundle as every listed gem's picture; a picked gem as one card
-     drawn with the game's tooltip art (title bar, lineage title bar, hover art
-     or its fallback, icon frame, separator, stat line bands): its tags, a
-     support's families, the weapons its skill needs, how a player gets it
-     (`origins`, "none" for a gem the game no longer gives) and which ascendancy
-     grants it (`ascendancies`), a default
-     attack's weapon pairs (`weaponPairs`), max level, support sockets and tier, what
-     the picked level requires, what a support takes of the character's
-     support gem capacity (`supportRequirement`), a skill's types or a support's rule over them
-     (each further skill's too), a support's supportable skill gems (by
-     `canSupport`, as the game's "Supportable Skills" lists them: a gem taken
-     only through a skill it grants names that skill), the level's numbers (an attack's speed, time and
-     damage and a cooldown's stored uses among them) and stat lines (each
-     further stat set under its label and attack damage), the further skills the
-     gem grants, each with its own numbers and lines, all in the order the game
-     lists them, the quality bonus at that level, the numbers and stat lines
-     over its whole level range, the description and a support's flavour text,
-     each value as the data has it. The picture is the icon, or the item art for
-     a gem with none. A close button goes back to the bundle, filters kept.
-   - Right, the bundle (the tooltip art, the icon report, which the CLI only
-     prints, and the calls behind it all) or a gem: `Gem` with the whole id of its
-     item (`itemId`) and its PNGs
-     (a lineage support's socket art too),
-     `GemRequirement`, `GemLevelScaling` at the picked level with the quality
-     bonus, the level range, the granted skills and their display order, the
-     gem's tooltip as `tooltip-react` draws it (at the picked level and over the
-     gem's levels, with `buildTooltip`'s output; it loads the tooltip data under
-     `tooltips/`), the code and the notes. The bar picks the gem
-     level; gem and level are in the URL
-     (`?sheet=gems&gem=Metadata/Items/Gems/SkillGemIceNova&level=20`).
-4. **Tooltips.** The game's tooltips and the three packages that draw them:
-   `tooltip-extractor`, `tooltip-core` and `tooltip-react`.
-   - The top bar switches the list: Tree, the passive nodes (every class and
-     ascendancy), Gems (they load the first time the list opens), Augments (the
-     runes, soul cores and idols of rune-extractor; they load the first time
-     the list opens), Items (every base and unique of item-extractor, with the
-     mods they name from mod-extractor; they load the first time the list
-     opens) or Keywords, the popups.
-   - Left, the list with its own search and filters: nodes by name, stat text
-     or id, filtered by node kind (each drawing its own header or none); gems
-     by name or key, filtered by kind and to lineage gems; augments by name,
-     filtered by type; items by name or class, filtered by rarity (normal for a
-     base, unique); keywords by title or key. The picked tooltip stays
-     shown, whatever list is open, until another is picked.
-   - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
-     hover, the pin, a gem's tabs (its skills and their stat sets, one at a
-     time, as the game shows them), and under a support gem its boxes of the
-     skills it does and does not support, for a fixed sample character
-     (`src/data/sampleBuild.ts`: the skills of the in-game screenshot they were
-     checked against, and a few other kinds), since the explorer has no
-     player; a support's requirement row counts its brackets from the same
-     character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level, its
-     quality and corruption (as far as gem-core's `gemLimits` lets it), a second one too, the levels global
-     modifiers add (as far as the data goes) and the advanced view,
-     or Range for its whole level range; an augment's options, socketed (as in
-     an item's socket, and with a slot picked only that slot's lines, as the
-     game shows a socketed augment) and bonded (its bonded effects added, as a
-     planner's list shows them); an item's options, advanced (the game's Alt
-     view: each mod on its own with its range, Implicit, Prefix, Suffix or
-     Unique at the left edge, the mark or the tier at the right, on the game's dark bands) and 20%
-     quality (the properties it raises); any tooltip's size, 100 to 200%, popups and all
-     (tooltip-react's `--poe2-tooltip-scale`, in the bar over the sheet), and, where the input has something wrong
-     (a link's 99% quality), what: `showProblems` with the number of `problems`. Holding Alt turns an item's or a gem's tooltip to
-     the advanced view while held, as in the game, and holds it. A base shows
-     its implicits at their range; a unique shows what the game's data has, as
-     its mods are not in it. A skill an item grants opens its gem's tooltip on
-     hover (tooltip-react's `gemTooltip`, from gem-extractor's data, which loads
-     once such an item is shown). The tooltip moves by dragging or with the
-     wheel, so a popup taller than the stage can be read whole; it is never
-     zoomed, since its text is drawn at the game's size. A double click on the
-     empty stage centres it again, and another pick starts centred.
-   - Right, its tabs: Extractor (the parts of `tooltips.json` it draws with: the
-     colours as swatches, the keyword popups, the header art and the oils as
-     PNGs), Core (`buildTooltip`'s output and the input it was given), React
-     (what `TooltipView` is handed and the CSS variables that restyle it), the
-     code and the docs of all three packages. The pick is in the URL
-     (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
-     `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemFreezingTrap&level=2`,
-     `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemArc&level=13&global=3`,
-     `?sheet=tooltips&augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
-     `?sheet=tooltips&item=Metadata/Items/Belts/FourBelt9&alt=1&quality=20`,
-     `?sheet=tooltips&item=Metadata/Items/Armours/Shields/FourShieldStrInt3&quality=99&problems=1`).
-5. **Items.** An item database: every base and unique of `item-extractor`,
+4. **Paper doll.** The equipment panel with an example character's items, as
+   the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
+   by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
+   `PaperdollView`.
+   - Left, what the character has of what only some have (a third weapon
+     set, a third ring, one more charm slot, the runes on the body, whose button on
+     the doll opens their panel over it) and the passives that let an off hand beside a
+     two-handed weapon (Giant's Blood, Lord of the Wilds, Instruments of Power,
+     Arcane Archery): `buildScene`'s options. Six charm slots and four limb slots
+     shown on request, as a planner does, the closed ones locked (`options.slots`
+     beside `shownSlots`). A button rolls the example's mods
+     again. Every slot with what it holds, empty or locked (a charm slot past
+     those the character has), and the example's items the scene does not draw
+     (`unshown`: a slot the character has not, or none the panel has).
+   - Middle, the doll, filling the stage: the wheel zooms it about the
+     pointer (the tooltip with it, as in the game), a held pointer drags it, a
+     double click fills the stage again. Each item's art in its slot, its runes
+     in their sockets (each its socket art, `socketArtShown`: what the game
+     shows, its kind's where no table names its own), its jewels in its jewel
+     sockets (`jewelSockets`: the example's Tabula Rasa with a Ruby, an
+     Emerald, a Sapphire and a Diamond in its six, made by `newUnique` from the
+     sheet's own definition of it, as an app supplies one, since the game's
+     data has no unique's base or sockets; a jewel's tooltip on it, alone,
+     as an augment's; its gloves with the jewel socket
+     Cadigan's Epiphany made), the other weapon sets'
+     items in the small slots, the charm slots past the belt's roll locked; the
+     panel's tabs pick the weapon set. A two-handed weapon's ghost, dimmed, in
+     its empty off hand (`ghost`); why a slot draws no item given for it, over
+     the slot (`problem`, drawn through `slotOverlay`); the slot picked
+     outlined (`highlighted`). An item's tooltip shows beside it
+     (tooltip-core's `itemInstanceInput`; a skill icon from the bundle that packs
+     it, the gems loaded once a unique of the example names a skill in its
+     definition), a socketed rune's beside its
+     socket, shown as socketed in that item; while Alt is held, an item's and a
+     jewel's turn to the advanced view; a click picks either, or an empty
+     slot. The
+     example's items are of the highest rarity their bases take, their mods
+     rolled by mod-extractor's `rollMods`, with the runes where the game's rules
+     let them in (`withAugments`), a belt that rolled two charm slots, one Transcendent arm.
+   - Right, before a pick, a tour of the tabs and the panel's images; then the
+     slot's tabs: Extractor (the slot in `paperdoll.json`, the item's entry in
+     `items.json`, a rune's in `runes.json`, each with its images), Core (the
+     scene's slot or socket, the `ItemInstance` and the tooltip), React (what
+     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&charm=1&tattoos=1&rules=giantsBlood&show=charms,limbs`).
+   - What everything worn gives by stat id (paperdoll-core's `equipmentStats`), each total opened to the slot and
+     what of its item gives it: with no slot picked the whole doll's, of the weapon set shown, else the slot's on its Core tab. With
+     no slot picked, the resistances of it too (`characterResistances`), without an area's penalty.
+5. **Skills window.** The skills window with an example character's skills, as the game
+   draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
+   `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s
+   `SkillPanelView`.
+   - Left, the slots, each with its skill, what gives it and how many of its sockets
+     hold a support. While a support socket is picked, every support that goes in it
+     (`characterSupportProblem`), and for a meta gem's the skill gems it takes: a click puts it there (`socketSupport`), another
+     empties the socket (`unsocketSupport`).
+   - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
+     of an ascendancy (one with three levels from global modifiers, its number in blue), of a sceptre and gems of the character's own, a minion skill
+     with a command, a meta gem with a skill in it, a row collapsed, two free slots. The rows' buttons expand and
+     collapse them, the plus and the minus change the minions. A support is dragged
+     to another socket (`moveProblem`, `moveSupport`), a skill by its own socket to
+     another slot with its supports (`skillMoveProblem`, `moveSkill`), or into a meta
+     gem's socket and out of it (`socketedSkillProblem`, `swapSocketedSkill`): what
+     takes it is marked, what does not says why. A skill's and a support's tooltip shows
+     beside it. The stat boxes are empty: the game shows its damage numbers there,
+     which the toolkit does not compute.
+   - Right, before a pick, a tour of the tabs, the support gem capacity and
+     the window's images; then the slot's tabs: Extractor (the gem in
+     `gems.json`, then the row in `skillpanel.json`, each with its images),
+     Core (the `SkillInstance`, for a granted skill its level and sockets by
+     `grantedSkillLevel` and `grantedSocketCount`, the capacity), Scene (the row, or the socket
+     picked), React, Code and Docs. The pick is in the URL
+     (`?sheet=skills&skill=3&socket=0`).
+6. **Items.** An item database: every base and unique of `item-extractor`,
    with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
    - Left, the list with its icons: search by name, id (a unique's is its name in
      the game's data: Kingsguard finds The Biting Gale)
@@ -337,98 +337,7 @@ the items, the mods, the augments and the tooltips.
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`,
      the jewels as `&jewel=Ruby`, a unique's options as `&pick=jewel:emerald`). A defined unique's
      Item tab shows its definition, its Code tab the definition and the calls.
-6. **Paper doll.** The equipment panel with an example character's items, as
-   the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
-   by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
-   `PaperdollView`.
-   - Left, what the character has of what only some have (a third weapon
-     set, a third ring, one more charm slot, the runes on the body, whose button on
-     the doll opens their panel over it) and the passives that let an off hand beside a
-     two-handed weapon (Giant's Blood, Lord of the Wilds, Instruments of Power,
-     Arcane Archery): `buildScene`'s options. Six charm slots and four limb slots
-     shown on request, as a planner does, the closed ones locked (`options.slots`
-     beside `shownSlots`). A button rolls the example's mods
-     again. Every slot with what it holds, empty or locked (a charm slot past
-     those the character has), and the example's items the scene does not draw
-     (`unshown`: a slot the character has not, or none the panel has).
-   - Middle, the doll, filling the stage: the wheel zooms it about the
-     pointer (the tooltip with it, as in the game), a held pointer drags it, a
-     double click fills the stage again. Each item's art in its slot, its runes
-     in their sockets (each its socket art, `socketArtShown`: what the game
-     shows, its kind's where no table names its own), its jewels in its jewel
-     sockets (`jewelSockets`: the example's Tabula Rasa with a Ruby, an
-     Emerald, a Sapphire and a Diamond in its six, made by `newUnique` from the
-     sheet's own definition of it, as an app supplies one, since the game's
-     data has no unique's base or sockets; a jewel's tooltip on it, alone,
-     as an augment's; its gloves with the jewel socket
-     Cadigan's Epiphany made), the other weapon sets'
-     items in the small slots, the charm slots past the belt's roll locked; the
-     panel's tabs pick the weapon set. A two-handed weapon's ghost, dimmed, in
-     its empty off hand (`ghost`); why a slot draws no item given for it, over
-     the slot (`problem`, drawn through `slotOverlay`); the slot picked
-     outlined (`highlighted`). An item's tooltip shows beside it
-     (tooltip-core's `itemInstanceInput`; a skill icon from the bundle that packs
-     it, the gems loaded once a unique of the example names a skill in its
-     definition), a socketed rune's beside its
-     socket, shown as socketed in that item; while Alt is held, an item's and a
-     jewel's turn to the advanced view; a click picks either, or an empty
-     slot. The
-     example's items are of the highest rarity their bases take, their mods
-     rolled by mod-extractor's `rollMods`, with the runes where the game's rules
-     let them in (`withAugments`), a belt that rolled two charm slots, one Transcendent arm.
-   - Right, before a pick, a tour of the tabs and the panel's images; then the
-     slot's tabs: Extractor (the slot in `paperdoll.json`, the item's entry in
-     `items.json`, a rune's in `runes.json`, each with its images), Core (the
-     scene's slot or socket, the `ItemInstance` and the tooltip), React (what
-     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&charm=1&tattoos=1&rules=giantsBlood&show=charms,limbs`).
-   - What everything worn gives by stat id (paperdoll-core's `equipmentStats`), each total opened to the slot and
-     what of its item gives it: with no slot picked the whole doll's, of the weapon set shown, else the slot's on its Core tab. With
-     no slot picked, the resistances of it too (`characterResistances`), without an area's penalty.
-7. **Skills.** The skills window with an example character's skills, as the game
-   draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
-   `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s
-   `SkillPanelView`.
-   - Left, the slots, each with its skill, what gives it and how many of its sockets
-     hold a support. While a support socket is picked, every support that goes in it
-     (`characterSupportProblem`), and for a meta gem's the skill gems it takes: a click puts it there (`socketSupport`), another
-     empties the socket (`unsocketSupport`).
-   - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
-     of an ascendancy (one with three levels from global modifiers, its number in blue), of a sceptre and gems of the character's own, a minion skill
-     with a command, a meta gem with a skill in it, a row collapsed, two free slots. The rows' buttons expand and
-     collapse them, the plus and the minus change the minions. A support is dragged
-     to another socket (`moveProblem`, `moveSupport`), a skill by its own socket to
-     another slot with its supports (`skillMoveProblem`, `moveSkill`), or into a meta
-     gem's socket and out of it (`socketedSkillProblem`, `swapSocketedSkill`): what
-     takes it is marked, what does not says why. A skill's and a support's tooltip shows
-     beside it. The stat boxes are empty: the game shows its damage numbers there,
-     which the toolkit does not compute.
-   - Right, before a pick, a tour of the tabs, the support gem capacity and
-     the window's images; then the slot's tabs: Extractor (the gem in
-     `gems.json`, then the row in `skillpanel.json`, each with its images),
-     Core (the `SkillInstance`, for a granted skill its level and sockets by
-     `grantedSkillLevel` and `grantedSocketCount`, the capacity), Scene (the row, or the socket
-     picked), React, Code and Docs. The pick is in the URL
-     (`?sheet=skills&skill=3&socket=0`).
-8. **Augments.** Every rune, soul core and idol rune-extractor reads, with
-   its icon, where it goes and its tooltips.
-   - Left, the search (a name or an effect), the kinds as chips (Rune, Soul
-     Core, Idol, ...) and the slots its effects name in a dropdown, each
-     checked on and off (Martial Weapon, Armour, Helmets, ...), then every
-     augment the filters keep.
-   - Middle, every listed augment by its icon; a pick shows its icon and the
-     art a socket holding it shows (`socketArtShown`: `CustomSocketArt`'s,
-     else its kind's), and its tooltip as `TooltipView` draws it, alone as in
-     the stash and socketed as in an item.
-   - Right, before a pick, a tour of the tabs; then its limit under its name,
-     and its tabs: Augment (its entry in `runes.json` and its images), Core
-     (`item-core`'s `augmentSlots` for one base of each class that has
-     sockets, jewellery by the class it takes augments as, and what
-     `socketProblem` reads of it past its slots: its limit, socket-bound,
-     where it does not go; for a warping rune, the tags it gives each kind of
-     base, `augmentTags`), Tooltip (`buildTooltip`'s output, alone and
-     socketed), the code and the docs. The pick is in the URL
-     (`?sheet=augments&augment=Metadata/Items/SoulCores/RuneFire`).
-9. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
+7. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
    them to its raw values, and its weight and tier on a base.
    - Left, the search (a name, a key or a line its row shows), the domains (Item,
      Flask, Monster, ...), the generation types (Prefix, Suffix, Unique,
@@ -465,7 +374,113 @@ the items, the mods, the augments and the tooltips.
      numbers shown and the raw values back, its lines as an item shows them, the mod on the base), the code
      and the docs. The pick is in the URL
      (`?sheet=mods&mod=IncreasedLife5&base=Absent%20Amulet&roll=72`).
-10. **Search.** Every sheet's data in one text search, each searched as it
+8. **Gems and skills.** Everything gem-extractor returns: the three maps it
+   files each gem in under one key, the tooltip art, and the icons.
+   - Left, the bundle, then every gem by name with its picture and key: search
+     by name, name template, key or tag, filter by type (active, support, meta) and by colour (the
+     colour chips and badges in the gem's own colour).
+   - Middle, the bundle as every listed gem's picture; a picked gem as one card
+     drawn with the game's tooltip art (title bar, lineage title bar, hover art
+     or its fallback, icon frame, separator, stat line bands): its tags, a
+     support's families, the weapons its skill needs, how a player gets it
+     (`origins`, "none" for a gem the game no longer gives) and which ascendancy
+     grants it (`ascendancies`), a default
+     attack's weapon pairs (`weaponPairs`), max level, support sockets and tier, what
+     the picked level requires, what a support takes of the character's
+     support gem capacity (`supportRequirement`), a skill's types or a support's rule over them
+     (each further skill's too), a support's supportable skill gems (by
+     `canSupport`, as the game's "Supportable Skills" lists them: a gem taken
+     only through a skill it grants names that skill), the level's numbers (an attack's speed, time and
+     damage and a cooldown's stored uses among them) and stat lines (each
+     further stat set under its label and attack damage), the further skills the
+     gem grants, each with its own numbers and lines, all in the order the game
+     lists them, the quality bonus at that level, the numbers and stat lines
+     over its whole level range, the description and a support's flavour text,
+     each value as the data has it. The picture is the icon, or the item art for
+     a gem with none. A close button goes back to the bundle, filters kept.
+   - Right, the bundle (the tooltip art, the icon report, which the CLI only
+     prints, and the calls behind it all) or a gem: `Gem` with the whole id of its
+     item (`itemId`) and its PNGs
+     (a lineage support's socket art too),
+     `GemRequirement`, `GemLevelScaling` at the picked level with the quality
+     bonus, the level range, the granted skills and their display order, the
+     gem's tooltip as `tooltip-react` draws it (at the picked level and over the
+     gem's levels, with `buildTooltip`'s output; it loads the tooltip data under
+     `tooltips/`), the code and the notes. The bar picks the gem
+     level; gem and level are in the URL
+     (`?sheet=gems&gem=Metadata/Items/Gems/SkillGemIceNova&level=20`).
+9. **Augments.** Every rune, soul core and idol rune-extractor reads, with
+   its icon, where it goes and its tooltips.
+   - Left, the search (a name or an effect), the kinds as chips (Rune, Soul
+     Core, Idol, ...) and the slots its effects name in a dropdown, each
+     checked on and off (Martial Weapon, Armour, Helmets, ...), then every
+     augment the filters keep.
+   - Middle, every listed augment by its icon; a pick shows its icon and the
+     art a socket holding it shows (`socketArtShown`: `CustomSocketArt`'s,
+     else its kind's), and its tooltip as `TooltipView` draws it, alone as in
+     the stash and socketed as in an item.
+   - Right, before a pick, a tour of the tabs; then its limit under its name,
+     and its tabs: Augment (its entry in `runes.json` and its images), Core
+     (`item-core`'s `augmentSlots` for one base of each class that has
+     sockets, jewellery by the class it takes augments as, and what
+     `socketProblem` reads of it past its slots: its limit, socket-bound,
+     where it does not go; for a warping rune, the tags it gives each kind of
+     base, `augmentTags`), Tooltip (`buildTooltip`'s output, alone and
+     socketed), the code and the docs. The pick is in the URL
+     (`?sheet=augments&augment=Metadata/Items/SoulCores/RuneFire`).
+10. **Tooltips.** The game's tooltips and the three packages that draw them:
+   `tooltip-extractor`, `tooltip-core` and `tooltip-react`.
+   - The top bar switches the list: Tree, the passive nodes (every class and
+     ascendancy), Gems (they load the first time the list opens), Augments (the
+     runes, soul cores and idols of rune-extractor; they load the first time
+     the list opens), Items (every base and unique of item-extractor, with the
+     mods they name from mod-extractor; they load the first time the list
+     opens) or Keywords, the popups.
+   - Left, the list with its own search and filters: nodes by name, stat text
+     or id, filtered by node kind (each drawing its own header or none); gems
+     by name or key, filtered by kind and to lineage gems; augments by name,
+     filtered by type; items by name or class, filtered by rarity (normal for a
+     base, unique); keywords by title or key. The picked tooltip stays
+     shown, whatever list is open, until another is picked.
+   - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
+     hover, the pin, a gem's tabs (its skills and their stat sets, one at a
+     time, as the game shows them), and under a support gem its boxes of the
+     skills it does and does not support, for a fixed sample character
+     (`src/data/sampleBuild.ts`: the skills of the in-game screenshot they were
+     checked against, and a few other kinds), since the explorer has no
+     player; a support's requirement row counts its brackets from the same
+     character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level, its
+     quality and corruption (as far as gem-core's `gemLimits` lets it), a second one too, the levels global
+     modifiers add (as far as the data goes) and the advanced view,
+     or Range for its whole level range; an augment's options, socketed (as in
+     an item's socket, and with a slot picked only that slot's lines, as the
+     game shows a socketed augment) and bonded (its bonded effects added, as a
+     planner's list shows them); an item's options, advanced (the game's Alt
+     view: each mod on its own with its range, Implicit, Prefix, Suffix or
+     Unique at the left edge, the mark or the tier at the right, on the game's dark bands) and 20%
+     quality (the properties it raises); any tooltip's size, 100 to 200%, popups and all
+     (tooltip-react's `--poe2-tooltip-scale`, in the bar over the sheet), and, where the input has something wrong
+     (a link's 99% quality), what: `showProblems` with the number of `problems`. Holding Alt turns an item's or a gem's tooltip to
+     the advanced view while held, as in the game, and holds it. A base shows
+     its implicits at their range; a unique shows what the game's data has, as
+     its mods are not in it. A skill an item grants opens its gem's tooltip on
+     hover (tooltip-react's `gemTooltip`, from gem-extractor's data, which loads
+     once such an item is shown). The tooltip moves by dragging or with the
+     wheel, so a popup taller than the stage can be read whole; it is never
+     zoomed, since its text is drawn at the game's size. A double click on the
+     empty stage centres it again, and another pick starts centred.
+   - Right, its tabs: Extractor (the parts of `tooltips.json` it draws with: the
+     colours as swatches, the keyword popups, the header art and the oils as
+     PNGs), Core (`buildTooltip`'s output and the input it was given), React
+     (what `TooltipView` is handed and the CSS variables that restyle it), the
+     code and the docs of all three packages. The pick is in the URL
+     (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
+     `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemFreezingTrap&level=2`,
+     `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemArc&level=13&global=3`,
+     `?sheet=tooltips&augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
+     `?sheet=tooltips&item=Metadata/Items/Belts/FourBelt9&alt=1&quality=20`,
+     `?sheet=tooltips&item=Metadata/Items/Armours/Shields/FourShieldStrInt3&quality=99&problems=1`).
+11. **Search.** Every sheet's data in one text search, each searched as it
    loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
    stat line), gems (name, key), items (name), mods (name, key, a
    line as an item shows it), augments (name, an effect) and tooltip keywords (term, key), two letters or
@@ -496,7 +511,7 @@ the items, the mods, the augments and the tooltips.
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, the stage panel both screens use, and the lines every code sample opens with (the tables decoded with `exportTables`, then the source). |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
-| `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer, the outbound links, and what the site measures (`usage.ts`). |
+| `src/shell/` | The sheets, their shared layout and bar, the overview, the menu, the links to exile2exile (`exile.ts`: where it uses each sheet) and the other outbound links, and what the site measures (`usage.ts`). |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
 | `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/` (with the augments' socket art), `items/`, `mods/`, `paperdoll/` and `skillpanel/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
@@ -505,32 +520,32 @@ the items, the mods, the augments and the tooltips.
 
 Plain CSS, no styling framework. The controls' behaviour (the keys, the focus,
 the ARIA roles) is [Headless UI](https://headlessui.com)'s: `Combobox`,
-`Select`, `RadioGroup`, `Switch`, `TabGroup`, `Field`, `Input` and `Button`
-under the explorer's own components and styles. `src/ui/tokens.css` holds the brand's colours and
+`Select`, `RadioGroup`, `Switch`, `TabGroup`, `Popover`, `Field`, `Input` and `Button`
+under the explorer's own components and styles. `src/ui/tokens.css` holds the colours and
 fonts as CSS variables. `src/ui/` holds the shared controls: `Field`, `Label`,
 `Select`, `SegmentedControl`, `Switch`, `ToggleChip` and `ChipButton`, `Badge`, `IconButton`,
 `SearchInput`, `NumberInput`, `ExternalLink`, `Tabs`, `CopyButton`, `VirtualList`,
-`TitleBlock`, `Sidebar` and the side panels, and the filters every sidebar
+`Sidebar`, the side panels and the icons, and the filters every sidebar
 builds from, so each sheet's look the same: `Filters` (the block, its
-spacing), `SearchField`, `Chips` (a few values, any of them pressed) and
+spacing), `SearchField`, `FilterMenu` (filters behind one button, the ones on kept in sight), `Chips` (a few values, any of them pressed) and
 `FilterSelect` (many values, a dropdown of checkboxes), with their styles in `src/ui/ui.css` under a
 `ui-` prefix. A screen builds from those and adds only its layout to
 `src/styles.css`.
 
 Three colour rules worth keeping:
 
-- Small text never sits on the saturated brand orange `#FF6A00`; it reads
-  poorly there. A filled badge uses the deeper `--orange-deep` instead.
+- The orange (`--ember`) is exile2exile's alone: its card, its button, its strip. On
+  anything else it would stop pointing there. What is picked is light or blue.
 - A gem's colour (`r`, `g`, `b`, `w`) shows in that colour, on its badge and
-  its filter chip, deepened the same way so paper text stays readable.
+  its filter chip, deepened so paper text stays readable.
 - JSON and code use a classic editor colour scheme on an opaque ground, apart
-  from the brand colours, so data reads as code.
+  from the site's colours, so data reads as code.
 
 ## Legal
 
-The hosted site shows Grinding Gear Games' data and art and says so in its
-footer. This project is not affiliated with or endorsed by Grinding Gear Games.
-The footer links the legal page (`?sheet=legal`, `src/shell/LegalScreen.tsx`):
+The hosted site shows Grinding Gear Games' data and art and says so at the foot of its
+menu. This project is not affiliated with or endorsed by Grinding Gear Games.
+The menu links the legal page (`?sheet=legal`, `src/shell/LegalScreen.tsx`):
 the game's content, the fonts and their licence, the toolkit's MIT licence.
 
 The tooltips are set in Fontin and Fontin SmallCaps by Jos Buivenga (exljbris),
@@ -541,4 +556,4 @@ the official archive before
 `npm run build` and `npm run dev` (or alone: `npm run fonts`), checks its pinned
 hash and unpacks the TTF cuts into `public/fonts/fontin/`, ignored by git, as
 exile2exile does. The toolkit's packages ship no font.
-The Rajtmajer marks in `public/brand/` and the favicon are the author's own.
+The Rajtmajer mark and exile2exile's logo in `public/brand/` and the favicon are the author's own.

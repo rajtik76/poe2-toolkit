@@ -205,7 +205,7 @@ export function NodePanel({ stages, sprites, patch, data, allocation, tooltips, 
   }
 
   return (
-    <DetailPanel drawing="tree" patch={patch}>
+    <DetailPanel>
       {body}
     </DetailPanel>
   );

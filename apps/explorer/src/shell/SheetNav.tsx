@@ -1,53 +1,110 @@
+import { useState } from 'react';
 import { ExternalLink, NEW_TAB } from '../ui/ExternalLink';
-import { Label } from '../ui/Label';
-import { Numbered } from '../ui/Numbered';
+import { IconButton } from '../ui/IconButton';
+import { PanelIcon, SearchIcon } from '../ui/icons';
+import { useStored } from '../ui/useStored';
+import { EXILE_LOGO, EXILE_SITE } from './exile';
+import { ExileCard } from './ExileLinks';
 import { AUTHOR_SITE, LEGAL_HREF, TOOLKIT_REPO } from './links';
-import { SHEETS } from './sheets';
-import type { SheetKey } from './sheets';
+import { SHEET_GROUPS, sheetHref, sheetOf, SHEETS } from './sheets';
+import type { Sheet, SheetKey } from './sheets';
 
-/** The nav on top: the product, the sheets (none current on a page that is no sheet), the patch. */
-export function SheetNav({ patch, current }: { patch: string | null; current: SheetKey | null }) {
+/** The breakpoint of styles.css under which the page stacks and the menu is a bar on top. */
+const NARROW = 900;
+
+/** Whether the menu is open: as the browser remembers it, but on a narrow screen closed on every page, as it covers the sheet. */
+function useNavOpen(): [boolean, (open: boolean) => void] {
+  const [narrowOpen, setNarrowOpen] = useState(false);
+  const [open, setOpen] = useStored<boolean>('nav-open', true);
+
+  return window.innerWidth <= NARROW ? [narrowOpen, setNarrowOpen] : [open, setOpen];
+}
+
+function Brand() {
   return (
-    <nav className="sheet-nav" aria-label="Sheets">
-      <div className="product">
-        <ExternalLink href={TOOLKIT_REPO} className="product-name">
-          POE2-TOOLKIT
-        </ExternalLink>
-        <span className="product-app">Explorer</span>
-      </div>
-      <div className="sheet-tabs">
-        {SHEETS.map((sheet) => (
-          <a key={sheet.number} href={sheet.href} className="sheet-tab" {...(sheet.key === current && { 'aria-current': 'page' as const })}>
-            <Numbered number={sheet.number}>{sheet.label}</Numbered>
-          </a>
-        ))}
-      </div>
-      {patch !== null && (
-        <div className="patch">
-          <Label>Patch</Label>
-          <span className="value">{patch}</span>
-          <span className="dot" aria-hidden="true" />
-        </div>
-      )}
-    </nav>
+    <a href={sheetHref('overview')} className="product">
+      <span className="product-name">POE2-TOOLKIT</span>
+      <span className="product-app">Explorer</span>
+    </a>
   );
 }
 
-export function Footer() {
+function SheetLink({ sheet, current }: { sheet: Sheet; current: SheetKey | null }) {
   return (
-    <footer className="site-footer">
-      <div className="footer-notes">
-        <span>
-          Source: <ExternalLink href={TOOLKIT_REPO}>poe2-toolkit on GitHub</ExternalLink>
-        </span>
-        <span>
-          Game data and art belong to Grinding Gear Games. Not affiliated with or endorsed by Grinding Gear Games.{' '}
-          <a href={LEGAL_HREF}>Legal</a>
-        </span>
+    <a href={sheetHref(sheet.key)} className="sheet-link" {...(sheet.key === current && { 'aria-current': 'page' as const })}>
+      {sheet.label}
+    </a>
+  );
+}
+
+/** The box that opens the search sheet with what was typed: a plain form, its fields the sheet's own parameters. */
+function SearchBox() {
+  return (
+    <form className="nav-search" action="./" role="search">
+      <SearchIcon />
+      <input type="hidden" name="sheet" value="search" />
+      <input name="q" aria-label="Search everything" placeholder="Search everything" enterKeyHint="search" autoComplete="off" />
+    </form>
+  );
+}
+
+/** The menu on the left: the search, the sheets by group (none current on a page that is no sheet), exile2exile, the patch. Hidden, it leaves a narrow strip. */
+export function SheetNav({ patch, current }: { patch: string | null; current: SheetKey | null }) {
+  const [open, setOpen] = useNavOpen();
+
+  if (!open) {
+    return (
+      <nav className="sheet-nav nav-strip" aria-label="Sheets, hidden">
+        <IconButton label="Show the menu" onClick={() => setOpen(true)}>
+          <PanelIcon side="left" />
+        </IconButton>
+        <Brand />
+        <a href={sheetHref('search')} className="ui-icon-button" aria-label="Search everything">
+          <SearchIcon />
+        </a>
+        <a href={EXILE_SITE} className="exile-mark" {...NEW_TAB}>
+          <img src={EXILE_LOGO} alt="Open exile2exile" width={30} height={17} />
+        </a>
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="sheet-nav" aria-label="Sheets">
+      <div className="nav-head">
+        <Brand />
+        <IconButton label="Hide the menu" onClick={() => setOpen(false)}>
+          <PanelIcon side="left" />
+        </IconButton>
       </div>
-      <a href={AUTHOR_SITE} className="made-by" {...NEW_TAB}>
-        Made by <img src="brand/rajtmajer-wordmark-white.svg" alt="Vladislav Rajtmajer" height={20} />
-      </a>
-    </footer>
+      <SearchBox />
+      <div className="sheet-links">
+        <SheetLink sheet={sheetOf('overview')} current={current} />
+        {SHEET_GROUPS.map((group) => (
+          <div key={group} className="sheet-group" role="group" aria-label={group}>
+            <span aria-hidden="true">{group}</span>
+            {SHEETS.filter((sheet) => sheet.group === group).map((sheet) => (
+              <SheetLink key={sheet.key} sheet={sheet} current={current} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="nav-foot">
+        <ExileCard />
+        <p>
+          {patch !== null && (
+            <span className="patch">
+              Patch <span className="value">{patch}</span>
+            </span>
+          )}
+          <ExternalLink href={TOOLKIT_REPO}>GitHub</ExternalLink>
+          <a href={LEGAL_HREF}>Legal</a>
+        </p>
+        <p>Game data and art belong to Grinding Gear Games. Not affiliated with or endorsed by them.</p>
+        <a href={AUTHOR_SITE} className="made-by" {...NEW_TAB}>
+          Made by <img src="brand/rajtmajer-wordmark-white.svg" alt="Vladislav Rajtmajer" height={16} />
+        </a>
+      </div>
+    </nav>
   );
 }

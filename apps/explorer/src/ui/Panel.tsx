@@ -2,42 +2,47 @@ import { Button } from '@headlessui/react';
 import { useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { IconButton } from './IconButton';
-import { clampWidth, PANEL_WIDTH } from './panelWidth';
+import { PanelIcon } from './icons';
+import { clampWidth, WIDTH_STEP } from './panelWidth';
+import type { WidthRange } from './panelWidth';
 
-type Side = 'left' | 'right';
+export type Side = 'left' | 'right';
 
-/** Arrow keys move the left edge of a right-hand panel: left widens it. */
-const KEY_DELTAS: Record<string, number> = { ArrowLeft: PANEL_WIDTH.step, ArrowRight: -PANEL_WIDTH.step };
+/** Which way a panel's free edge goes to widen it: a left panel's to the right, a right panel's to the left. */
+const WIDENS: Record<Side, 1 | -1> = { left: 1, right: -1 };
 
-function Chevron({ pointsTo }: { pointsTo: Side }) {
-  return (
-    <svg className="ui-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <path d={pointsTo === 'left' ? 'M8 2 L4 6 L8 10' : 'M4 2 L8 6 L4 10'} fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
+const KEY_DELTAS: Record<string, number> = { ArrowLeft: -WIDTH_STEP, ArrowRight: WIDTH_STEP };
 
-/** The button that hides a panel, pointing toward the edge it folds into. */
+/** The button that hides a panel. */
 export function HideButton({ side, label, onClick }: { side: Side; label: string; onClick: () => void }) {
   return (
     <IconButton label={`Hide the ${label}`} onClick={onClick}>
-      <Chevron pointsTo={side} />
+      <PanelIcon side={side} />
     </IconButton>
   );
 }
 
-/** What is left of a hidden panel: a narrow strip that opens it again. */
-export function PanelRail({ side, label, onOpen }: { side: Side; label: string; onOpen: () => void }) {
+/** The button that brings a hidden panel back, in the sheet's bar. */
+export function ShowButton({ side, label, onClick }: { side: Side; label: string; onClick: () => void }) {
   return (
-    <Button className={`ui-rail ui-rail-${side}`} aria-label={`Show the ${label}`} onClick={onOpen}>
-      <Chevron pointsTo={side === 'left' ? 'right' : 'left'} />
-      <span>{label}</span>
+    <Button className="ui-button" onClick={onClick}>
+      <PanelIcon side={side} />
+      Show {label}
     </Button>
   );
 }
 
-/** A grip on the left edge of a right-hand panel: drag it, or use the arrow keys, to set the width. */
-export function ResizeGrip({ width, onResize }: { width: number; onResize: (width: number) => void }) {
+interface Resizable {
+  side: Side;
+  /** What the panel is, for the grip's name. */
+  label: string;
+  width: number;
+  range: WidthRange;
+  onResize: (width: number) => void;
+}
+
+/** The grip on a panel's free edge: drag it, or use the arrow keys, to set the width. */
+function ResizeGrip({ side, label, width, range, onResize }: Resizable) {
   const start = useRef<{ x: number; width: number } | null>(null);
 
   const down = (event: PointerEvent<HTMLButtonElement>) => {
@@ -47,7 +52,7 @@ export function ResizeGrip({ width, onResize }: { width: number; onResize: (widt
 
   const move = (event: PointerEvent<HTMLButtonElement>) => {
     if (start.current !== null) {
-      onResize(clampWidth(start.current.width + start.current.x - event.clientX));
+      onResize(clampWidth(start.current.width + WIDENS[side] * (event.clientX - start.current.x), range));
     }
   };
 
@@ -61,14 +66,14 @@ export function ResizeGrip({ width, onResize }: { width: number; onResize: (widt
 
     if (delta !== undefined) {
       event.preventDefault();
-      onResize(clampWidth(width + delta));
+      onResize(clampWidth(width + WIDENS[side] * delta, range));
     }
   };
 
   return (
     <Button
       className="ui-grip"
-      aria-label="Resize the detail panel: drag, or use the arrow keys"
+      aria-label={`Resize the ${label}: drag, or use the arrow keys`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={stop}
@@ -81,11 +86,14 @@ export function ResizeGrip({ width, onResize }: { width: number; onResize: (widt
   );
 }
 
-/** The width goes through a CSS variable, so a narrow screen can stack the panel and ignore it. */
-export function SidePanel({ side, width, children }: { side: Side; width: number; children: ReactNode }) {
+/** A panel beside the drawing. The width goes through a CSS variable, so a narrow screen can stack the panel and ignore it. */
+export function SidePanel({ children, ...resizable }: Resizable & { children: ReactNode }) {
+  const { side, width, range } = resizable;
+
   return (
-    <section className={`ui-side-panel ui-side-panel-${side}`} style={{ '--panel-width': `${width}px` } as CSSProperties}>
+    <section className={`ui-side-panel ui-side-panel-${side}`} style={{ '--panel-width': `${width}px`, '--panel-min': `${range.min}px` } as CSSProperties}>
       {children}
+      <ResizeGrip {...resizable} />
     </section>
   );
 }

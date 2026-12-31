@@ -6,7 +6,7 @@ import { NodePanel } from '../src/tree/NodePanel';
 import { treeSourceName } from '../src/tree/treeSourceName';
 import { TreeStats } from '../src/tree/TreeStats';
 import { VirtualList } from '../src/ui/VirtualList';
-import { byText, click, flush, render } from './dom';
+import { byText, click, flush, openTab, render } from './dom';
 import { rawTree } from './fixture';
 
 const TREE = normalizeGggTree(rawTree(), '1.0.0.2');
@@ -98,20 +98,20 @@ describe('NodePanel', () => {
     expect(host.querySelector('pre .tok-key')?.textContent).toBe('"skill"');
     expect([...host.querySelectorAll('.detail-head .ui-badge')].map((badge) => badge.textContent)).toEqual(['not in the scene', '7']);
 
-    click(byText(host, '[role=tab]', 'Core'));
+    openTab(host, 'Core');
     expect(host.querySelector('.caption')?.textContent).toContain('normalizeGggTree');
     expect(host.querySelector('pre')?.textContent).toBe('undefined');
 
-    click(byText(host, '[role=tab]', 'Scene'));
+    openTab(host, 'Scene');
     expect(host.querySelector('.caption')?.textContent).toContain('buildScene');
     expect(byText(host, '[role=tab]', 'Scene')?.getAttribute('aria-selected')).toBe('true');
 
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('.caption')?.textContent).toContain('The calls');
     expect(host.querySelector('pre')?.textContent).toContain('raw.nodes[7]');
     expect(host.querySelector('pre .tok-keyword')?.textContent).toBe('import');
     // Only the raw export knows this node, so nothing says what kind it is.
-    click(byText(host, '[role=tab]', 'Docs'));
+    openTab(host, 'Docs');
     expect(host.querySelectorAll('.caption')[1]?.textContent).toContain('Nothing to explain');
   });
 });

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { ATLAS_NAMES } from '../src/data/treeBundle';
-import { byText, change, click, flush, render, unmountAll } from './dom';
+import { byText, change, click, flush, openFilters, openTab, render, unmountAll } from './dom';
 import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
 
 // Pixi needs WebGL; the screen only hands TreeView its props, so the tests read those.
@@ -45,7 +45,7 @@ function fetchers(served: Record<string, unknown>): Fetchers {
   };
 }
 
-async function open(search = '', served = files()): Promise<HTMLElement> {
+async function open(search = '?sheet=tree', served = files()): Promise<HTMLElement> {
   window.history.replaceState(null, '', `/${search}`);
   const host = render(<App base="/d" fetchers={fetchers(served)} />);
   await flush();
@@ -76,22 +76,24 @@ afterEach(() => {
 
 describe('App', () => {
   it('shows a loading notice, then the tree with its legal notice', async () => {
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', '/?sheet=tree');
     const host = render(<App base="/d" fetchers={fetchers(files())} />);
 
     expect(host.textContent).toContain('Loading the tree');
     await flush();
-    expect(host.querySelector('.site-footer')?.textContent).toContain('Grinding Gear Games');
+    expect(host.querySelector('.nav-foot')?.textContent).toContain('Grinding Gear Games');
     expect(host.querySelector('.made-by')?.getAttribute('href')).toBe('https://rajtik.com');
     expect(host.querySelector('.made-by')?.getAttribute('target')).toBe('_blank');
-    expect(host.querySelector('.footer-notes a')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
-    expect(host.querySelector('.product-name')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
+    expect(byText(host, '.nav-foot a', 'GitHub')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
+    expect(host.querySelector('.product')?.getAttribute('href')).toBe('./');
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
-    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('01 Tree');
-    // Every sheet is built: each tab a link.
-    expect([...host.querySelectorAll('.sheet-tab')].map((tab) => tab.getAttribute('href'))).toHaveLength(10);
-    expect(host.querySelectorAll('a.sheet-tab')).toHaveLength(10);
-    expect(host.querySelector('.site-footer a[href="./?sheet=legal"]')?.textContent).toBe('Legal');
+    expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Passive tree');
+    // The overview, then every sheet of data in its group; the search has its box instead.
+    expect([...host.querySelectorAll('.sheet-link')].map((link) => link.getAttribute('href'))).toEqual([
+      './', ...['tree', 'classes', 'paperdoll', 'skills', 'items', 'mods', 'gems', 'augments', 'tooltips'].map((key) => `./?sheet=${key}`),
+    ]);
+    expect([...host.querySelectorAll('.sheet-group')].map((group) => group.getAttribute('aria-label'))).toEqual(['Character', 'Database', 'Display']);
+    expect(host.querySelector('.nav-foot a[href="./?sheet=legal"]')?.textContent).toBe('Legal');
   });
 
   it('shows the legal page, no sheet current: the game content, the fonts with their licence and author, the code', () => {
@@ -102,13 +104,13 @@ describe('App', () => {
     expect(host.querySelector('.legal h1')?.textContent).toBe('Legal');
     expect([...host.querySelectorAll('.legal h2')].map((heading) => heading.textContent)).toEqual(['Path of Exile 2 content', 'Fonts', 'The toolkit']);
     expect(links).toEqual(['https://www.exljbris.nl', 'https://www.exljbris.com/eula.html', 'https://www.exljbris.com/fontin.html', 'https://github.com/rajtik76/poe2-toolkit']);
-    expect(host.querySelector('.sheet-tab[aria-current=page]')).toBeNull();
+    expect(host.querySelector('.sheet-link[aria-current=page]')).toBeNull();
     expect(host.querySelector('.patch')).toBeNull();
-    expect(host.querySelector('.site-footer')).not.toBeNull();
+    expect(host.querySelector('.nav-foot')).not.toBeNull();
   });
 
   it('says how to generate the data when it does not load', async () => {
-    const host = await open('', {});
+    const host = await open('?sheet=tree', {});
 
     expect(host.textContent).toContain('missing /d/tree/meta.json');
     expect(host.textContent).toContain('npm run data');
@@ -116,7 +118,7 @@ describe('App', () => {
   });
 
   it('draws vectors when the atlases fail', async () => {
-    const host = await open('', files(false));
+    const host = await open('?sheet=tree', files(false));
     expect(toggle(host, 'Art').getAttribute('aria-disabled')).toBe('true');
     expect(toggle(host, 'Art').title).toBe('Atlases not loaded');
     expect(toggle(host, 'Vector').getAttribute('aria-checked')).toBe('true');
@@ -143,16 +145,16 @@ describe('TreeScreen', () => {
 
     expect(rows(host)).toEqual(['Swift Hunter200', 'Life300', 'Iron Will400']);
     expect(host.querySelector('.ui-virtual-list-header')?.textContent).toBe('NameId');
-    expect(host.querySelector('.panel-bar .ui-label')?.textContent).toBe('Parts list · 3 items');
-    expect(host.querySelector('.stats .ui-label')?.textContent).toBe('6 nodes');
+    expect(host.querySelector('.panel-bar .ui-label')?.textContent).toBe('3 parts');
+    expect(host.querySelector('.top-bar .stats')?.textContent).toBe('6 nodes');
     expect(heading(host)).toBe('No node picked');
     expect(badges(host)).toEqual(['No selection']);
     expect([...host.querySelectorAll('.toolkit-intro li strong')].map((tab) => tab.textContent)).toEqual([
-      '01 Extractor',
-      '02 Core',
-      '03 Scene',
-      '04 Code',
-      '05 Docs',
+      'Extractor',
+      'Core',
+      'Scene',
+      'Code',
+      'Docs',
     ]);
     expect(toggle(host, 'Art').getAttribute('aria-checked')).toBe('true');
     expect(host.querySelector('.ui-switch-state')?.textContent).toBe('Off');
@@ -162,7 +164,7 @@ describe('TreeScreen', () => {
 
   it('lists the passives quests grant while nothing is picked, when the data has them', async () => {
     const tree = { ...rawTree(), questRewards: [{ skill: 52660, name: 'Venom Draught', stats: [] }], jewelPassives: { 32578: { skill: 32578, name: 'Ephemeral Contact', icon: '', stats: [] } } };
-    const host = await open('', { ...files(), '/d/tree/data.json': tree });
+    const host = await open('?sheet=tree', { ...files(), '/d/tree/data.json': tree });
     const section = () => host.querySelector('[aria-label="Quest rewards"]');
 
     expect(section()?.querySelector('.caption')?.textContent).toContain("data.json's 1 passives");
@@ -185,7 +187,7 @@ describe('TreeScreen', () => {
     const inBuild = (host: HTMLElement) => host.querySelector<HTMLSelectElement>('.detail-head select')!;
 
     it('lists them, picks one from the list or the ring, and frames it', async () => {
-      const host = await open('', quests());
+      const host = await open('?sheet=tree', quests());
 
       click(byText(host, '.node-row', 'Head of the Winter Wolf'));
       expect(heading(host)).toBe('Head of the Winter Wolf');
@@ -224,13 +226,13 @@ describe('TreeScreen', () => {
 
       expect(pre()).toContain('"choiceOf": 52660');
       expect([...host.querySelectorAll('.art-strip span')].map((name) => name.textContent)).toEqual(['QuestRewardChoiceFrameUnallocated', 'questRewardInactive:Art/Potion']);
-      click(byText(host, '[role=tab]', 'Core'));
+      openTab(host, 'Core');
       expect(pre()).toContain('"taken": false');
-      click(byText(host, '[role=tab]', 'Scene'));
+      openTab(host, 'Scene');
       expect(pre()).toContain('"frameSize": 180');
-      click(byText(host, '[role=tab]', 'Code'));
+      openTab(host, 'Code');
       expect(pre()).toContain('toggleQuestReward(data, allocation, 52660)');
-      click(byText(host, '[role=tab]', 'Docs'));
+      openTab(host, 'Docs');
       expect(host.querySelector('.detail')?.textContent).toContain('on the ring around the ascendancy');
     });
   });
@@ -241,9 +243,6 @@ describe('TreeScreen', () => {
     expect(heading(host)).toBe('Life');
     expect(host.querySelector('.stat-block li')?.textContent).toBe('+10 to maximum Life');
     expect(badges(host)).toEqual(['normal', '300']);
-    expect(host.querySelector('.ui-title-block')?.textContent).toContain('1.0.0.2');
-    expect(byText(host, '.ui-title-block a', 'poe2-toolkit')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
-    expect(byText(host, '.ui-title-block dd', 'explorer / tree')?.querySelector('a')).toBeNull();
     expect(view.props?.focus).not.toBeNull();
   });
 
@@ -261,7 +260,7 @@ describe('TreeScreen', () => {
 
     click(byText(host, '.node-row', 'Iron Will'));
     expect(heading(host)).toBe('Iron Will');
-    expect(window.location.search).toBe('?node=400');
+    expect(window.location.search).toBe('?sheet=tree&node=400');
     expect(byText(host, '.node-row', 'Iron Will')?.getAttribute('aria-current')).toBe('true');
     const first = view.props?.focus;
 
@@ -274,7 +273,7 @@ describe('TreeScreen', () => {
     await open();
 
     act(() => view.props?.onNodeClick?.(200, { x: 0, y: 0 }));
-    expect(window.location.search).toBe('?node=200');
+    expect(window.location.search).toBe('?sheet=tree&node=200');
     expect(view.props?.focus).toBeNull();
   });
 
@@ -285,14 +284,14 @@ describe('TreeScreen', () => {
     const pres = () => [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent ?? '');
 
     expect(pres()[1]).toContain('"orbitX": 5');
-    click(byText(host, '[role=tab]', 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     expect(byText(host, '.detail .caption', 'PlacedConnection[]')).toBeDefined();
     expect(pres().at(-1)).toContain('"kind": "arc"');
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     await flush();
     expect(pres()[0]).toContain('scene.connections.filter');
-    click(byText(host, '[role=tab]', 'Docs'));
+    openTab(host, 'Docs');
     await flush();
     const hrefs = [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
 
@@ -302,7 +301,7 @@ describe('TreeScreen', () => {
     );
     // The same edge from its other end.
     click(byText(host, '.node-row', 'Life'));
-    click(byText(host, '[role=tab]', 'Extractor'));
+    openTab(host, 'Extractor');
     await flush();
     expect(pres()[1]).toContain('"orbitX": 5');
   });
@@ -310,7 +309,7 @@ describe('TreeScreen', () => {
   it('explains the picked node by its kind on the Docs tab, one the scene does not draw too', async () => {
     const host = await open('?node=300');
 
-    click(byText(host, '[role=tab]', 'Docs'));
+    openTab(host, 'Docs');
 
     await flush();
     expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('#node-kinds');
@@ -336,17 +335,23 @@ describe('TreeScreen', () => {
 
     click(byText(host, '.node-row', 'Life'));
     expect([...(view.props?.highlight ?? [])]).toEqual([300]);
-    expect(view.props?.highlightStyle?.glowColor).toBe(0xff6a00);
+    expect(view.props?.highlightStyle?.glowColor).toBe(0x9cc3ff);
     search(host, 'movement');
     expect([...(view.props?.highlight ?? [])]).toEqual([200, 300]);
     search(host, '');
 
+    openFilters(host);
     const keystone = byText(host, '.kinds button', 'keystone');
 
+    expect(host.querySelector('.ui-active-filters')).toBeNull();
     click(keystone);
     expect(rows(host)).toEqual(['Iron Will400']);
     expect(keystone?.getAttribute('aria-pressed')).toBe('true');
     click(keystone);
+    expect(rows(host)).toHaveLength(3);
+    // One that is on stays under the search with a cross, the menu closed or not.
+    click(keystone);
+    click(host.querySelector('[aria-label="Remove the filter keystone"]'));
     expect(rows(host)).toHaveLength(3);
   });
 
@@ -381,9 +386,9 @@ describe('TreeScreen', () => {
     change(jewels(), 'Time-Lost Ruby (Small)');
     expect(view.props?.scene.jewelRadii).toMatchObject([{ skill: 500, radius: 840, nodes: [200, 300, 400] }]);
     expect(view.props?.activeJewel).toBe(500);
-    click(byText(host, '[role=tab]', 'Scene'));
+    openTab(host, 'Scene');
     expect(captions()).toContain('PlacedJewelRadius');
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('pre')?.textContent).toContain('jewelRadius(data, allocation.jewels[500], allocation)');
 
     click(byText(host, '.node-row', 'Swift Hunter'));
@@ -417,7 +422,7 @@ describe('TreeScreen', () => {
     expect(heading(host)).toBe('Damage');
     expect(placed(600)).toMatchObject({ allocated: true, icon: 'Art/extra.png' });
     expect(placed(17)?.allocated).toBe(true);
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('pre')?.textContent).toContain('chooseAttribute(data, allocation, 600,');
 
     // Without the ascendancy nothing opens it, and another node has no options.
@@ -448,12 +453,12 @@ describe('TreeScreen', () => {
     expect([...jewels().options].map((option) => option.textContent)).toEqual(['none', 'Ruby (no circle)']);
     expect(jewels().value).toBe('');
     change(jewels(), 'Ruby (no circle)');
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
     expect(host.querySelector('pre')?.textContent).toContain('jewelSocketProblem(data, 501, allocation.jewels[501])');
   });
 
   it('draws the hub without art when the atlases are missing', async () => {
-    await open('', files(false));
+    await open('?sheet=tree', files(false));
 
     expect(view.props?.centreSprites).toBeUndefined();
   });
@@ -461,7 +466,7 @@ describe('TreeScreen', () => {
   it('switches ascendancy and class, resetting the ascendancy', async () => {
     // The pickers follow classes.json: a second playable class to switch to.
     const witch = { id: 1, name: 'Witch', portrait: 'portrait-witch', ascendancies: [{ id: 'Lich', name: 'Lich', internalId: 'Witch3', portrait: 'ascendancy-lich' }] };
-    const host = await open('', { ...files(), '/d/tree/classes.json': [...classesJson(), witch] });
+    const host = await open('?sheet=tree', { ...files(), '/d/tree/classes.json': [...classesJson(), witch] });
 
     change(selects(host)[1], 'Pathfinder');
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
@@ -502,18 +507,22 @@ describe('TreeScreen', () => {
     expect(host.querySelector('.sidebar')).toBeNull();
     click(host.querySelector('[aria-label="Hide the detail panel"]'));
     expect(host.querySelector('.detail')).toBeNull();
-    expect(host.querySelector('.ui-rail-right')?.textContent).toBe('detail panel');
+    unmountAll();
 
-    click(host.querySelector('[aria-label="Show the parts list"]'));
-    click(host.querySelector('[aria-label="Show the detail panel"]'));
-    expect(host.querySelector('.sidebar')).not.toBeNull();
-    expect(host.querySelector('.detail')).not.toBeNull();
+    // The browser remembers it: every sheet is a page of its own.
+    const again = await open('?sheet=classes');
+
+    expect(again.querySelector('.sidebar')).toBeNull();
+    click(byText(again, '.top-bar button', 'Show class list'));
+    click(byText(again, '.top-bar button', 'Show detail panel'));
+    expect(again.querySelector('.sidebar')).not.toBeNull();
+    expect(again.querySelector('.detail')).not.toBeNull();
   });
 
   it('resizes the detail panel by dragging its grip or with the arrow keys', async () => {
     const host = await open();
-    const panel = () => host.querySelector<HTMLElement>('.ui-side-panel')!;
-    const grip = host.querySelector<HTMLButtonElement>('.ui-grip')!;
+    const panel = () => host.querySelector<HTMLElement>('.ui-side-panel-right')!;
+    const grip = host.querySelector<HTMLButtonElement>('.ui-side-panel-right .ui-grip')!;
     const pointer = (type: string, clientX: number) => {
       const event = new MouseEvent(type, { bubbles: true, clientX });
 
@@ -523,39 +532,50 @@ describe('TreeScreen', () => {
     const key = (name: string) => act(() => grip.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })));
 
     grip.setPointerCapture = vi.fn();
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('440px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('400px');
 
     pointer('pointermove', 0);
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('440px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('400px');
     pointer('pointerdown', 1000);
     pointer('pointermove', 900);
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('540px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('500px');
     expect(grip.setPointerCapture).toHaveBeenCalledWith(1);
     pointer('pointerup', 900);
     pointer('pointermove', 0);
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('540px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('500px');
 
     // A drag the browser cancels, or whose capture is lost, ends as well.
     for (const end of ['pointercancel', 'lostpointercapture']) {
       pointer('pointerdown', 1000);
       pointer(end, 1000);
       pointer('pointermove', 0);
-      expect(panel().style.getPropertyValue('--panel-width')).toBe('540px');
+      expect(panel().style.getPropertyValue('--panel-width')).toBe('500px');
     }
 
     key('ArrowLeft');
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('564px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('524px');
     key('ArrowRight');
     key('ArrowRight');
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('516px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('476px');
     key('Enter');
-    expect(panel().style.getPropertyValue('--panel-width')).toBe('516px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('476px');
+  });
+
+  it('resizes the list from its right edge, and remembers the width', async () => {
+    const host = await open();
+    const width = (page: HTMLElement) => page.querySelector<HTMLElement>('.ui-side-panel-left')!.style.getPropertyValue('--panel-width');
+
+    act(() => host.querySelector('.ui-side-panel-left .ui-grip')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    expect(width(host)).toBe('314px');
+    unmountAll();
+    expect(width(await open())).toBe('314px');
   });
 
   it('drops a picked kind whose chip goes away, so the list never empties for good', async () => {
     const host = await open();
 
     change(selects(host)[1], 'Pathfinder');
+    openFilters(host);
     click(byText(host, '.ui-chip', 'ascendancyNotable'));
     expect(rows(host)).toEqual(['Running Assault17']);
 
@@ -580,7 +600,7 @@ describe('TreeScreen', () => {
   it('shows the background pattern of a node that has one on the Scene tab', async () => {
     const host = await open('?node=200');
 
-    click(byText(host, '[role=tab]', 'Scene'));
+    openTab(host, 'Scene');
 
     await flush();
     const blocks = [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent);
@@ -591,14 +611,14 @@ describe('TreeScreen', () => {
     expect(blocks[1]).toContain('"active": false');
     expect(byText(host, '.caption', 'PlacedEffect')).toBeDefined();
 
-    click(byText(host, '[role=tab]', 'Code'));
+    openTab(host, 'Code');
 
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('scene.masteryEffects');
 
     // No pattern on Life: the placed node and its edges.
     click(byText(host, '.node-row', 'Life'));
-    click(byText(host, '[role=tab]', 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     expect(host.querySelectorAll('.detail pre')).toHaveLength(2);
   });
@@ -620,7 +640,7 @@ describe('TreeScreen', () => {
       isMastery: true,
       activeEffectImage: 'Art/life-pattern',
     };
-    const host = await open('', { ...files(), '/d/tree/data.json': tree });
+    const host = await open('?sheet=tree', { ...files(), '/d/tree/data.json': tree });
     vi.useFakeTimers();
     const lit = () => view.props?.scene.masteryEffects.find((effect) => effect.skill === 240)?.active;
 
@@ -640,13 +660,13 @@ describe('TreeScreen', () => {
 
     click(byText(host, '.node-row', 'Life Mastery'));
     expect(lit()).toBe(true);
-    click(byText(host, '[role=tab]', 'Scene'));
+    openTab(host, 'Scene');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('"active": false');
   });
 
   it('copes with a tree that has no classes', async () => {
     const tree = { ...rawTree(), classes: [] };
-    const host = await open('', { ...files(), '/d/tree/data.json': tree, '/d/tree/classes.json': [] });
+    const host = await open('?sheet=tree', { ...files(), '/d/tree/data.json': tree, '/d/tree/classes.json': [] });
 
     expect(selects(host)[0]?.querySelectorAll('option')).toHaveLength(0);
     expect(selects(host)[1]?.querySelectorAll('option')).toHaveLength(1);
@@ -663,7 +683,7 @@ describe('ClassesScreen', () => {
     const host = await open('?sheet=classes');
 
     expect(host.querySelector('.top-bar h1')?.textContent).toBe('Classes and the hub');
-    expect(host.querySelector('.sheet-tab[aria-current="page"]')?.textContent).toContain('Classes');
+    expect(host.querySelector('.sheet-link[aria-current="page"]')?.textContent).toContain('Classes');
     expect(rows(host)).toEqual(['Hubcentre', 'Ranger0', 'PathfinderRanger3']);
     expect(heading(host)).toBe('Hub');
     expect(badges(host)).toEqual(['hub']);
@@ -677,14 +697,14 @@ describe('ClassesScreen', () => {
       '/d/tree/centre/ring-active.png',
     ]);
 
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
 
     await flush();
     expect(caption(host)).toContain('CentreArt');
-    click(tab(host, 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     expect(caption(host)).toContain('CentreLayout');
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('hubBounds(scene)');
   });
@@ -697,7 +717,7 @@ describe('ClassesScreen', () => {
     expect(heading(host)).toBe('Ranger');
     expect(badges(host)).toEqual(['class', '0']);
     expect(caption(host)).toContain('ExportClass');
-    click(tab(host, 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     expect(caption(host)).toContain('ClassAnchor');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('portrait-ranger');
@@ -707,18 +727,18 @@ describe('ClassesScreen', () => {
     expect(badges(host)).toEqual(['ascendancy', 'Ranger3']);
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
     expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/tree/centre/ascendancy-pathfinder.png' });
-    click(tab(host, 'Extractor'));
+    openTab(host, 'Extractor');
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('Ranger3');
-    click(tab(host, 'Core'));
+    openTab(host, 'Core');
     await flush();
     expect(caption(host)).toContain('AscendancyDef');
     expect(host.querySelector('.detail')?.textContent).toContain('ascendancySkills(data)');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('SkillGemTestSprint');
-    click(tab(host, 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('discOwner');
-    click(tab(host, 'Code'));
+    openTab(host, 'Code');
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('ascendancyOffset(scene, "Pathfinder")');
     expect(host.querySelector('.detail pre')?.textContent).toContain('buildAscendancySkills(skills, { ascendId: "Pathfinder"');
@@ -734,7 +754,7 @@ describe('ClassesScreen', () => {
     const links = () => [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
 
     expect(host.querySelector('.how-it-works')).toBeNull();
-    click(tab(host, 'Docs'));
+    openTab(host, 'Docs');
     await flush();
     expect(host.querySelector('.how-it-works p')?.textContent).toContain('Three images');
     expect(links()).toEqual([
@@ -754,7 +774,7 @@ describe('ClassesScreen', () => {
     const host = await open('?sheet=classes');
 
     click(byText(host, '.node-row', 'Ranger'));
-    click(tab(host, 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     click(byText(host, '.node-row', 'Pathfinder'));
     expect(tab(host, 'Scene')?.getAttribute('aria-selected')).toBe('true');
@@ -788,7 +808,7 @@ describe('ClassesScreen', () => {
     expect(view.props?.scene.nodes.every((node) => node.ascendancy === 'Pathfinder')).toBe(true);
 
     click(byText(host, '.node-row', 'Hub'));
-    click(tab(host, 'Scene'));
+    openTab(host, 'Scene');
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('"classes"');
   });
@@ -819,7 +839,7 @@ describe('ClassesScreen', () => {
 
     click(host.querySelector('[aria-label="Hide the class list"]'));
     expect(host.querySelector('.class-list')).toBeNull();
-    click(host.querySelector('[aria-label="Show the class list"]'));
+    click(byText(host, '.top-bar button', 'Show class list'));
     expect(host.querySelector('.class-list')).not.toBeNull();
   });
 });

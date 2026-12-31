@@ -12,7 +12,6 @@ import type { GemsState } from '../data/useGems';
 import type { ItemsState } from '../data/useItems';
 import type { RunesState } from '../data/useRunes';
 import { levelsOf, shownLevel } from '../gems/gemQuery';
-import { BarCell, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Field } from '../ui/Field';
 import { ProblemsChip } from '../ui/ProblemsChip';
@@ -316,20 +315,13 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
 
   return (
     <SheetScreen
-      bar={
-        <SheetBar
-          sheet="tooltips"
-          stats={`${Object.keys(tree.nodes).length} nodes · ${Object.keys(tooltips.data.keywords).length} keywords`}
-        >
-          <BarCell>
-            <Field label="Tooltips of">
-              {(id) => <SegmentedControl value={list} segments={TOOLTIP_LISTS} onChange={setList} labelledBy={id} />}
-            </Field>
-          </BarCell>
-          <BarCell>
-            <Field label="Size">{(id) => <SegmentedControl value={scale} segments={SCALES} onChange={setScale} labelledBy={id} />}</Field>
-          </BarCell>
-        </SheetBar>
+      sheet="tooltips"
+      stats={`${Object.keys(tree.nodes).length} nodes, ${Object.keys(tooltips.data.keywords).length} keywords`}
+      controls={
+        <>
+          <Field label="Tooltips of">{(id) => <SegmentedControl value={list} segments={TOOLTIP_LISTS} onChange={setList} labelledBy={id} />}</Field>
+          <Field label="Size">{(id) => <SegmentedControl value={scale} segments={SCALES} onChange={setScale} labelledBy={id} />}</Field>
+        </>
       }
       left={{
         label: 'tooltip list',
