@@ -7,7 +7,7 @@ import type { Fetchers } from './fetchers';
 export interface RuneSource {
   /** Patch the extract came from. */
   patch: string;
-  /** runes.json, untouched: every augment (rune, soul core, idol) by its name. */
+  /** runes.json, untouched: every augment (rune, soul core, idol) by its id. */
   runes: RuneData;
   /** stat-descriptions.json, untouched: what writes a socketed augment's lines on an item, summed with the item's mods. */
   descriptions: StatDescriptions;

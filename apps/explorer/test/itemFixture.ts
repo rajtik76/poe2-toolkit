@@ -1,7 +1,7 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item, ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import type { Bone, Mod, ModData } from '@poe2-toolkit/mod-extractor';
-import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
+import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 export function item(extra: Partial<Item>): Item {
   return {
@@ -338,7 +338,8 @@ export function jewelSheetFiles(): Record<string, unknown> {
     '/d/runes/runes.json': {
       ...runesJson(),
       // Destroys the sockets of gloves to make a jewel socket.
-      "Cadigan's Epiphany": rune({
+      [RUNE.epiphany]: rune({
+        name: "Cadigan's Epiphany",
         effects: ['Gloves: Destroys all Augment Sockets on the item to create a Jewel Socket'],
         slotClasses: { Gloves: ['Gloves'] },
         slotFlags: { Gloves: null },

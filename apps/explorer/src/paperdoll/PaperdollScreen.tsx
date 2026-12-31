@@ -118,11 +118,10 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
           return buildTooltip({ ...itemInstanceInput(data, target.kind === 'item' ? target.item.item : target.socket.jewel!)!, advanced: alt }, tooltips.data);
         }
 
-        const name = target.socket.augment!;
-        const augment = data.augments[name]!;
+        const augment = data.augments[target.socket.augment!]!;
         const slots = itemAugmentSlots(data, target.item.item, augment);
 
-        return buildTooltip({ kind: 'augment', name, augment, socketed: { slots } }, tooltips.data);
+        return buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: { slots } }, tooltips.data);
       },
     [data, tooltips],
   );
@@ -193,8 +192,15 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
                 tooltips: {
                   data: tooltips.data,
                   artUrl: tooltipArt,
-                  tooltip: ({ rune, slots, problem }) =>
-                    problem === 'unknown' ? null : buildTooltip({ kind: 'augment', name: rune!, augment: data.augments[rune!]!, socketed: { slots } }, tooltips.data),
+                  tooltip: ({ rune, slots, problem }) => {
+                    if (problem === 'unknown') {
+                      return null;
+                    }
+
+                    const augment = data.augments[rune!]!;
+
+                    return buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: { slots } }, tooltips.data);
+                  },
                 },
               },
             })}

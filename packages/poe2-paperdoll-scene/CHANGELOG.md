@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/paperdoll-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the augments are named by the game's id, the key rune-extractor now has, and `DollAugment` has their `name` (#182).
+
+### Added
+
+- `SceneSocket.name` and `SceneTattoo.name`: the name of the augment in the socket (#182).
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

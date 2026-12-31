@@ -55,7 +55,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
       return { tooltips: null, error: null };
     }
 
-    const inputs = augmentInputs(pick.augment!, augment);
+    const inputs = augmentInputs(augment);
 
     // Tooltip data from before augment tooltips lacks the game texts one reads: the error shows, the sheet stays.
     try {
@@ -63,10 +63,10 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
     } catch (error) {
       return { tooltips: null, error: String(error) };
     }
-  }, [augment, pick.augment, tooltips]);
+  }, [augment, tooltips]);
 
-  const choose = (name: string | null) => {
-    const next = { augment: name };
+  const choose = (id: string | null) => {
+    const next = { augment: id };
 
     setPick(next);
     onPick(next);
@@ -85,7 +85,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
     stage = (
       <>
         <header className="item-head">
-          <h2>{pick.augment}</h2>
+          <h2>{augment.name}</h2>
           <IconButton label="Close the augment, back to all augments" onClick={() => choose(null)}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
               <path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -94,8 +94,8 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
         </header>
         <div className="item-view">
           {/* Its icon as the inventory shows it, and what a socket holding it shows. */}
-          {augment.icon !== null && <img className="item-art" src={iconUrl(augment.icon)} alt={pick.augment!} />}
-          {augment.socketArtShown !== null && <img className="item-art augment-socket-art" src={iconUrl(augment.socketArtShown)} alt={`${pick.augment!} in a socket`} />}
+          {augment.icon !== null && <img className="item-art" src={iconUrl(augment.icon)} alt={augment.name} />}
+          {augment.socketArtShown !== null && <img className="item-art augment-socket-art" src={iconUrl(augment.socketArtShown)} alt={`${augment.name} in a socket`} />}
         </div>
         {built.tooltips === null ? (
           <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
@@ -144,7 +144,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
         content: (hide) => (
           <AugmentPanel
             patch={source.patch}
-            name={pick.augment}
+            id={pick.augment}
             augment={augment}
             kinds={bases}
             tooltips={built.tooltips}

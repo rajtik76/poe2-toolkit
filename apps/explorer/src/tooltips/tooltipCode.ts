@@ -39,14 +39,15 @@ const tooltip = buildTooltip(
 // buildTooltip({ kind: 'gem', gem, ...(scaling && { scaling }), supportPanel: supportPanel(gem.supportRule!, skills) }, tooltipData);`;
     }
     case 'augment': {
-      const name = JSON.stringify(pick.name);
+      const id = JSON.stringify(pick.id);
       const socket = pick.slot === null ? 'true' : `{ slots: [${JSON.stringify(pick.slot)}] }`;
       const options = `${pick.socketed ? `, socketed: ${socket}` : ''}${pick.bonded ? ', bonded: true' : ''}`;
 
-      return `// The augment's entry under its name; socketed shows it as in an item's socket (with its slots, their lines only),
+      return `// The augment's entry under its id; socketed shows it as in an item's socket (with its slots, their lines only),
 // bonded adds its bonded effects
 const runes = await buildRunes(source);
-const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment: runes[${name}]!${options} }, tooltipData); // Tooltip`;
+const augment = runes[${id}]!;
+const tooltip = buildTooltip({ kind: 'augment', name: augment.name, augment${options} }, tooltipData); // Tooltip`;
     }
     case 'item': {
       const name = JSON.stringify(pick.name);

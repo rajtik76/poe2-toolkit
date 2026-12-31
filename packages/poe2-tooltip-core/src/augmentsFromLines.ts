@@ -82,8 +82,8 @@ function sameLines(a: readonly string[], b: readonly string[]): boolean {
 /**
  * Every way to fill the item's augment sockets that makes its augment lines (`lines`, the "(rune)" lines of its copied
  * text, the marker kept or not), each the item's `sockets` filled: the augments in socket order, the rest empty. The
- * game's text keeps no order of the sockets, so each answer is a set put in socket order, by name. Fewest augments
- * first, then by name: one answer where one combination fits, every one where several do (two Lesser Runes may sum as
+ * game's text keeps no order of the sockets, so each answer is a set put in socket order, by id. Fewest augments
+ * first, then by id: one answer where one combination fits, every one where several do (two Lesser Runes may sum as
  * one Greater), none where none does. Each augment is one the item can hold by item-core's `heldProblem` (its slots,
  * a unique, its limit; one that goes in no corrupted item may have gone in before), the item's own taken out first.
  *

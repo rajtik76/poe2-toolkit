@@ -68,7 +68,7 @@ function hitOf(kind: HitKind, id: string, name: string, texts: readonly string[]
 /**
  * Every record whose name, key or a line of it holds the query (case-insensitive), by kind in {@link HIT_KINDS}' order
  * and by name: the passives the tree shows (tree-core's `searchNodes`, its name or a stat line), gems (name, key),
- * items (name), mods (name, key, a line as an item shows it), augments (name, an effect) and tooltip keywords (term, key). None under
+ * items (name), mods (name, key, a line as an item shows it), augments (name, key, an effect) and tooltip keywords (term, key). None under
  * {@link MIN_QUERY} letters.
  */
 export function search(sources: SearchSources, query: string): SearchHit[] {
@@ -97,7 +97,7 @@ export function search(sources: SearchSources, query: string): SearchHit[] {
       .flatMap(({ id, mod, texts }) => hitOf('mod', id, mod.name ?? id, texts, matches))
       .sort(byName),
     ...Object.entries(runes ?? {})
-      .flatMap(([name, rune]) => hitOf('augment', name, name, rune.effects, matches))
+      .flatMap(([id, rune]) => hitOf('augment', id, rune.name, rune.effects, matches))
       .sort(byName),
     ...Object.entries(keywords ?? {})
       .flatMap(([id, keyword]) => hitOf('keyword', id, keyword.term, [], matches))

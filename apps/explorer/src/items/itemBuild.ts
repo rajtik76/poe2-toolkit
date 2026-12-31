@@ -244,11 +244,11 @@ export function itemStatsOf(source: ItemSource, instance: ItemInstance | null, r
   return instance === null ? null : itemStats({ items, mods, qualityTypes, augments: runes ?? {}, uniques: fittingUniques(source) }, instance);
 }
 
-/** What of the item gives a stat, in words: "explicit Strength1", "socket 2: Iron Rune", "jewel 1: explicit Strength1". */
+/** What of the item gives a stat, in words: "explicit Strength1", "socket 2: Metadata/Items/SoulCores/RuneEnhance", "jewel 1: explicit Strength1". */
 export function statSourceName(source: ItemStatSource): string {
   switch (source.kind) {
     case 'augment':
-      return `socket ${source.socket + 1}: ${source.name}`;
+      return `socket ${source.socket + 1}: ${source.id}`;
     case 'jewel':
       return `jewel ${source.socket + 1}: ${statSourceName(source.source)}`;
     default:
@@ -308,7 +308,7 @@ export function withUnique(source: ItemSource, pick: ItemsPick, change: Partial<
  * order, and the one it holds: in an item corrupted since, one that would not go in now.
  */
 export function socketOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
-  return Object.keys(runes).filter((name) => name === item.sockets[index] || socketProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, name) === null);
+  return Object.keys(runes).filter((id) => id === item.sockets[index] || socketProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, id) === null);
 }
 
 /** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by base, in items.json's order. */

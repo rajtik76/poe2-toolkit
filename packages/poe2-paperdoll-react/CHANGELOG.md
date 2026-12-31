@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- A socket and a rune on the body are read out by the augment's name, not its key, which is the game's id now (#182).
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

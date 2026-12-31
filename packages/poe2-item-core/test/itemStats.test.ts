@@ -79,7 +79,7 @@ describe('itemStats', () => {
   });
 
   it('gives what the augments do on this item, raised by its mods, each with its socket', () => {
-    expect(itemStats(DATA, item({ sockets: [null, 'Rune', 'Plain'] }))).toEqual([{ stat: 'additional_strength', value: 5, source: { kind: 'augment', name: 'Rune', socket: 1 } }]);
+    expect(itemStats(DATA, item({ sockets: [null, 'Rune', 'Plain'] }))).toEqual([{ stat: 'additional_strength', value: 5, source: { kind: 'augment', id: 'Rune', socket: 1 } }]);
     expect(totals({ sockets: ['Rune', 'Rune'], explicits: [{ id: 'Runes', values: [50] }] })).toEqual({ 'local_rune_effect_+%': 50, additional_strength: 14 });
   });
 

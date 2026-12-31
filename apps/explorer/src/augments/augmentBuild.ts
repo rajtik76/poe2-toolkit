@@ -16,13 +16,13 @@ export function slotsByBase(kinds: readonly BaseKind[], augment: Rune): Record<s
  * Each kind of base the augment gives tags, by its label, with those tags (item-core's augmentTags: a warping rune's
  * `soul` on a body armour); null for an augment that gives none.
  */
-export function tagsByBase(kinds: readonly BaseKind[], name: string, augment: Rune): Record<string, string[]> | null {
+export function tagsByBase(kinds: readonly BaseKind[], id: string, augment: Rune): Record<string, string[]> | null {
   if (augment.itemTags === undefined) {
     return null;
   }
 
   return Object.fromEntries(kinds.flatMap(({ label, base }) => {
-    const tags = augmentTags({ [name]: augment }, base, [name]);
+    const tags = augmentTags({ [id]: augment }, base, [id]);
 
     return tags.length === 0 ? [] : [[label, tags]];
   }));
@@ -36,6 +36,8 @@ export function socketRules(augment: Rune): Pick<Rune, 'limit' | 'socketBound' |
 }
 
 /** The augment's tooltip inputs: alone, as in the stash, and socketed, as in an item's socket. */
-export function augmentInputs(name: string, augment: Rune): { alone: TooltipInput; socketed: TooltipInput } {
+export function augmentInputs(augment: Rune): { alone: TooltipInput; socketed: TooltipInput } {
+  const { name } = augment;
+
   return { alone: { kind: 'augment', name, augment }, socketed: { kind: 'augment', name, augment, socketed: true } };
 }

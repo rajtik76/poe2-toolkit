@@ -4,8 +4,8 @@ import { sourceSetup } from '../inspector/sourceSetup';
  * The calls that produce each tab of an augment: its entry and icons, the slots of it a base takes and where it does
  * not go, and its tooltip alone and socketed. `base` is a base it applies to, for the slots; none leaves that call out.
  */
-export function augmentCode(name: string, base: string | null, patch: string): string {
-  const key = JSON.stringify(name);
+export function augmentCode(id: string, base: string | null, patch: string): string {
+  const key = JSON.stringify(id);
   const slots =
     base === null
       ? ''
@@ -27,11 +27,11 @@ ${sourceSetup(patch, '[...RUNE_COLUMNS, ...ITEM_COLUMNS, ...TOOLTIP_COLUMNS]')}
 const { data: runes, icons } = await extractRunes(source); // PNGs by iconFile
 const { data: items } = await extractItems(source);
 const { data: tooltipData } = await extractTooltips(source);
-const augment = runes[${key}]!; // undefined for a name the data lacks
+const augment = runes[${key}]!; // undefined for an id the data lacks
 const icon = augment.icon === null ? null : icons.icons[iconFile(augment.icon)]; // its inventory icon
 const socketArt = augment.socketArtShown; // what a socket holding it shows, also in icons
 ${slots}
 // Core: the tooltip as data, alone as in the stash, and socketed as in an item's socket
-const alone = buildTooltip({ kind: 'augment', name: ${key}, augment }, tooltipData); // Tooltip
-const socketed = buildTooltip({ kind: 'augment', name: ${key}, augment, socketed: true }, tooltipData); // Tooltip`;
+const alone = buildTooltip({ kind: 'augment', name: augment.name, augment }, tooltipData); // Tooltip
+const socketed = buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: true }, tooltipData); // Tooltip`;
 }

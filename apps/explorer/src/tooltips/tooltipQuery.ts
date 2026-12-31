@@ -11,7 +11,7 @@ export interface TooltipRow {
   name: string;
   /** The node's kind, "keyword", "gem", "augment" or "item". */
   kind: NodeKind | 'keyword' | 'gem' | 'augment' | 'item';
-  /** The skill id, the keyword's id, the gem's key, or the augment's or the item's name. */
+  /** The skill id, the keyword's id, the gem's key, the augment's id, or the item's name. */
   id: string;
   /** What the row's second column shows in place of the id: an augment's type, an item's class. */
   detail?: string;
@@ -97,8 +97,8 @@ export function augmentRows(runes: RuneData, query: string, types: ReadonlySet<s
 
   return Object.entries(runes)
     .filter(([, rune]) => types.size === 0 || (rune.type !== null && types.has(rune.type)))
-    .filter(([name]) => needle === '' || name.toLowerCase().includes(needle))
-    .map(([name, rune]): TooltipRow => ({ key: `augment-${name}`, name, kind: 'augment', id: name, ...(rune.type !== null && { detail: rune.type }) }))
+    .filter(([, { name }]) => needle === '' || name.toLowerCase().includes(needle))
+    .map(([id, rune]): TooltipRow => ({ key: `augment-${id}`, name: rune.name, kind: 'augment', id, ...(rune.type !== null && { detail: rune.type }) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

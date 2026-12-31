@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `TooltipAugment` has the augment's `name`, and `augmentsFromLines` gives the augments by the game's id (#182).
 - **Breaking:** a skill of `grantedSkills` is named by its gem's id alone (#182): `gem` is required and `name` is gone. In place
   of `{ name: 'Purity of Fire', level: 18 }` give `{ gem: 'SkillGemPurityOfFire', level: 18 }`; `gems` of the input has the
   gems neither the base nor a mod of the item grants.

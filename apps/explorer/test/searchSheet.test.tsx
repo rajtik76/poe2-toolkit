@@ -12,7 +12,7 @@ import { byText, change, click, flush, render } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles, gemsJson } from './gemFixture';
 import { itemSheetFiles } from './itemFixture';
-import { runeFiles, runesJson } from './runeFixture';
+import { RUNE, runeFiles, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 // Counts how often the lines of every mod are written; the real function runs.
@@ -125,7 +125,7 @@ describe('search', () => {
     expect(hitHref('http://x', keyword!)).toBe('http://x/?sheet=tooltips&keyword=Movement');
     expect(hitHref('http://x', { kind: 'gem', id: 'SkillGemIceNova', name: '', line: null })).toBe('http://x/?sheet=gems&gem=SkillGemIceNova');
     expect(hitHref('http://x', { kind: 'item', id: 'Withered Wand', name: '', line: null })).toBe('http://x/?sheet=items&item=Withered+Wand');
-    expect(hitHref('http://x', { kind: 'augment', id: 'Desert Rune', name: '', line: null })).toBe('http://x/?sheet=augments&augment=Desert+Rune');
+    expect(hitHref('http://x', { kind: 'augment', id: RUNE.desert, name: '', line: null })).toBe(`http://x/?sheet=augments&augment=${encodeURIComponent(RUNE.desert)}`);
     expect(hitHref('http://x', { kind: 'mod', id: 'Hybrid1', name: '', line: null })).toBe('http://x/?sheet=mods&mod=Hybrid1');
   });
 });

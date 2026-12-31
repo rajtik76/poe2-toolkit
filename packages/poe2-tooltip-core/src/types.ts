@@ -751,6 +751,8 @@ export interface AugmentSocket {
  * spelled out here so this package needs no extractor to build with.
  */
 export interface TooltipAugment {
+  /** The name the game shows. */
+  name: string;
   /** The character level to socket it, `null` for none. */
   levelRequirement: number | null;
   /** `"<slot>: <stat>"`, one per line. */

@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the runes on the body are named by the game's id, the key rune-extractor now has (#182).
+
 ## [5.10.0] - 2026-12-30
 
 ### Added

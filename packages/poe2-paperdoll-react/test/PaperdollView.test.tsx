@@ -23,6 +23,7 @@ const socket = (x: number, augment: string | null, extra: Partial<SceneSocket> =
   height: 62,
   ring: 'Ring',
   augment,
+  name: augment,
   art: null,
   ...extra,
 });
@@ -522,7 +523,7 @@ describe('PaperdollView', () => {
   });
 
   describe('the runes on the body', () => {
-    const tattoo = (x: number, rune: string | null, shown: string | null = null, problem: 'slot' | null = null) => ({ x, y: 69, width: 62, height: 62, itemClass: 'Helmet', rune, slots: [], problem, art: shown });
+    const tattoo = (x: number, rune: string | null, shown: string | null = null, problem: 'slot' | null = null) => ({ x, y: 69, width: 62, height: 62, itemClass: 'Helmet', rune, name: rune, slots: [], problem, art: shown });
     const TATTOOS: SceneTattoos = {
       button: { x: 52, y: 662, width: 62, height: 62, ...art('Button'), frame: { normal: art('Frame'), hover: art('FrameHover'), pressed: art('FramePressed') } },
       panel: { x: -322, y: 745, width: 332, height: 448, ...art('Panel') },

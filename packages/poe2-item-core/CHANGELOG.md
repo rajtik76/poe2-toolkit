@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** an item's `sockets` and `socketsDestroyedBy` name the augments by the game's id, the key rune-extractor now
+  has (#182): `Metadata/Items/SoulCores/RuneEnhance`, not `Iron Rune`. The source of a stat (`ItemStatSource`) has it as `id`.
+
 ### Added
 
 - `qualityLimitOf(base, stats, corrupted)`: the rule of `qualityLimit` for an item not held as an `ItemInstance` (#182).

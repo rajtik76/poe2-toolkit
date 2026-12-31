@@ -65,7 +65,7 @@ export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemIns
     const augment = data.augments[target.socket.augment!]!;
     const slots = augmentSlots(data.items[target.item.item.base]!, augment);
 
-    return buildTooltip({ kind: 'augment', name: target.socket.augment!, augment, socketed: { slots } }, tooltipData);
+    return buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: { slots } }, tooltipData);
   };
 
   return <PaperdollView scene={scene} artUrl={art} width={490} onWeaponSet={setWeaponSet} tooltips={{ data: tooltipData, artUrl: art, tooltip }} />;

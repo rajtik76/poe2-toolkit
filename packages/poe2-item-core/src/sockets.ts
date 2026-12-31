@@ -14,7 +14,7 @@ import { itemAugmentSlots } from './slots.js';
 import { itemStatIds, modStats } from './stats.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemRarity, SocketProblem, UniqueDefinition } from './types.js';
 
-/** The data the functions read: the bases and the augments by name, any shape that has what item-core reads. */
+/** The data the functions read: the bases by name and the augments by id, any shape that has what item-core reads. */
 export interface SocketData<A extends CoreAugment = CoreAugment> {
   items: Readonly<Record<string, CoreBase>>;
   augments: Readonly<Record<string, A>>;
@@ -113,7 +113,7 @@ function held(data: SocketData, item: ItemInstance, index: number, name: string,
 }
 
 /**
- * Why the augment of that name does not go in the item's socket at `index`, or `null` when it does: the socket is there,
+ * Why the augment of that id does not go in the item's socket at `index`, or `null` when it does: the socket is there,
  * a socket-bound augment is not in it, a slot of the augment applies to the item ({@link itemAugmentSlots}), it goes in a unique, in jewellery and
  * in a corrupted or sanctified item where the item is one, and the item's other sockets leave room under its limit.
  */
@@ -167,7 +167,7 @@ export function socketProblem(data: SocketData, item: ItemInstance, index: numbe
 }
 
 /**
- * Why an item a player has cannot hold the augment of that name in its socket at `index`, or `null` when it can: as
+ * Why an item a player has cannot hold the augment of that id in its socket at `index`, or `null` when it can: as
  * {@link socketProblem}, but an augment that does not go in a corrupted or a sanctified item may have gone in before,
  * and stays. Corruption adds a socket, empty: no more of those augments than the item had sockets without it.
  */
@@ -192,7 +192,7 @@ export function heldProblem(data: SocketData, item: ItemInstance, index: number,
 }
 
 /**
- * The item with the augment of that name in its socket at `index`, in place of what was there. An augment that destroys
+ * The item with the augment of that id in its socket at `index`, in place of what was there. An augment that destroys
  * the item's augment sockets to make jewel sockets (Cadigan's Epiphany on gloves) leaves it none, as the game destroys
  * them all, a socket-bound augment in another socket too; its jewel sockets are those it makes beside the item's own,
  * and it is kept as `socketsDestroyedBy`. Hinekora's Lock goes, as with any change of an item.

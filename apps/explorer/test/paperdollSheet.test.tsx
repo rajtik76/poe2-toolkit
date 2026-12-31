@@ -13,6 +13,7 @@ import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paper
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
 import { byText, click, flush, render } from './dom';
 import { paperdollSheetFiles } from './paperdollFixture';
+import { RUNE } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -173,13 +174,13 @@ describe('paper doll data', () => {
     );
     // The scene draws the runes, wornEquipment has no use for them.
     expect(paperdollCode({ ...NO_PICK, tattoos: true }, null, '1.0.0.5.2', {})).toContain('wornEquipment(data, equipment, { tattoos: true });');
-    expect(paperdollCode({ ...NO_PICK, tattoos: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { tattoos: true, tattooedRunes: ["Saqawal\'s Rune of Memory",');
+    expect(paperdollCode({ ...NO_PICK, tattoos: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { tattoos: true, tattooedRunes: ["Metadata/Items/SoulCores/RuneSpecial11",');
     expect(paperdollCode({ ...NO_PICK, charm: true, show: ['charms'] }, null, '1.0.0.5.2', {})).toContain(
       "{ charmSlots: 1, slots: [...shownSlots(data, equipment, { charmSlots: 1 }), 'Charm4', 'Charm5', 'Charm6'] }",
     );
     expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, '1.0.0.5.2', {})).toContain('itemInstanceInput(data, picked.item)');
-    expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', '1.0.0.5.2', {})).toContain(
-      "buildTooltip({ kind: 'augment', name: \"Lesser Ward Rune\", augment, socketed: { slots } }, tooltipData)",
+    expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, RUNE.ward, '1.0.0.5.2', {})).toContain(
+      `const augment = augments["${RUNE.ward}"]!;`,
     );
   });
 });
@@ -371,7 +372,10 @@ describe('paper doll sheet', () => {
     click(onDoll(host, 'Tattooed Runes'));
     const runes = () => [...host.querySelectorAll('.poe2-tattoo')];
 
-    expect(runes().map((each) => each.getAttribute('aria-label'))).toEqual(["Saqawal's Rune of Memory", "Craiceann's Rune of Warding", 'Greater Robust Rune', 'Greater Robust Rune', "Farrul's Rune of the Chase"]);
+    expect(runes().map((each) => each.getAttribute('aria-label'))).toEqual([
+      // The names of those the fixture has, the ids of the rest.
+      'Metadata/Items/SoulCores/RuneSpecial11', 'Metadata/Items/SoulCores/RuneSpecial10', 'Greater Robust Rune', 'Greater Robust Rune', 'Metadata/Items/SoulCores/RuneSpecial9',
+    ]);
     enter(runes()[0]!);
     expect(host.querySelector('.poe2-tattoos .poe2-paperdoll-tooltip')).toBeNull();
     enter(runes()[2]!);

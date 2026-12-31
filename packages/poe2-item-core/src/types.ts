@@ -169,7 +169,7 @@ export interface CoreQualityType {
   itemClasses: readonly string[];
 }
 
-/** The data an item is read against: item-extractor's items and rune-extractor's augments, each by its name. */
+/** The data an item is read against: item-extractor's items by name and rune-extractor's augments by the game's id. */
 export interface ItemCoreData {
   items: Readonly<Record<string, CoreBase>>;
   augments: Readonly<Record<string, CoreAugment>>;
@@ -319,7 +319,7 @@ export interface ItemInstance {
    */
   enchants?: readonly ItemMod[];
   /**
-   * The item's sockets, each empty (`null`) or holding an augment by its name, a key of rune-extractor's data. As many as
+   * The item's sockets, each empty (`null`) or holding an augment by its id, a key of rune-extractor's data. As many as
    * the item has: the base's `maxSockets` for a dropped one, more for a unique with sockets of its own or a corrupted one.
    */
   sockets: readonly (string | null)[];
@@ -332,7 +332,7 @@ export interface ItemInstance {
   /** A unique's options, as picked for it by `newUnique` (each choice of its definition to one of its options). */
   picks?: UniquePicks;
   /**
-   * The augment that destroyed the item's augment sockets to make jewel sockets (Cadigan's Epiphany, by its name): the
+   * The augment that destroyed the item's augment sockets to make jewel sockets (Cadigan's Epiphany, by its id): the
    * item has no augment socket since, and the jewel sockets the augment makes. Missing on any other item.
    */
   socketsDestroyedBy?: string;

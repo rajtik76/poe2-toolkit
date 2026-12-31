@@ -318,7 +318,7 @@ export function PaperdollView({
                           key={index}
                           type="button"
                           className="poe2-paperdoll-socket"
-                          aria-label={socket.augment}
+                          aria-label={socket.name!}
                           style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
                           {...hover({ slot: slot.id, socket: index }, { kind: 'augment', slot: slot.id, item, socket, index })}
                         >

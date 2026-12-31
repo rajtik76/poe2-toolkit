@@ -62,7 +62,7 @@ columns this extractor reads per table, so nothing else is decoded, and
 
 ```ts
 interface RuneBundle {
-  data: RuneData;         // runes keyed by display name
+  data: RuneData;         // runes keyed by the game's id
   icons: RuneIconsResult; // decoded icon PNGs + a pack/skip report
   descriptions: StatDescriptions; // the description blocks of every stat the augments grant
 }
@@ -84,12 +84,15 @@ The rest of this section is the shape and the rules the types alone don't tell y
 
 ### `data`: the runes (`RuneData`)
 
-`RuneData` is a plain object keyed by **display name** - the soul core's
-`BaseItemTypes.Name`. Each value is a `Rune` (here with one of its three slots in
+`RuneData` is a plain object keyed by the **game's id** of the augment, the cell
+`BaseItemTypes.Id` as it is, with its shown name inside (`name`). The id is the unique
+identifier of an augment: item-core, tooltip-core and the paper doll packages take it, and a
+name finds it but never stands for it. Each value is a `Rune` (here with one of its three slots in
 `effectsMarkup`, `bondedMarkup`, `effectStats` and `bondedStats`):
 
 ```json
-"Desert Rune": {
+"Metadata/Items/SoulCores/RuneFire": {
+  "name": "Desert Rune",
   "levelRequirement": 15,
   "effects": [
     "Martial Weapon: Adds 7 to 11 Fire Damage",
@@ -129,6 +132,8 @@ The rest of this section is the shape and the rules the types alone don't tell y
 }
 ```
 
+- **`name`** is the name the game shows (`BaseItemTypes.Name`), each once in the data.
+  To find the id of a name, look for the entry that has it.
 - **`levelRequirement`** is the character level to equip, or `null` when the core
   requires none (a `RequiredLevel` of 0 becomes `null`).
 - **`effects`** are rendered stat lines, each `"<slot>: <rendered stat>"`. The

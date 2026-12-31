@@ -43,7 +43,7 @@ import { byText, change, click, flush, render, until } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles } from './gemFixture';
 import { item, itemSheetFiles, jewelSheetFiles } from './itemFixture';
-import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
+import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -111,7 +111,7 @@ describe('items sheet URL state', () => {
       vaal: { Own1: 'Vaal1' },
     });
     expect(readItemsPick('?item=Grand%20Spectrum&pick=jewel:emerald&pick=bad&pick=:x&pick=y:').picks).toEqual({ jewel: 'emerald' });
-    expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
+    expect(readItemsPick(`?item=Crest%20Shield&socket=&socket=${encodeURIComponent(RUNE.desert)}`).sockets).toEqual([null, RUNE.desert]);
     expect(readItemsPick('?item=Stocky%20Mitts&jewel=&jewel=Ruby').jewels).toEqual([null, 'Ruby']);
     expect(readItemsPick('?item=Two-Stone%20Ring&variant=FourRing13b').baseVariant).toBe('FourRing13b');
     expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
@@ -142,7 +142,7 @@ describe('items sheet URL state', () => {
     expect(withItemsPick('https://x.dev/?sheet=items', pickOf({ mods: [{ id: 'X', values: [1] }] }))).toBe('https://x.dev/?sheet=items&item=Withered+Wand');
     expect(withItemsPick('https://x.dev/?sheet=items&item=A&alt=1', NO_ITEM)).toBe('https://x.dev/?sheet=items');
     // The sockets in order, an empty one as nothing; empty sockets alone are left out.
-    expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null, 'Desert Rune'] }))).toBe('https://x.dev/?item=Withered+Wand&socket=&socket=Desert+Rune');
+    expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null, RUNE.desert] }))).toBe(`https://x.dev/?item=Withered+Wand&socket=&socket=${encodeURIComponent(RUNE.desert)}`);
     expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
     // The jewels the same way.
     expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null, 'Ruby'] }))).toBe('https://x.dev/?item=Withered+Wand&jewel=&jewel=Ruby');
@@ -201,16 +201,16 @@ describe('making an item', () => {
     const data = await source();
 
     // Before the augments load, the sockets are there, empty; then the augments are put in.
-    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 30, sockets: ['Desert Rune', null] }))).toEqual({
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 30, sockets: [RUNE.desert, null] }))).toEqual({
       base: 'Crest Shield',
       rarity: 'rare',
       itemLevel: DEFAULT_ITEM_LEVEL,
       quality: 30,
       sockets: [null, null],
     });
-    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune', null] }), runesJson())?.sockets).toEqual(['Desert Rune', null]);
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: [RUNE.desert, null] }), runesJson())?.sockets).toEqual([RUNE.desert, null]);
     // A pick that makes no item the game can have: none, and why (item-core's assembleItem).
-    expect(itemAssembly(data, pickOf({ item: 'Crest Shield', quality: 50, sockets: ['Desert Rune', 'Gone', 'More'] }), runesJson())).toEqual({
+    expect(itemAssembly(data, pickOf({ item: 'Crest Shield', quality: 50, sockets: [RUNE.desert, 'Gone', 'More'] }), runesJson())).toEqual({
       item: null,
       problems: [
         { part: 'quality', problem: 'limit' },
@@ -305,14 +305,14 @@ describe('making an item', () => {
     const files = jewelSheetFiles();
     const data = await loadItemSource('/d', fetchers(files));
     const runes = files['/d/runes/runes.json'] as ReturnType<typeof runesJson>;
-    const gloves = itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null] }), runes)!;
+    const gloves = itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: [RUNE.epiphany], jewels: [null] }), runes)!;
 
-    expect(gloves).toEqual({ base: 'Stocky Mitts', rarity: 'rare', itemLevel: DEFAULT_ITEM_LEVEL, sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
+    expect(gloves).toEqual({ base: 'Stocky Mitts', rarity: 'rare', itemLevel: DEFAULT_ITEM_LEVEL, sockets: [], socketsDestroyedBy: RUNE.epiphany, jewels: [null] });
     // A jewel of a base the data lacks: no item.
-    expect(itemAssembly(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Iron Rune'] }), runes)?.problems).toEqual([
+    expect(itemAssembly(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: [RUNE.epiphany], jewels: ['Iron Rune'] }), runes)?.problems).toEqual([
       { part: 'jewel', index: 0, problem: 'jewel', problems: [{ part: 'base', id: 'Iron Rune', problem: 'unknown' }] },
     ]);
-    expect(itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Emerald'] }), runes)?.jewels).toEqual([
+    expect(itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: [RUNE.epiphany], jewels: ['Emerald'] }), runes)?.jewels).toEqual([
       { base: 'Emerald', rarity: 'rare', sockets: [] },
     ]);
     expect(jewelOptions(data, runes, gloves, 0)).toEqual(['Ruby', 'Emerald', 'Sapphire']);
@@ -322,20 +322,20 @@ describe('making an item', () => {
   it("offers in a socket what item-core lets in, and gives buildTooltip the augments in the item's sockets", async () => {
     const data = await source();
     const runes = runesJson();
-    const shield = itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }))!;
+    const shield = itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: [RUNE.desert] }))!;
 
     // Desert Rune goes in by its Armour slot; the others name slots of other items.
-    expect(socketOptions(data, runes, shield, 0)).toEqual(['Desert Rune']);
+    expect(socketOptions(data, runes, shield, 0)).toEqual([RUNE.desert]);
     expect(socketOptions(data, runes, itemInstanceOf(data, pickOf({}))!, 0)).toEqual([]);
     const runeSource = { patch: '1.0.0.3.3', runes, descriptions: runeDescriptionsJson() };
 
-    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }), runeSource)).toMatchObject({
-      augments: [{ augment: runes['Desert Rune'] }],
+    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: [RUNE.desert] }), runeSource)).toMatchObject({
+      augments: [{ augment: runes[RUNE.desert] }],
       augmentSlots: ['Armour'],
       // The mods' descriptions and the augments', picked for what the item reads.
       descriptions: { blocks: expect.any(Array) },
     });
-    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }))).not.toHaveProperty('augments');
+    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: [RUNE.desert] }))).not.toHaveProperty('augments');
     expect(itemInput(data, pickOf({ item: 'Crest Shield' }), runeSource)).not.toHaveProperty('augments');
   });
 
@@ -462,7 +462,7 @@ describe('making an item', () => {
     expect(pickLimits(jewel, jewel.items.Ruby, pickOf({ item: 'Ruby', rarity: 'rare' }))).toEqual({ prefixes: 2, suffixes: 2 });
     expect(pickLimits(jewel, jewel.items.Ruby, pickOf({ item: 'Ruby', rarity: 'rare', enchant: 'CorruptionLife1' }))).toEqual({ prefixes: 3, suffixes: 3, total: 5 });
     // So does an augment in the item made, once the augments load.
-    const allowing = { Serle: { ...runesJson()['Desert Rune']!, slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'local_maximum_suffixes_allowed_+', value: 1 }] }] } };
+    const allowing = { Serle: { ...runesJson()[RUNE.desert]!, slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'local_maximum_suffixes_allowed_+', value: 1 }] }] } };
     const socketed = { base: 'Withered Wand', rarity: 'rare' as const, sockets: ['Serle'] };
 
     expect(pickLimits(dusk, data.items['Withered Wand']!, pickOf({ rarity: 'rare' }), allowing, socketed)).toEqual({ prefixes: 3, suffixes: 4 });
@@ -484,7 +484,7 @@ describe('making an item', () => {
       Destruction: { ...cast, group: null, families: ['Destruction'], spawnWeights: [{ tag: 'destruction', weight: 1 }, { tag: 'default', weight: 0 }] },
     };
     const warped = { ...data, mods };
-    const desert = runesJson()['Desert Rune']!;
+    const desert = runesJson()[RUNE.desert]!;
     const runes = { Warping: { ...desert, slotClasses: { Weapon: ['Wand'] }, slotFlags: { Weapon: null }, itemTags: [{ slot: 'Weapon', tags: ['destruction'] }] } };
     const made = { base: 'Withered Wand', rarity: 'rare' as const, sockets: ['Warping'] };
     const ids = (pick: ItemsPick, augments: typeof runes | null, instance: typeof made | null = null) =>
@@ -549,15 +549,15 @@ describe('making an item', () => {
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
     expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, bones, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
     // Put together with what the sheet puts it together with: a mod only an essence or a bone puts on goes on here too.
-    expect(itemCode({ ...pickOf({ rarity: 'rare', sockets: ['Iron Rune'] }), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(
+    expect(itemCode({ ...pickOf({ rarity: 'rare', sockets: [RUNE.iron] }), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(
       'assembleItem({ items, augments: runes, mods, modSources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), ...stonefistSources(mods)], bones }, {',
     );
     // Cadigan's Epiphany, then a jewel in the socket it made.
-    const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
+    const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: [RUNE.epiphany], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
 
     expect(gloves).toContain("import { affixLimits, assembleItem, itemStats, socketedAugments, statTotals } from '@poe2-toolkit/item-core';");
-    expect(gloves).toContain(`sockets: ["Cadigan's Epiphany"], jewels: [null, { base: "Ruby", rarity: 'rare' }] });`);
-    expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('jewels:');
+    expect(gloves).toContain(`sockets: ["${RUNE.epiphany}"], jewels: [null, { base: "Ruby", rarity: 'rare' }] });`);
+    expect(itemCode({ ...pickOf({ sockets: [RUNE.desert] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('jewels:');
   });
 
   it('refuses bones that are not a list', async () => {
@@ -813,8 +813,8 @@ describe('Items sheet', () => {
     it('keeps the augments in an item then corrupted, one that goes in no corrupted item too', async () => {
       const data = await loadItemSource('/d', fetchers(files()));
       const runes = runesJson();
-      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune'] });
-      const strict = { ...runes, 'Desert Rune': { ...runes['Desert Rune']!, canSocketInCorruptedSanctified: false } };
+      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: [RUNE.desert] });
+      const strict = { ...runes, [RUNE.desert]: { ...runes[RUNE.desert]!, canSocketInCorruptedSanctified: false } };
 
       expect(withCorruption(data, shield, 'CorruptionWand1', strict)).toEqual({ ...shield, enchant: 'CorruptionWand1' });
       expect(itemAssembly(data, { ...shield, enchant: 'CorruptionWand1' }, strict)?.problems.filter(({ part }) => part === 'socket')).toEqual([]);
@@ -822,37 +822,37 @@ describe('Items sheet', () => {
 
     it('offers the augment a corrupted item holds, and takes a socket it has only corrupted when it no longer is', async () => {
       const all = files();
-      const runes = { ...runesJson(), 'Desert Rune': { ...runesJson()['Desert Rune']!, canSocketInCorruptedSanctified: false } };
+      const runes = { ...runesJson(), [RUNE.desert]: { ...runesJson()[RUNE.desert]!, canSocketInCorruptedSanctified: false } };
       const items = all['/d/items/items.json'] as ItemSource['items'];
       const shield = { ...items['Crest Shield']!, maxSockets: 1, socketCap: 3, width: 2, height: 3 };
       const data = await loadItemSource('/d', fetchers({ ...all, '/d/items/items.json': { ...items, 'Crest Shield': shield } }));
-      const pick = pickOf({ item: 'Crest Shield', rarity: 'rare', enchant: 'CorruptionWand1', sockets: ['Desert Rune', null] });
-      const held = { base: 'Crest Shield', rarity: 'rare' as const, corrupted: true, sockets: ['Desert Rune', null] };
+      const pick = pickOf({ item: 'Crest Shield', rarity: 'rare', enchant: 'CorruptionWand1', sockets: [RUNE.desert, null] });
+      const held = { base: 'Crest Shield', rarity: 'rare' as const, corrupted: true, sockets: [RUNE.desert, null] };
 
-      expect([socketOptions(data, runes, held, 0), socketOptions(data, runes, held, 1)]).toEqual([['Desert Rune'], []]);
-      expect(withCorruption(data, pick, 'CorruptionMana1', runes).sockets).toEqual(['Desert Rune', null]);
-      expect(withCorruption(data, pick, null, runes).sockets).toEqual(['Desert Rune']);
+      expect([socketOptions(data, runes, held, 0), socketOptions(data, runes, held, 1)]).toEqual([[RUNE.desert], []]);
+      expect(withCorruption(data, pick, 'CorruptionMana1', runes).sockets).toEqual([RUNE.desert, null]);
+      expect(withCorruption(data, pick, null, runes).sockets).toEqual([RUNE.desert]);
       // A name it makes no item of: nothing to count its sockets by.
-      expect(withCorruption(data, pickOf({ item: "Meginord's Girdle", sockets: ['Desert Rune'] }), null, runes).sockets).toEqual(['Desert Rune']);
+      expect(withCorruption(data, pickOf({ item: "Meginord's Girdle", sockets: [RUNE.desert] }), null, runes).sockets).toEqual([RUNE.desert]);
     });
 
     it('opens a link to an item an augment lets be instilled, and takes the notable off with the augment', async () => {
       const all = files();
       const runes = runesJson();
-      const shard = { ...runes['Desert Rune']!, effectStats: [{ slot: 'Armour', stats: [{ stat: 'local_item_can_be_instilled', value: 1 }] }] };
-      const link = { ...all, '/d/runes/runes.json': { ...runes, 'Desert Rune': shard }, '/d/runes/stat-descriptions.json': all['/d/mods/stat-descriptions.json'] };
-      const host = await open('&item=Crest%20Shield&rarity=rare&socket=Desert%20Rune&notable=200', link);
+      const shard = { ...runes[RUNE.desert]!, effectStats: [{ slot: 'Armour', stats: [{ stat: 'local_item_can_be_instilled', value: 1 }] }] };
+      const link = { ...all, '/d/runes/runes.json': { ...runes, [RUNE.desert]: shard }, '/d/runes/stat-descriptions.json': all['/d/mods/stat-descriptions.json'] };
+      const host = await open(`&item=Crest%20Shield&rarity=rare&socket=${encodeURIComponent(RUNE.desert)}&notable=200`, link);
 
       await until(() => host.querySelector('.item-tooltip')?.textContent?.includes('Allocates Swift Hunter') === true);
 
       const data = await loadItemSource('/d', fetchers(files()));
-      const pick = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune'], notable: 200 });
+      const pick = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: [RUNE.desert], notable: 200 });
 
-      expect(withAugmentsPicked(data, pick, [null], { 'Desert Rune': shard })).toEqual({ ...pick, sockets: [null], notable: null });
-      expect(withAugmentsPicked(data, { ...pick, sockets: [null] }, ['Desert Rune'], { 'Desert Rune': shard })).toEqual(pick);
+      expect(withAugmentsPicked(data, pick, [null], { [RUNE.desert]: shard })).toEqual({ ...pick, sockets: [null], notable: null });
+      expect(withAugmentsPicked(data, { ...pick, sockets: [null] }, [RUNE.desert], { [RUNE.desert]: shard })).toEqual(pick);
       // Another row of its base empties its sockets; a corruption leaves it as it is.
-      expect(refitted(data, { ...pick, sockets: [] }, { 'Desert Rune': shard }).notable).toBeNull();
-      expect(withCorruption(data, pick, null, { 'Desert Rune': shard })).toEqual(pick);
+      expect(refitted(data, { ...pick, sockets: [] }, { [RUNE.desert]: shard }).notable).toBeNull();
+      expect(withCorruption(data, pick, null, { [RUNE.desert]: shard })).toEqual(pick);
       // Until the augments load, nothing says that none lets it on.
       expect(refitted(data, pick, null).notable).toBe(200);
     });
@@ -860,11 +860,11 @@ describe('Items sheet', () => {
     it('writes the corruption into the code of an item with augments', () => {
       const marks = { corrupted: true, enchants: [{ id: 'CorruptionMana1', values: [11] }] };
       const enchants = 'enchants: [{"id":"CorruptionMana1","values":[11]}]';
-      const base = { ...pickOf({ rarity: 'rare', sockets: ['Iron Rune', null] }), item: 'Withered Wand' };
+      const base = { ...pickOf({ rarity: 'rare', sockets: [RUNE.iron, null] }), item: 'Withered Wand' };
       const unique = { ...pickOf({ sockets: ['Soul Core of Tacati'] }), item: "Atziri's Splendour" };
       const splendour = SAMPLE_UNIQUES.find((each) => each.unique === unique.item)!;
 
-      expect(itemCode(base, '1.0.0.3.3', marks)).toContain(`corrupted: true, ${enchants}, sockets: ["Iron Rune",null] }`);
+      expect(itemCode(base, '1.0.0.3.3', marks)).toContain(`corrupted: true, ${enchants}, sockets: ["${RUNE.iron}",null] }`);
       expect(itemCode(base, '1.0.0.3.3', { ...marks, twiceCorrupted: true })).toContain(`corrupted: true, twiceCorrupted: true, ${enchants}, sockets:`);
       expect(uniqueCode(unique, splendour, '1.0.0.3.3', marks)).toContain(`made = withSockets({ ...made, corrupted: true, ${enchants} }, 1);\nmade = withAugments(data, made, ["Soul Core of Tacati"]);`);
       expect(uniqueCode(unique, splendour, '1.0.0.3.3', { corrupted: true })).toContain('enchants: [] }, 1);');
@@ -1103,9 +1103,9 @@ describe('Items sheet', () => {
 
     expect([...socketSelect().options].map((option) => option.textContent)).toEqual(['Socket 1: empty', 'Desert Rune']);
     expect(host.querySelectorAll('.item-sockets select')).toHaveLength(2);
-    change(socketSelect(), 'Desert Rune');
+    change(socketSelect(), RUNE.desert);
     await flush();
-    expect(window.location.search).toContain('socket=Desert+Rune&socket=');
+    expect(window.location.search).toContain(`socket=${encodeURIComponent(RUNE.desert)}&socket=`);
     expect(tooltipText(host)).toContain('+14% to Fire Resistance');
     expect(byText(host, '.detail *', "ItemInstance · item-core's item for the pick")).toBeTruthy();
 
@@ -1113,7 +1113,7 @@ describe('Items sheet', () => {
     expect(window.location.search).not.toContain('socket=');
 
     // Another item starts with empty sockets.
-    change(socketSelect(), 'Desert Rune');
+    change(socketSelect(), RUNE.desert);
     click(host.querySelector<HTMLElement>('.item-head button')!);
     expect(window.location.search).toBe('?sheet=items');
   });
@@ -1137,14 +1137,14 @@ describe('Items sheet', () => {
     expect(found()).toContain('1 way(s) to make them (augmentsFromLines):');
     click(byText(host, '.rune-lines button', 'Desert Rune')!);
     await flush();
-    expect(window.location.search).toContain('socket=Desert+Rune&socket=');
+    expect(window.location.search).toContain(`socket=${encodeURIComponent(RUNE.desert)}&socket=`);
     change(box(), '+99% to Fire Resistance (rune)');
     expect(found()).toContain('No augments make these lines (augmentsFromLines).');
     expect(host.querySelector('.rune-lines button')).toBeNull();
   });
 
   it("says why a link makes no item the game can have, shows its base, and waits for the augments before offering any", async () => {
-    const linked = await open('&item=Crest%20Shield&socket=Odd%20Rune&socket=Desert%20Rune');
+    const linked = await open(`&item=Crest%20Shield&socket=Odd%20Rune&socket=${encodeURIComponent(RUNE.desert)}`);
 
     expect(linked.querySelector('.item-problems')?.textContent).toBe("The pick makes no item the game can have (item-core's assembleItem): socket 0 Odd Rune unknown");
     expect(linked.querySelectorAll('.item-sockets select')).toHaveLength(0);
@@ -1161,9 +1161,9 @@ describe('Items sheet', () => {
     const files = { ...served(), ...jewelSheetFiles() };
     const host = await open('&item=Stocky%20Mitts&rarity=rare', files);
 
-    change(host.querySelector<HTMLSelectElement>('.item-sockets select')!, "Cadigan's Epiphany");
+    change(host.querySelector<HTMLSelectElement>('.item-sockets select')!, RUNE.epiphany);
     await flush();
-    expect(window.location.search).toContain('socket=Cadigan%27s+Epiphany');
+    expect(window.location.search).toContain(`socket=${encodeURIComponent(RUNE.epiphany)}`);
     expect(byText(host, '.item-crafter *', "destroyed by Cadigan's Epiphany")).toBeTruthy();
 
     const jewelSelect = () => host.querySelector<HTMLSelectElement>('.item-sockets select')!;
@@ -1254,7 +1254,7 @@ describe('Items sheet', () => {
     expect(builtBase(data, wand, pickOf({}), { base: 'Withered Wand', baseVariant: 'Gone', rarity: 'normal', sockets: [] })).toBe(wand);
     expect(builtBase(data, wand, pickOf({ baseVariant: 'Wand2' }), null).icon).toBe('Art/WandOther.dds');
 
-    const host = await open('&item=Withered%20Wand&socket=&socket=Iron%20Rune');
+    const host = await open(`&item=Withered%20Wand&socket=&socket=${encodeURIComponent(RUNE.iron)}`);
     const select = host.querySelector<HTMLSelectElement>(`.item-crafter select[aria-labelledby="${byText(host, '.item-crafter .ui-label', 'Base')!.id}"]`)!;
 
     expect([...select.options].map((option) => option.value)).toEqual(['Wand1', 'Wand2']);
@@ -1390,7 +1390,7 @@ describe('Items sheet', () => {
   });
 
   it('names what gives a stat', () => {
-    expect(statSourceName({ kind: 'augment', name: 'Iron Rune', socket: 1 })).toBe('socket 2: Iron Rune');
+    expect(statSourceName({ kind: 'augment', id: RUNE.iron, socket: 1 })).toBe(`socket 2: ${RUNE.iron}`);
     expect(statSourceName({ kind: 'jewel', socket: 0, source: { kind: 'explicit', id: 'Strength1', index: 0 } })).toBe('jewel 1: explicit Strength1');
   });
 

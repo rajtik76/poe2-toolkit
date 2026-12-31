@@ -225,7 +225,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       const was = pick?.kind === 'augment' ? pick : null;
       const slot = was?.slot != null && Object.hasOwn(runes.source!.runes[row.id]!.slotClasses, was.slot) ? was.slot : null;
 
-      choose({ kind: 'augment', name: row.id, socketed: was?.socketed ?? false, bonded: was?.bonded ?? false, slot });
+      choose({ kind: 'augment', id: row.id, socketed: was?.socketed ?? false, bonded: was?.bonded ?? false, slot });
     } else if (row.kind === 'gem') {
       // The level asked for, as near as the new gem has it (as the gems sheet keeps it); a gem row exists only with the gems.
       const wanted = pick?.kind === 'gem' ? pick.level : null;
@@ -238,7 +238,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       choose({ kind: 'node', skill: Number(row.id) });
     }
   };
-  const augment = pick?.kind === 'augment' && runes.source !== null && Object.hasOwn(runes.source.runes, pick.name) ? runes.source.runes[pick.name] : undefined;
+  const augment = pick?.kind === 'augment' && runes.source !== null && Object.hasOwn(runes.source.runes, pick.id) ? runes.source.runes[pick.id] : undefined;
   // The slots the augment's lines name, as the player reads them: what tooltip-core's socketed.slots takes.
   const slots = augment ? Object.keys(augment.slotClasses) : [];
   const levels =

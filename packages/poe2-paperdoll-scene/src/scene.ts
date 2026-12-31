@@ -106,7 +106,7 @@ function sockets(data: PaperdollSceneData, art: DollBox, item: ItemInstance, sca
     const augment = item.sockets[index]!;
     const known = augment === null ? undefined : own(data.augments, augment);
 
-    return { ...box, ring, augment, art: known?.socketArtShown ?? null };
+    return { ...box, ring, augment, name: known?.name ?? augment, art: known?.socketArtShown ?? null };
   });
 }
 
@@ -191,7 +191,9 @@ function tattoosOf(data: PaperdollSceneData, { tattoos = false, tattooedRunes = 
       // A socket of the layout's.
       const { x, y, width, height } = layout.sockets[index]!;
 
-      return { x, y, width, height, ...worn, art: worn.rune === null || worn.problem !== null ? null : data.augments[worn.rune]!.socketArtShown };
+      const name = worn.rune === null ? null : (own(data.augments, worn.rune)?.name ?? worn.rune);
+
+      return { x, y, width, height, ...worn, name, art: worn.rune === null || worn.problem !== null ? null : data.augments[worn.rune]!.socketArtShown };
     }),
   };
 }

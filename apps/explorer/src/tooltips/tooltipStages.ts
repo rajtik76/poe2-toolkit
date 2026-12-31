@@ -57,7 +57,7 @@ export function tooltipStages(
 
   if (pick.kind === 'augment') {
     // Own keys only: "?augment=constructor" must not find the object's prototype.
-    const augment = runes !== null && Object.hasOwn(runes.runes, pick.name) ? runes.runes[pick.name] : undefined;
+    const augment = runes !== null && Object.hasOwn(runes.runes, pick.id) ? runes.runes[pick.id] : undefined;
 
     if (!augment) {
       return null;
@@ -65,7 +65,7 @@ export function tooltipStages(
 
     const input: TooltipInput = {
       kind: 'augment',
-      name: pick.name,
+      name: augment.name,
       augment,
       ...(pick.socketed && { socketed: pick.slot === null ? true : { slots: [pick.slot] } }),
       ...(pick.bonded && { bonded: true }),
@@ -77,7 +77,7 @@ export function tooltipStages(
       ...(pick.bonded ? ['bonded'] : []),
     ];
 
-    return withUse({ title: pick.name, badges, input }, buildTooltip(input, tooltips), tooltips);
+    return withUse({ title: augment.name, badges, input }, buildTooltip(input, tooltips), tooltips);
   }
 
   if (pick.kind === 'gem') {

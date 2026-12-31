@@ -23,7 +23,7 @@ export interface ItemStatsData {
 export type ItemStatSource =
   /** `index`: its place among the item's mods of the kind; `null` for an implicit of its base, or of its unique's definition, it does not list. */
   | { kind: 'implicit' | 'explicit' | 'enchant'; id: string; index: number | null }
-  | { kind: 'augment'; name: string; socket: number }
+  | { kind: 'augment'; id: string; socket: number }
   | { kind: 'jewel'; socket: number; source: ItemStatSource };
 
 /** A stat, its raw value, and what gives it. */
@@ -164,18 +164,18 @@ export function itemStats(data: ItemStatsData, item: ItemInstance): ItemStat[] {
   }
 
   const stats = ownStats(data, item, base);
-  const augments = item.sockets.flatMap((name, socket): ItemStat[] => {
-    if (name === null) {
+  const augments = item.sockets.flatMap((id, socket): ItemStat[] => {
+    if (id === null) {
       return [];
     }
 
-    const augment = own(data.augments, name);
+    const augment = own(data.augments, id);
 
     if (augment === undefined) {
-      throw new Error(`no augment "${name}"`);
+      throw new Error(`no augment "${id}"`);
     }
 
-    return raisedStats(appliedStats(data, item, augment), augmentEffect(stats, augment)).map((each) => ({ ...each, source: { kind: 'augment', name, socket } }));
+    return raisedStats(appliedStats(data, item, augment), augmentEffect(stats, augment)).map((each) => ({ ...each, source: { kind: 'augment', id, socket } }));
   });
   const jewels = (item.jewels ?? []).flatMap((jewel, socket): ItemStat[] =>
     jewel === null ? [] : itemStats(data, jewel).map((each) => ({ ...each, source: { kind: 'jewel', socket, source: each.source } })),

@@ -89,7 +89,7 @@ export interface ItemParts {
   explicits?: readonly ExplicitMod[];
   /** Its enchantments: a corrupted item's, and an amulet's instilled notables (`GrantedPassive`, the notable's skill id its value). */
   enchants?: readonly ItemMod[];
-  /** An augment's name per socket, `null` for an empty one: as many sockets as given, the base's without. */
+  /** An augment's id per socket, `null` for an empty one: as many sockets as given, the base's without. */
   sockets?: readonly (string | null)[];
   /** A jewel per jewel socket, itself parts of an item. */
   jewels?: readonly (ItemParts | null)[];

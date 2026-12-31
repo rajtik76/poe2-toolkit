@@ -210,6 +210,7 @@ export function mod(rolls: [string, number, number][], extra: Partial<TooltipMod
 
 export function augment(extra: Partial<TooltipAugment> = {}): TooltipAugment {
   return {
+    name: 'Rune',
     levelRequirement: null,
     effects: [],
     bonded: [],

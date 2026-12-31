@@ -38,13 +38,13 @@ describe.skipIf(!available())('paperdoll-scene on the real data', () => {
   });
 
   it("draws a body armour with two runes as the game does: the art filling the slot, each rune's own socket art", () => {
-    const armour = socket(core, socket(core, newItem(core, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune'), 1, 'Desert Rune');
+    const armour = socket(core, socket(core, newItem(core, 'Vaal Cuirass', 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'), 1, 'Metadata/Items/SoulCores/RuneFire');
     const slot = buildScene(data, { BodyArmour1: armour }).slots.find((each) => each.id === 'BodyArmour1')!;
 
     expect(slot.item).toMatchObject({ x: 408, y: 238, width: 156, height: 234 });
     expect(slot.item?.sockets.map((each) => [each.x + each.width / 2, each.y + each.height / 2, each.art])).toEqual([
       [445, 350, 'Art/2DArt/UIImages/InGame/RuneSocketFilled'],
-      [523, 350, data.augments['Desert Rune']!.socketArtShown],
+      [523, 350, data.augments['Metadata/Items/SoulCores/RuneFire']!.socketArtShown],
     ]);
   });
 

@@ -254,12 +254,12 @@ neither: the tooltip is built without them.
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 
 // rune-extractor's entry under the augment's name
-const name = 'Desert Rune';
+const augment = runes['Metadata/Items/SoulCores/RuneFire']; // the Desert Rune
 
-buildTooltip({ kind: 'augment', name, augment: runes[name] }, tooltipData);
-buildTooltip({ kind: 'augment', name, augment: runes[name], socketed: true }, tooltipData); // in an item's socket
-buildTooltip({ kind: 'augment', name, augment: runes[name], socketed: { slots: ['All Equipment', 'Armour', 'Boots'] } }, tooltipData); // in boots
-buildTooltip({ kind: 'augment', name, augment: runes[name], bonded: true }, tooltipData);   // with its bonded effects
+buildTooltip({ kind: 'augment', name: augment.name, augment }, tooltipData);
+buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: true }, tooltipData); // in an item's socket
+buildTooltip({ kind: 'augment', name: augment.name, augment, socketed: { slots: ['All Equipment', 'Armour', 'Boots'] } }, tooltipData); // in boots
+buildTooltip({ kind: 'augment', name: augment.name, augment, bonded: true }, tooltipData);   // with its bonded effects
 ```
 
 A rune's, soul core's or idol's tooltip follows the game's own, checked against
@@ -329,7 +329,7 @@ buildTooltip({
     { id: 'LocalIncreasedEvasionRatingPercent1', values: [20] }, // a rolled mod: one value per roll
     'Strength1',                                                 // a mod alone: its whole range
   ],
-  augments: [{ augment: runes['Iron Rune'] }],
+  augments: [{ augment: runes['Metadata/Items/SoulCores/RuneEnhance'] }],
   augmentSlots: ['All Equipment', 'Armour', 'Helmets'],
   corrupted: true,
 }, tooltipData);
@@ -800,7 +800,7 @@ const data = {
   descriptions: [read('./public/mods/stat-descriptions.json'), read('./public/runes/stat-descriptions.json')],
 };
 
-const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Iron Rune');
+const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Metadata/Items/SoulCores/RuneEnhance');
 const input = itemInstanceInput(data, { ...boots, quality: 20 })!;
 const tooltip = buildTooltip({ ...input, itemLevel: 40 }, read('./public/tooltips/tooltips.json'));
 
@@ -940,7 +940,7 @@ Path of Building's `findRuneCombination` does: every way to fill the item's
 sockets whose augments' lines, summed as the tooltip sums them (through
 rune-extractor's `effectStats` and descriptions, the item's slots only), are
 those lines. Each answer is the item's `sockets`, the augments in socket order
-by name and the rest empty: the text keeps no order of the sockets. Fewest
+by id and the rest empty: the text keeps no order of the sockets. Fewest
 augments first; one answer where one combination fits, every one where several
 do (two Lesser Runes sum as one), none where none does. Each augment is one the
 item can hold by item-core's `heldProblem` (its slots, a unique, its limit; one
@@ -972,7 +972,9 @@ const found = augmentsFromLines(data, { base: 'Garment', rarity: 'rare', sockets
 ]);
 
 console.log(found);
-// [ [ 'Greater Iron Rune', 'Greater Iron Rune' ], [ 'Iron Rune', 'Perfect Iron Rune' ] ]
+// an Iron Rune and a Perfect one, or two Greater ones:
+// [ [ 'Metadata/Items/SoulCores/RuneEnhance', 'Metadata/Items/SoulCores/RuneEnhancePerfect' ],
+//   [ 'Metadata/Items/SoulCores/RuneEnhanceGreater', 'Metadata/Items/SoulCores/RuneEnhanceGreater' ] ]
 ```
 
 #### The data some items need
@@ -1016,11 +1018,11 @@ const data = {
   modLadders: read('./public/mods/mod-ladders.json'),
 };
 
-const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Iron Rune');
+const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Metadata/Items/SoulCores/RuneEnhance');
 const part = instanceData(data, [boots]);
 
 console.log(Object.keys(part.items), Object.keys(part.augments));
-// [ 'Rawhide Boots' ] [ 'Iron Rune' ]
+// [ 'Rawhide Boots' ] [ 'Metadata/Items/SoulCores/RuneEnhance' ]
 ```
 
 ### Keyword popups

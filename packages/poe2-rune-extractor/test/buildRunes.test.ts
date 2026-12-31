@@ -16,21 +16,24 @@ const SOCKET_DDS = {
   'ui/socket-empty.png': 'art/textures/interface/2d/2dart/uiimages/ingame/soulcoressocketempty.dds',
 };
 
+/** The id the tables give a base of that name: the key of its rune. */
+const idOf = (name: string): string => `Metadata/Items/SoulCores/${name.replace(/[^A-Za-z]/g, '')}`;
+
 /** Minimal tables: a levelled core, a level-0 core, a [DNT] placeholder, an art-less core, a helmet rune with a bonded effect, and an unused [DNT-Unused] rune. */
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    { Name: 'Iron Soul Core', ItemVisualIdentity: 0, FlavourText: 0 },
-    { Name: 'Body Soul Core', ItemVisualIdentity: 1, FlavourText: 9 },
-    { Name: 'Dev Core [DNT]', ItemVisualIdentity: 2 },
-    { Name: 'Dual Soul Core', ItemVisualIdentity: null },
-    { Name: 'Rune of Memory ', ItemVisualIdentity: null },
-    { Name: '[DNT-Unused] Rune of Chance', ItemVisualIdentity: null },
-    { Name: 'Bare Rune', ItemVisualIdentity: 9, FlavourText: 1 },
-    { Name: 'Odd Rune', ItemVisualIdentity: null },
+    { Id: 'Metadata/Items/SoulCores/IronSoulCore', Name: 'Iron Soul Core', ItemVisualIdentity: 0, FlavourText: 0 },
+    { Id: 'Metadata/Items/SoulCores/BodySoulCore', Name: 'Body Soul Core', ItemVisualIdentity: 1, FlavourText: 9 },
+    { Id: 'Metadata/Items/SoulCores/DevCoreDNT', Name: 'Dev Core [DNT]', ItemVisualIdentity: 2 },
+    { Id: 'Metadata/Items/SoulCores/DualSoulCore', Name: 'Dual Soul Core', ItemVisualIdentity: null },
+    { Id: 'Metadata/Items/SoulCores/RuneofMemory', Name: 'Rune of Memory ', ItemVisualIdentity: null },
+    { Id: 'Metadata/Items/SoulCores/DNTUnusedRuneofChance', Name: '[DNT-Unused] Rune of Chance', ItemVisualIdentity: null },
+    { Id: 'Metadata/Items/SoulCores/BareRune', Name: 'Bare Rune', ItemVisualIdentity: 9, FlavourText: 1 },
+    { Id: 'Metadata/Items/SoulCores/OddRune', Name: 'Odd Rune', ItemVisualIdentity: null },
     // Idols with no socket art of their own: one with its colour tag, one with none (a tag with no id is skipped).
-    { Name: 'Vivid Idol', Tags: [0, 1] },
-    { Name: 'Carved Idol', Tags: [0, 2] },
-    { Name: 'Warping Rune' },
+    { Id: 'Metadata/Items/SoulCores/VividIdol', Name: 'Vivid Idol', Tags: [0, 1] },
+    { Id: 'Metadata/Items/SoulCores/CarvedIdol', Name: 'Carved Idol', Tags: [0, 2] },
+    { Id: 'Metadata/Items/SoulCores/WarpingRune', Name: 'Warping Rune' },
   ],
   ItemVisualIdentity: [
     { DDSFile: 'Art/2DItems/SoulCores/iron.dds' },
@@ -154,7 +157,8 @@ describe('buildRunes', () => {
   it('renders effect lines prefixed with the equipment slot and maps the base icon', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Iron Soul Core']).toEqual({
+    expect(runes[idOf('Iron Soul Core')]).toEqual({
+      name: 'Iron Soul Core',
       levelRequirement: 12,
       effects: ['All Equipment: +9 to Dexterity'],
       effectsMarkup: ['All Equipment: +9 to Dexterity'],
@@ -195,11 +199,11 @@ describe('buildRunes', () => {
 
   it("shows in a socket its own art, else its kind's: a rune's, a soul core's, an idol's by its colour tag, or none", async () => {
     const runes = await buildRunes(fakeSource());
-    const shown = (name: string) => runes[name]?.socketArtShown;
+    const shown = (name: string) => runes[idOf(name)]?.socketArtShown;
 
     expect(shown('Iron Soul Core')).toBe('Art/2DArt/UIImages/InGame/SoulCoresSocketFilled');
     // Its row has no art: the soul core's.
-    expect([runes['Body Soul Core']?.socketArt, shown('Body Soul Core')]).toEqual([null, DEFAULT_SOCKET_ART.SoulCore]);
+    expect([runes[idOf('Body Soul Core')]?.socketArt, shown('Body Soul Core')]).toEqual([null, DEFAULT_SOCKET_ART.SoulCore]);
     expect(shown('Dual Soul Core')).toBe(DEFAULT_SOCKET_ART.Rune);
     expect(shown('Vivid Idol')).toBe(DEFAULT_SOCKET_ART.vivid_idol);
     // No kind, or an idol of no colour tag: none.
@@ -209,7 +213,8 @@ describe('buildRunes', () => {
   it("labels a slot with no display by its category id, and in the game's lines by its item classes, in description order, with bonded effects and no type", async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Rune of Memory']).toEqual({
+    expect(runes[idOf('Rune of Memory')]).toEqual({
+      name: 'Rune of Memory',
       levelRequirement: 50,
       effects: ['Helmet: 2% increased Experience gain', 'Helmet: +1 to Dexterity'],
       effectsMarkup: ['Helmets: 2% increased Experience gain', 'Helmets: +1 to Dexterity'],
@@ -246,7 +251,7 @@ describe('buildRunes', () => {
       SoulCoreStats: [...TABLES.SoulCoreStats!, { SoulCore: 4, StatCategory: 1, Stats: [], StatsValues: [], BondedStats: [0], BondedStatsValues: [3] }],
     };
     const source = { ...fakeSource(), table: (name: string) => Promise.resolve(tables[name] ?? []) };
-    const rune = (await buildRunes(source))['Rune of Memory']!;
+    const rune = (await buildRunes(source))[idOf('Rune of Memory')]!;
 
     expect(rune.effectStats.map(({ slot }) => slot)).toEqual(['Helmets']);
     expect(rune.bondedStats).toEqual([
@@ -257,7 +262,7 @@ describe('buildRunes', () => {
 
   it('leaves out a stat the table does not have, the next one keeping its own value', async () => {
     const tables: Record<string, TableRow[]> = { ...TABLES, SoulCoreStats: [{ SoulCore: 4, StatCategory: 2, Stats: [99, 0], StatsValues: [7, 1] }] };
-    const rune = (await buildRunes({ ...fakeSource(), table: (name: string) => Promise.resolve(tables[name] ?? []) }))['Rune of Memory']!;
+    const rune = (await buildRunes({ ...fakeSource(), table: (name: string) => Promise.resolve(tables[name] ?? []) }))[idOf('Rune of Memory')]!;
 
     expect(rune.effectStats).toEqual([{ slot: 'Helmets', stats: [{ stat: 'additional_dexterity', value: 1 }] }]);
   });
@@ -265,7 +270,7 @@ describe('buildRunes', () => {
   it('marks a stat the game never scales, and throws on a Stats table without the column', async () => {
     const withStats = (Stats: TableRow[]) => ({ ...fakeSource(), table: (name: string) => Promise.resolve(name === 'Stats' ? Stats : (TABLES[name] ?? [])) });
     const [first, ...rest] = TABLES.Stats!;
-    const rune = (await buildRunes(withStats([{ ...first, IsScalable: false }, ...rest])))['Rune of Memory']!;
+    const rune = (await buildRunes(withStats([{ ...first, IsScalable: false }, ...rest])))[idOf('Rune of Memory')]!;
 
     expect(rune.effectStats[0]!.stats).toEqual([{ stat: 'additional_dexterity', value: 1, scalable: false }, { stat: 'experience_gain_+%', value: 2 }]);
     await expect(buildRunes(withStats([{ Id: 'additional_dexterity' }]))).rejects.toThrow('Stats has no IsScalable column: decode the tables again');
@@ -274,7 +279,7 @@ describe('buildRunes', () => {
   it('treats RequiredLevel 0 as null and strips bbcode from the slot', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Body Soul Core']).toMatchObject({
+    expect(runes[idOf('Body Soul Core')]).toMatchObject({
       levelRequirement: null,
       effects: ['Martial Weapon: +4 to Dexterity'],
     });
@@ -283,7 +288,7 @@ describe('buildRunes', () => {
   it('keeps the keyword links of a slot in effectsMarkup', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Body Soul Core']).toMatchObject({
+    expect(runes[idOf('Body Soul Core')]).toMatchObject({
       effectsMarkup: ['[Martial|Martial Weapon]: +4 to Dexterity'],
       description: null,
       stackSize: 10,
@@ -291,13 +296,13 @@ describe('buildRunes', () => {
       flavourText: null,
       socketBound: true,
     });
-    expect(runes['Iron Soul Core']?.effectsMarkup).toEqual(runes['Iron Soul Core']?.effects);
+    expect(runes[idOf('Iron Soul Core')]?.effectsMarkup).toEqual(runes[idOf('Iron Soul Core')]?.effects);
   });
 
   it("reads a unique augment's own description, extra description and limit text", async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Dual Soul Core']).toMatchObject({
+    expect(runes[idOf('Dual Soul Core')]).toMatchObject({
       type: 'Rune',
       limit: { id: '', shared: true, count: 2, label: '2 Ancient Augment', labelMarkup: '2 [Ancient|Ancient Augment]' },
       stackSize: null,
@@ -306,7 +311,7 @@ describe('buildRunes', () => {
       extraDescription: 'Forged by the Passion of Aldur',
       effectsMarkup: ['All Equipment: +5 to Dexterity', '[Martial|Martial Weapon]: +2 to Dexterity'],
     });
-    expect(runes['Dual Soul Core']).not.toHaveProperty('extraDescriptionMarkup');
+    expect(runes[idOf('Dual Soul Core')]).not.toHaveProperty('extraDescriptionMarkup');
   });
 
 
@@ -314,7 +319,7 @@ describe('buildRunes', () => {
   it('groups several stat categories on one core into separate prefixed lines', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Dual Soul Core']).toMatchObject({
+    expect(runes[idOf('Dual Soul Core')]).toMatchObject({
       levelRequirement: 20,
       effects: ['All Equipment: +5 to Dexterity', 'Martial Weapon: +2 to Dexterity'],
     });
@@ -323,27 +328,27 @@ describe('buildRunes', () => {
   it('gives the tags a warping rune gives its item, per slot, and no field to an augment that gives none', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Warping Rune']?.itemTags).toEqual([{ slot: 'Helmets', tags: ['soul'] }]);
-    expect(runes['Iron Soul Core']).not.toHaveProperty('itemTags');
+    expect(runes[idOf('Warping Rune')]?.itemTags).toEqual([{ slot: 'Helmets', tags: ['soul'] }]);
+    expect(runes[idOf('Iron Soul Core')]).not.toHaveProperty('itemTags');
   });
 
   it('leaves the icon null for an art-less core', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Dual Soul Core']?.icon).toBeNull();
+    expect(runes[idOf('Dual Soul Core')]?.icon).toBeNull();
   });
 
   it('keeps a core with no stats, level or art, and a line with no slot', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Bare Rune']).toMatchObject({ levelRequirement: null, effects: [], bonded: [], icon: null, type: null, flavourText: null });
-    expect(runes['Odd Rune']).toMatchObject({
+    expect(runes[idOf('Bare Rune')]).toMatchObject({ levelRequirement: null, effects: [], bonded: [], icon: null, type: null, flavourText: null });
+    expect(runes[idOf('Odd Rune')]).toMatchObject({
       effects: ['+4 to Dexterity', 'Trap: +2 to Dexterity'],
       effectsMarkup: ['+4 to Dexterity', 'Trap: +2 to Dexterity'],
       // The line with no slot names none.
       slotClasses: { Trap: [] },
     });
-    expect(runes['Body Soul Core']).toMatchObject({
+    expect(runes[idOf('Body Soul Core')]).toMatchObject({
       slotClasses: { 'Martial Weapon': [] },
       slotFlags: { 'Martial Weapon': 'WEAPON' },
       slotIds: { 'Martial Weapon': 'Martial Weapon' },
@@ -353,8 +358,8 @@ describe('buildRunes', () => {
   it('skips [DNT] placeholder cores', async () => {
     const runes = await buildRunes(fakeSource());
 
-    expect(runes['Dev Core [DNT]']).toBeUndefined();
-    expect(runes['[DNT-Unused] Rune of Chance']).toBeUndefined();
+    expect(runes[idOf('Dev Core [DNT]')]).toBeUndefined();
+    expect(runes[idOf('[DNT-Unused] Rune of Chance')]).toBeUndefined();
   });
 
   it('throws when the stat-description file is absent, and reads it again on the next call', async () => {
@@ -363,7 +368,7 @@ describe('buildRunes', () => {
 
     await expect(buildRunes(source)).rejects.toThrow('stat descriptions not found');
     csd = CSD;
-    await expect(buildRunes(source)).resolves.toHaveProperty('Iron Soul Core');
+    await expect(buildRunes(source)).resolves.toHaveProperty([idOf('Iron Soul Core')]);
   });
 });
 
@@ -438,7 +443,7 @@ describe('extractRunes', () => {
       uiSprite: () => Promise.resolve(null),
     });
 
-    expect(Object.keys(bundle.data)).toContain('Iron Soul Core');
+    expect(Object.keys(bundle.data)).toContain(idOf('Iron Soul Core'));
     expect(Object.keys(bundle.icons.icons)).toContain('ui/rune-socket.png');
     // 1 rune icon + 3 socket textures; body.dds and the three socket arts shown still miss (Dual core has no icon).
     expect(bundle.icons.report).toMatchObject({ packed: 4, missing: 4 });

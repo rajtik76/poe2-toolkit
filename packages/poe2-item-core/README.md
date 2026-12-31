@@ -48,12 +48,12 @@ const data: ItemInstanceData = {
 // A rare body armour: as many empty sockets as its base rolls (2).
 let armour = newItem(data, 'Vaal Cuirass', 'rare');
 
-armour = socket(data, armour, 0, 'Iron Rune');
-console.log(socketProblem(data, armour, 1, 'Iron Rune')); // null: a second one goes in
-console.log(socketProblem(data, armour, 1, 'Passion of Aldur')); // 'slot': it goes in a wand, a staff or a sceptre
+armour = socket(data, armour, 0, 'Metadata/Items/SoulCores/RuneEnhance');
+console.log(socketProblem(data, armour, 1, 'Metadata/Items/SoulCores/RuneEnhance')); // null: a second one goes in
+console.log(socketProblem(data, armour, 1, 'Metadata/Items/SoulCores/RuneConvertFire')); // 'slot': it goes in a wand, a staff or a sceptre
 
-armour = socket(data, armour, 1, 'Desert Rune');
-console.log(armour); // { base: 'Vaal Cuirass', rarity: 'rare', sockets: ['Iron Rune', 'Desert Rune'] }
+armour = socket(data, armour, 1, 'Metadata/Items/SoulCores/RuneFire');
+console.log(armour); // { base: 'Vaal Cuirass', rarity: 'rare', sockets: ['Metadata/Items/SoulCores/RuneEnhance', 'Metadata/Items/SoulCores/RuneFire'] }
 
 // What its tooltip reads of the sockets: the augments, and their slots that apply to it.
 const { augments, augmentSlots } = socketedAugments(data, armour);
@@ -98,7 +98,7 @@ interface ItemInstance {
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
   explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll, with its marks (fractured, crafted, desecrated)
   enchants?: { id: string; values: number[] }[];  // a corruption's mods, and an amulet's instilled notables
-  sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
+  sockets: (string | null)[];   // each empty or an augment's id, a key of rune-extractor's data
   jewels?: (ItemInstance | null)[]; // jewel sockets, each empty or holding a jewel, itself an item
   picks?: Record<string, string>; // a unique's options, as picked for it (each choice of its definition to an option)
   socketsDestroyedBy?: string;  // the augment that destroyed its sockets to make jewel sockets (Cadigan's Epiphany)
@@ -404,9 +404,9 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
 
 // A magic body armour with a prefix and a rune.
-const armour = assembleItem(data, { base: 'Vaal Cuirass', rarity: 'magic', itemLevel: 80, explicits: [{ id: 'IncreasedLife1', values: [15] }], sockets: ['Iron Rune', null] });
+const armour = assembleItem(data, { base: 'Vaal Cuirass', rarity: 'magic', itemLevel: 80, explicits: [{ id: 'IncreasedLife1', values: [15] }], sockets: ['Metadata/Items/SoulCores/RuneEnhance', null] });
 
-console.log(armour.explicits, armour.sockets); // [ { id: 'IncreasedLife1', values: [ 15 ] } ] [ 'Iron Rune', null ]
+console.log(armour.explicits, armour.sockets); // [ { id: 'IncreasedLife1', values: [ 15 ] } ] [ 'Metadata/Items/SoulCores/RuneEnhance', null ]
 
 // Given a second prefix and a rune its slot does not take: no item the game can have.
 try {
@@ -417,12 +417,12 @@ try {
       { id: 'IncreasedLife1', values: [15] },
       { id: 'LocalIncreasedPhysicalDamageReductionRatingPercent1', values: [20] },
     ],
-    sockets: ['Iron Rune', 'Passion of Aldur'],
+    sockets: ['Metadata/Items/SoulCores/RuneEnhance', 'Metadata/Items/SoulCores/RuneConvertFire'],
   });
 } catch (error) {
   console.log((error as ItemPartsError).problems);
   // [ { part: 'explicit', index: 1, id: 'LocalIncreasedPhysicalDamageReductionRatingPercent1', problem: 'limit' },
-  //   { part: 'socket', index: 1, id: 'Passion of Aldur', problem: 'slot' } ]
+  //   { part: 'socket', index: 1, id: 'Metadata/Items/SoulCores/RuneConvertFire', problem: 'slot' } ]
 }
 ```
 
@@ -625,7 +625,7 @@ const ring = newUnique(data, "Safrin's Resolve");
 console.log(jewelProblem(data, ring, 0, { ...ruby, base: 'Emerald' })); // 'only'
 
 // Cadigan's Epiphany destroys the augment sockets of gloves to make a jewel socket.
-const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, "Cadigan's Epiphany");
+const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, 'Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket');
 console.log(gloves.sockets, gloves.jewels, socketLimit(data, gloves)); // [] [null] 0
 ```
 
@@ -709,7 +709,7 @@ const data: ItemStatsData = {
 };
 
 const armour: ItemInstance = {
-  ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune'),
+  ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'),
   explicits: [{ id: 'Strength1', values: [7] }],
 };
 const stats = itemStats(data, armour);
@@ -849,7 +849,7 @@ choices; old versions of a unique (its `{version}`) are not part of one.
 
 ## What it reads of the data
 
-The bases and augments are given by name, in any shape that has the fields
+The bases are given by name and the augments by the game's id, in any shape that has the fields
 item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`

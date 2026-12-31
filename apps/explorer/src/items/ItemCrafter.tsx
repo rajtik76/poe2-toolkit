@@ -66,6 +66,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
   const add = (id: string) => onChange({ ...pick, mods: [...pick.mods, topMod(id, source.mods[id]!)] });
+  // Known once the augments load: only item-core, given them, destroys the sockets.
+  const destroyer = instance?.socketsDestroyedBy;
   const offered = TYPES.map((type) => modOptions(source, item, pick, type, runes, instance));
   // Every slot taken: the roll button rolls the item again, from no mods.
   const full = mods.length > 0 && offered.every((options) => options.length === 0);
@@ -239,7 +241,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                     <Select
                       key={at}
                       value={held ?? NONE}
-                      options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((name) => ({ value: name, label: name }))]}
+                      options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((id) => ({ value: id, label: runes[id]!.name }))]}
                       onChange={(value) => {
                         onChange(withAugmentsPicked(source, pick, replaced(instance.sockets, at, value), runes));
                       }}
@@ -252,11 +254,11 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
           }
         </Field>
       )}
-      {instance?.socketsDestroyedBy !== undefined && (
+      {destroyer !== undefined && (
         <Field label="Sockets">
           {(id) => (
             <div className="kinds" role="group" aria-labelledby={id}>
-              <span className="caption">destroyed by {instance.socketsDestroyedBy}</span>
+              <span className="caption">destroyed by {runes![destroyer]!.name}</span>
               <ChipButton onClick={() => onChange({ ...pick, sockets: [], jewels: [] })}>take it out</ChipButton>
             </div>
           )}

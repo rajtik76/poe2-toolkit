@@ -1,7 +1,7 @@
-/** The augments sheet's state in the URL: `?sheet=augments&augment=Desert%20Rune`, the augment picked by its name. */
+/** The augments sheet's state in the URL: `?sheet=augments&augment=Metadata/Items/SoulCores/RuneFire`, the augment picked by its id. */
 
 export interface AugmentsPick {
-  /** The augment's name, a key of runes.json; null for none (the grid). */
+  /** The augment's id, a key of runes.json; null for none (the grid). */
   augment: string | null;
 }
 

@@ -8,7 +8,7 @@ import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/
 import type { Fetchers } from '../src/data/fetchers';
 import { byText, change, click, flush, press, render, until } from './dom';
 import { item, itemSheetFiles } from './itemFixture';
-import { runesJson } from './runeFixture';
+import { RUNE, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -47,12 +47,12 @@ afterEach(() => {
 
 describe('augments sheet URL state', () => {
   it('reads and writes the augment picked, and drops it for none', () => {
-    expect(readAugmentsPick('?augment=Desert%20Rune')).toEqual({ augment: 'Desert Rune' });
+    expect(readAugmentsPick(`?augment=${RUNE.desert}`)).toEqual({ augment: RUNE.desert });
     expect(readAugmentsPick('?augment=')).toEqual(NO_AUGMENT);
 
-    const href = withAugmentsPick('http://x/?sheet=augments', { augment: 'Desert Rune' });
+    const href = withAugmentsPick('http://x/?sheet=augments', { augment: RUNE.desert });
 
-    expect(href).toBe('http://x/?sheet=augments&augment=Desert+Rune');
+    expect(href).toBe(`http://x/?sheet=augments&augment=${encodeURIComponent(RUNE.desert)}`);
     expect(withAugmentsPick(href, NO_AUGMENT)).toBe('http://x/?sheet=augments');
   });
 });
@@ -98,29 +98,29 @@ describe('augment list', () => {
     const runes = runesJson();
     const kinds = baseKinds({ Shield: item({ itemClass: 'Shield', classFlags: ['ARMOUR'] }), Wand: item({ itemClass: 'Wand' }) });
 
-    expect(slotsByBase(kinds, runes['Desert Rune']!)).toEqual({ Shield: ['Armour'] });
-    expect(socketRules(runes['Idol of Maxarius']!)).toEqual({
+    expect(slotsByBase(kinds, runes[RUNE.desert]!)).toEqual({ Shield: ['Armour'] });
+    expect(socketRules(runes[RUNE.maxarius]!)).toEqual({
       limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       socketBound: false,
       canSocketInUniqueItems: true,
       canSocketInJewellery: true,
       canSocketInCorruptedSanctified: true,
     });
-    expect(augmentInputs('Desert Rune', runes['Desert Rune']!).socketed).toMatchObject({ kind: 'augment', socketed: true });
+    expect(augmentInputs(runes[RUNE.desert]!).socketed).toMatchObject({ kind: 'augment', socketed: true });
   });
 
   it('gives the tags a warping rune gives each kind of base, and none for an augment that gives none', () => {
     const runes = runesJson();
     const kinds = baseKinds({ Shield: item({ itemClass: 'Shield', classFlags: ['ARMOUR'] }), Wand: item({ itemClass: 'Wand' }) });
-    const warping = { ...runes['Desert Rune']!, itemTags: [{ slot: 'Armour', tags: ['soul'] }] };
+    const warping = { ...runes[RUNE.desert]!, itemTags: [{ slot: 'Armour', tags: ['soul'] }] };
 
     expect(tagsByBase(kinds, 'Warping', warping)).toEqual({ Shield: ['soul'] });
-    expect(tagsByBase(kinds, 'Desert Rune', runes['Desert Rune']!)).toBeNull();
+    expect(tagsByBase(kinds, RUNE.desert, runes[RUNE.desert]!)).toBeNull();
   });
 
   it('writes the code with or without a base to ask the slots of', () => {
-    expect(augmentCode('Desert Rune', 'Crest Shield', '1.0.0.3.3')).toContain('augmentSlots(items["Crest Shield"]!, augment)');
-    expect(augmentCode('Odd Core', null, '1.0.0.3.3')).not.toContain('const slots');
+    expect(augmentCode(RUNE.desert, 'Crest Shield', '1.0.0.3.3')).toContain('augmentSlots(items["Crest Shield"]!, augment)');
+    expect(augmentCode(RUNE.odd, null, '1.0.0.3.3')).not.toContain('const slots');
   });
 });
 
@@ -177,12 +177,12 @@ describe('augments sheet', () => {
     expect(host.querySelector('.ui-multi-clear')).toBeNull();
 
     click(host.querySelector('.item-grid button[aria-label="Desert Rune"]'));
-    expect(window.location.search).toContain('augment=Desert+Rune');
+    expect(window.location.search).toContain(`augment=${encodeURIComponent(RUNE.desert)}`);
     expect(host.querySelector('.item-head h2')!.textContent).toBe('Desert Rune');
   });
 
   it("shows a picked augment's tooltips, alone and socketed, and its tabs", async () => {
-    const host = await open('&augment=Desert%20Rune');
+    const host = await open(`&augment=${encodeURIComponent(RUNE.desert)}`);
 
     expect(host.querySelectorAll('.augment-tooltip .poe2-tooltip')).toHaveLength(2);
     expect(host.querySelector('.detail-head h2')!.textContent).toBe('Desert Rune');
@@ -212,12 +212,12 @@ describe('augments sheet', () => {
     const files = served();
     const runes = runesJson();
 
-    runes['Desert Rune'] = { ...runes['Desert Rune']!, itemTags: [{ slot: 'Armour', tags: ['soul'] }] };
+    runes[RUNE.desert] = { ...runes[RUNE.desert]!, itemTags: [{ slot: 'Armour', tags: ['soul'] }] };
     files['/d/runes/runes.json'] = runes;
-    const host = await open('&augment=Desert%20Rune', files);
+    const host = await open(`&augment=${encodeURIComponent(RUNE.desert)}`, files);
 
     click(byText(host, '[role=tab]', 'Core'));
-    expect(host.querySelector('.detail')!.textContent).toContain('augmentTags(augments, base, [name])');
+    expect(host.querySelector('.detail')!.textContent).toContain('augmentTags(augments, base, [id])');
     expect(host.querySelector('.detail')!.textContent).toContain('"soul"');
   });
 
@@ -225,10 +225,10 @@ describe('augments sheet', () => {
     const files = served();
     const runes = runesJson();
 
-    runes['Desert Rune'] = { ...runes['Desert Rune']!, icon: 'Art/Rune.dds', socketArtShown: 'Art/RuneSocketFilled' };
+    runes[RUNE.desert] = { ...runes[RUNE.desert]!, icon: 'Art/Rune.dds', socketArtShown: 'Art/RuneSocketFilled' };
     files['/d/runes/runes.json'] = runes;
     delete files['/d/items/items.json'];
-    const host = await open('&augment=Desert%20Rune', files);
+    const host = await open(`&augment=${encodeURIComponent(RUNE.desert)}`, files);
 
     expect(host.querySelectorAll('.item-view .item-art')).toHaveLength(2);
     expect(host.querySelectorAll('.detail .art-strip li')).toHaveLength(2);
@@ -245,7 +245,7 @@ describe('augments sheet', () => {
     const data = tooltipsJson();
 
     delete (data.frames as Record<string, unknown>).Currency;
-    const broken = await open('&augment=Desert%20Rune', { ...served(), '/d/tooltips/tooltips.json': data });
+    const broken = await open(`&augment=${encodeURIComponent(RUNE.desert)}`, { ...served(), '/d/tooltips/tooltips.json': data });
 
     expect(broken.querySelector('.item-stage .caption')!.textContent).toContain('The tooltip did not build');
     click(byText(broken, '[role=tab]', 'Tooltip'));
@@ -254,7 +254,7 @@ describe('augments sheet', () => {
     const files = served();
 
     delete files['/d/tooltips/tooltips.json'];
-    const waiting = await open('&augment=Desert%20Rune', files);
+    const waiting = await open(`&augment=${encodeURIComponent(RUNE.desert)}`, files);
 
     expect(waiting.querySelector('.item-stage .caption')!.textContent).toBe('Loading the tooltip data...');
   });

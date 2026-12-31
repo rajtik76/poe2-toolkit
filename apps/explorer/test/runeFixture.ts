@@ -1,8 +1,22 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
 
+/** The ids the fixtures key their augments by, the game's. */
+export const RUNE = {
+  desert: 'Metadata/Items/SoulCores/RuneFire',
+  retreat: 'Metadata/Items/SoulCores/SoulCoreSpecial4',
+  maxarius: 'Metadata/Items/SoulCores/TalismanSpecial6',
+  odd: 'Metadata/Items/SoulCores/OddCore',
+  iron: 'Metadata/Items/SoulCores/RuneEnhance',
+  robust: 'Metadata/Items/SoulCores/RuneStrengthGreater',
+  ward: 'Metadata/Items/SoulCores/RuneWard1Lesser',
+  epiphany: 'Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket',
+  tending: 'Metadata/Items/SoulCores/RuneWarpingSoul',
+} as const;
+
 export function rune(extra: Partial<Rune>): Rune {
   return {
+    name: 'Rune',
     levelRequirement: null,
     effects: [],
     effectsMarkup: [],
@@ -35,7 +49,8 @@ export function rune(extra: Partial<Rune>): Rune {
 /** rune-extractor's runes.json, small: a rune, a soul core, an idol, and an augment the data gives no type. */
 export function runesJson(): RuneData {
   return {
-    'Desert Rune': rune({
+    [RUNE.desert]: rune({
+      name: 'Desert Rune',
       levelRequirement: 15,
       effects: ['Martial Weapon: Adds 7 to 11 Fire Damage', 'Armour: +14% to Fire Resistance'],
       effectsMarkup: ['[MartialWeapon|Martial Weapon]: Adds 7 to 11 Fire Damage', 'Armour: +14% to Fire Resistance'],
@@ -50,21 +65,23 @@ export function runesJson(): RuneData {
       ],
       typeMarkup: '[Rune|Rune]',
     }),
-    "Atmohua's Soul Core of Retreat": rune({
+    [RUNE.retreat]: rune({
+      name: "Atmohua's Soul Core of Retreat",
       type: 'Soul Core',
       levelRequirement: 50,
       limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       effects: ['Body Armours: 40% increased Energy Shield'],
       description: 'Place into an empty Augment Socket in a Body Armour or a Focus.',
     }),
-    'Idol of Maxarius': rune({
+    [RUNE.maxarius]: rune({
+      name: 'Idol of Maxarius',
       type: 'Idol',
       limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       effects: ['Sceptre: Flasks gain 0.3 charges per Second'],
       effectsMarkup: ['Sceptres: [Flask|Flasks] gain 0.3 charges per Second', 'no slot'],
       slotClasses: { Sceptres: ['Sceptre'] },
     }),
-    'Odd Core': rune({ type: null, stackSize: null }),
+    [RUNE.odd]: rune({ name: 'Odd Core', type: null, stackSize: null }),
   };
 }
 

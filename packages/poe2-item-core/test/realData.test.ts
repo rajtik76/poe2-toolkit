@@ -100,6 +100,27 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SoulCoreStatCategories.json')) && existsSync(join(EXTRACT, 'config.json'));
 }
 
+/** The augments the tests put in, by the game's id. */
+const RUNES = {
+  IronRune: 'Metadata/Items/SoulCores/RuneEnhance',
+  SoulCoreOfAzcapa: 'Metadata/Items/SoulCores/SoulCoreLight',
+  MedvedsTending: 'Metadata/Items/SoulCores/RuneWarpingSoulInfluence',
+  WardingRuneOfProtection: 'Metadata/Items/SoulCores/RuneWardSpecial2',
+  CadigansEpiphany: 'Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket',
+  SoulCoreOfTacati: 'Metadata/Items/SoulCores/SoulCoreChaos',
+  SoulCoreOfZalatl: 'Metadata/Items/SoulCores/SoulCoreMaxMana',
+  AncientRuneOfRetaliation: 'Metadata/Items/SoulCores/RuneOfTheAncients13',
+  SerlesTriumph: 'Metadata/Items/SoulCores/RuneWarpingAdditionalSuffix',
+  KolrsHunt: 'Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence',
+  EmergentPossibility: 'Metadata/Items/SoulCores/EmergentPossibility',
+  IdolOfKraityn: 'Metadata/Items/SoulCores/IdolSpecial6',
+  AstridsCreativity: 'Metadata/Items/SoulCores/RuneWarpingAdditionalCraftedMod',
+  AmanamusGaze: 'Metadata/Items/SoulCores/AmanamusGaze',
+  LegacyOfKingsguard: 'Metadata/Items/SoulCores/RuneOlrothsLegacyKingsguard',
+  TecrodsGaze: 'Metadata/Items/SoulCores/TecrodsGaze',
+  LegacyOfBlackbraid: 'Metadata/Items/SoulCores/RuneOlrothsLegacyBlackbraid',
+} as const;
+
 describe.skipIf(!available())('item-core on the real data', () => {
   let data: { items: ItemData; augments: RuneData; mods: ModData; uniques: UniqueDefinition[]; bones: Bone[] };
 
@@ -111,7 +132,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
   });
 
   it("puts a rune's slots on the items the game puts them on", () => {
-    const slots = (base: string) => augmentSlots(data.items[base]!, data.augments['Iron Rune']!);
+    const slots = (base: string) => augmentSlots(data.items[base]!, data.augments[RUNES.IronRune]!);
 
     expect(['Vaal Cuirass', 'Makeshift Crossbow', 'Withered Wand', 'Wooden Buckler', 'Twig Focus', 'Iron Ring'].map(slots)).toEqual([
       ['Armour'],
@@ -124,18 +145,18 @@ describe.skipIf(!available())('item-core on the real data', () => {
   });
 
   it('gives what an item does stat by stat, as the README has it', () => {
-    const armour = { ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune'), explicits: [{ id: 'Strength1', values: [7] }] };
+    const armour = { ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, RUNES.IronRune), explicits: [{ id: 'Strength1', values: [7] }] };
     const stats = itemStats(data, armour);
 
     expect(stats[0]).toEqual({ stat: 'additional_strength', value: 7, source: { kind: 'explicit', id: 'Strength1', index: 0 } });
-    expect(stats.slice(1).every(({ source }) => source.kind === 'augment' && source.name === 'Iron Rune' && source.socket === 0)).toBe(true);
+    expect(stats.slice(1).every(({ source }) => source.kind === 'augment' && source.id === RUNES.IronRune && source.socket === 0)).toBe(true);
     expect(statTotals(stats)['additional_strength']).toBe(7);
   });
 
   it('raises six Soul Cores of Azcapa on gloves by 16% to the 66 the game shows, not 69', () => {
     const gloves = {
       ...newItem(data, 'Stocky Mitts', 'rare'),
-      sockets: Array.from({ length: 6 }, () => 'Soul Core of Azcapa'),
+      sockets: Array.from({ length: 6 }, () => RUNES.SoulCoreOfAzcapa),
       explicits: [{ id: 'UniqueMutatedVaalLocalSoulCoreEffect', values: [16] }],
     };
 
@@ -163,7 +184,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
     };
 
     expect(() => assembleItem(data, parts)).toThrow(/not-on-base|SoulInfluence/);
-    const item = assembleItem(data, { ...parts, sockets: ["Medved's Tending", null] });
+    const item = assembleItem(data, { ...parts, sockets: [RUNES.MedvedsTending, null] });
 
     expect(item.explicits?.map(({ id }) => id)).toEqual(parts.explicits.map(({ id }) => id));
     expect(itemTags(data, item)).toContain('soul');
@@ -270,31 +291,31 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
   it('makes a Bejewelled sword with one augment socket and one jewel socket, and gains it none', () => {
     expect(newItem(data, 'Twilight Longsword', 'rare')).toEqual({ base: 'Twilight Longsword', rarity: 'rare', sockets: [null], jewels: [null] });
-    const sword = assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', sockets: ['Iron Rune'], jewels: [{ base: 'Ruby', rarity: 'rare' }] });
+    const sword = assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', sockets: [RUNES.IronRune], jewels: [{ base: 'Ruby', rarity: 'rare' }] });
 
-    expect([sword.sockets, sword.jewels?.map((jewel) => jewel?.base)]).toEqual([['Iron Rune'], ['Ruby']]);
+    expect([sword.sockets, sword.jewels?.map((jewel) => jewel?.base)]).toEqual([[RUNES.IronRune], ['Ruby']]);
     expect(() => assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', exceptional: true })).toThrow(/exceptional not-on-base/);
-    expect(() => assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', corrupted: true, sockets: ['Iron Rune', 'Iron Rune'] })).toThrow(/socket 1 Iron Rune limit/);
+    expect(() => assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', corrupted: true, sockets: [RUNES.IronRune, RUNES.IronRune] })).toThrow(`socket 1 ${RUNES.IronRune} limit`);
   });
 
   it('sockets a body armour as many times as it rolls, and keeps a second of a limited rune out', () => {
     let item = newItem(data, 'Vaal Cuirass', 'rare');
 
     expect(item.sockets).toEqual([null, null]);
-    item = socket(data, item, 0, 'Warding Rune of Protection');
-    expect(socketProblem(data, item, 1, 'Warding Rune of Protection')).toBe('limit');
-    item = socket(data, item, 1, 'Iron Rune');
+    item = socket(data, item, 0, RUNES.WardingRuneOfProtection);
+    expect(socketProblem(data, item, 1, RUNES.WardingRuneOfProtection)).toBe('limit');
+    item = socket(data, item, 1, RUNES.IronRune);
     expect(socketedAugments(data, item).augmentSlots).toEqual(['Armour']);
   });
 
   it("keeps one Ancient Augment and one of Aldur's Legacy to an item, and a unique free of the runes that go in none", () => {
-    const gazed = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, "Amanamu's Gaze");
-    const legacy = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Legacy of Kingsguard');
+    const gazed = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, RUNES.AmanamusGaze);
+    const legacy = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, RUNES.LegacyOfKingsguard);
     const unique = { ...newItem(data, 'Vaal Cuirass', 'unique'), unique: "Kaom's Heart" };
 
-    expect(socketProblem(data, gazed, 1, "Tecrod's Gaze")).toBe('limit');
-    expect(socketProblem(data, legacy, 1, 'Legacy of Blackbraid')).toBe('limit');
-    expect(socketProblem(data, unique, 0, "Medved's Tending")).toBe('unique');
+    expect(socketProblem(data, gazed, 1, RUNES.TecrodsGaze)).toBe('limit');
+    expect(socketProblem(data, legacy, 1, RUNES.LegacyOfBlackbraid)).toBe('limit');
+    expect(socketProblem(data, unique, 0, RUNES.MedvedsTending)).toBe('unique');
   });
 
   it("gives Tabula Rasa six jewel sockets and Safrin's Resolve one for a Ruby, Cadigan's Epiphany gloves one", () => {
@@ -303,14 +324,14 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(checkUniqueDefinitions(data)).toEqual([]);
     const safrin = newUnique(data, "Safrin's Resolve");
-    const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, "Cadigan's Epiphany");
+    const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, RUNES.CadigansEpiphany);
 
     expect(tabula.jewels).toHaveLength(6);
     expect(tabula.sockets).toEqual([]);
     expect(socketJewel(data, tabula, 2, jewel('Time-Lost Diamond')).jewels![2]).toEqual(jewel('Time-Lost Diamond'));
     expect(jewelProblem(data, safrin, 0, jewel('Emerald'))).toBe('only');
     expect(jewelProblem(data, safrin, 0, jewel('Ruby'))).toBeNull();
-    expect(gloves).toMatchObject({ sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
+    expect(gloves).toMatchObject({ sockets: [], socketsDestroyedBy: RUNES.CadigansEpiphany, jewels: [null] });
     expect(socketLimit(data, gloves)).toBe(0);
   });
 
@@ -330,8 +351,8 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(shield.explicits!.map(({ id }) => id)).toContain('UniqueAtziriSplendourEnergyShield1');
     expect(uniqueModProblems(data, armour)).toEqual([]);
     // "Only Soul Cores can be Socketed in this item".
-    expect(socketProblem(data, armour, 0, 'Iron Rune')).toBe('only');
-    expect(socketProblem(data, armour, 0, 'Soul Core of Tacati')).toBeNull();
+    expect(socketProblem(data, armour, 0, RUNES.IronRune)).toBe('only');
+    expect(socketProblem(data, armour, 0, RUNES.SoulCoreOfTacati)).toBeNull();
     // 12% all resistances: below the override's 15, within the mod's own 10 to 20.
     expect(uniqueModProblems(data, { ...armour, explicits: armour.explicits!.map((mod) => (mod.id === 'UniqueAllResistances27' ? { ...mod, values: [12] } : mod)) })).toEqual([
       { mod: 'UniqueAllResistances27', problem: 'out-of-range', roll: 0 },
@@ -358,10 +379,10 @@ describe.skipIf(!available())('item-core on the real data', () => {
   });
 
   it("puts Atziri's Splendour and a Tabula Rasa together from their parts, and throws for what the game does not let in", () => {
-    const parts = { unique: "Atziri's Splendour", picks: { defence: 'energyShield' }, sockets: ['Soul Core of Tacati', null], quality: 20 };
+    const parts = { unique: "Atziri's Splendour", picks: { defence: 'energyShield' }, sockets: [RUNES.SoulCoreOfTacati, null], quality: 20 };
 
-    expect(assembleItem(data, parts)).toMatchObject({ base: 'Sacrificial Regalia', quality: 20, sockets: ['Soul Core of Tacati', null] });
-    expect(() => assembleItem(data, { ...parts, sockets: ['Soul Core of Tacati', 'Iron Rune'] })).toThrow('socket 1 Iron Rune only');
+    expect(assembleItem(data, parts)).toMatchObject({ base: 'Sacrificial Regalia', quality: 20, sockets: [RUNES.SoulCoreOfTacati, null] });
+    expect(() => assembleItem(data, { ...parts, sockets: [RUNES.SoulCoreOfTacati, RUNES.IronRune] })).toThrow(`socket 1 ${RUNES.IronRune} only`);
 
     const jewels = [{ base: 'Ruby', rarity: 'magic' as const }];
 
@@ -371,21 +392,21 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
   it('knows every gear a stat of the data says an item takes augments as, a shield by the classes the runes give it', () => {
     const ids = Object.keys(data.mods).filter((id) => data.mods[id]!.rolls.some(({ stat }) => /^local_item_benefit_socketable_as_if_|_gain_benefits_from_\w+_as_well$/.test(stat)));
-    const core = data.augments['Soul Core of Zalatl']!;
+    const core = data.augments[RUNES.SoulCoreOfZalatl]!;
     const belt = { base: 'Fine Belt', rarity: 'unique' as const, sockets: [], explicits: [{ id: 'LocalItemBenefitSocketableAsIfShieldUnique__1', values: [1] }] };
 
     expect(ids.length).toBeGreaterThan(10);
     ids.forEach((id) => expect(() => itemAugmentSlots(data, { base: 'Vaal Cuirass', rarity: 'unique', sockets: [], explicits: [{ id, values: [1] }] }, core)).not.toThrow());
-    expect(data.augments['Ancient Rune of Retaliation']!.slotClasses.Shields).toEqual(['TowerShield', 'Targe', 'CrestShield', 'Buckler']);
-    expect(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliation']!)).toEqual(['Shields']);
-    expect(assembleItem(data, { unique: "Atziri's Splendour", sockets: ['Soul Core of Zalatl'] }).sockets).toEqual(['Soul Core of Zalatl']);
+    expect(data.augments[RUNES.AncientRuneOfRetaliation]!.slotClasses.Shields).toEqual(['TowerShield', 'Targe', 'CrestShield', 'Buckler']);
+    expect(itemAugmentSlots(data, belt, data.augments[RUNES.AncientRuneOfRetaliation]!)).toEqual(['Shields']);
+    expect(assembleItem(data, { unique: "Atziri's Splendour", sockets: [RUNES.SoulCoreOfZalatl] }).sockets).toEqual([RUNES.SoulCoreOfZalatl]);
   });
 
   it("counts Serle's Triumph toward a bow's suffixes, and keeps Medved's Tending in a corrupted body armour", () => {
-    const bow = { base: 'Fanatic Bow', rarity: 'rare' as const, sockets: ["Serle's Triumph"] };
+    const bow = { base: 'Fanatic Bow', rarity: 'rare' as const, sockets: [RUNES.SerlesTriumph] };
 
     expect(affixLimits(data, bow, 'rare')).toEqual({ prefixes: 3, suffixes: 4 });
-    expect(assembleItem(data, { base: 'Vile Robe', rarity: 'rare', corrupted: true, sockets: ["Medved's Tending", null], explicits: [{ id: 'SoulInfluenceIncreasedManaPercent', values: data.mods.SoulInfluenceIncreasedManaPercent!.rolls.map(({ max }) => max) }] }).explicits).toHaveLength(1);
+    expect(assembleItem(data, { base: 'Vile Robe', rarity: 'rare', corrupted: true, sockets: [RUNES.MedvedsTending, null], explicits: [{ id: 'SoulInfluenceIncreasedManaPercent', values: data.mods.SoulInfluenceIncreasedManaPercent!.rolls.map(({ max }) => max) }] }).explicits).toHaveLength(1);
   });
 
   it("takes a Martial Artist's gloves, turned into Fists of Stone, as players' builds have them", () => {
@@ -393,7 +414,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
     const sources = { ...data, modSources: stonefistSources(data.mods) };
     // Loath Claw: its fourth suffix by Serle's Triumph.
     const claw: ItemParts = {
-      base: 'Fists of Stone', rarity: 'rare', itemLevel: 80, quality: 20, exceptional: true, sockets: ["Serle's Triumph", "Kolr's Hunt"],
+      base: 'Fists of Stone', rarity: 'rare', itemLevel: 80, quality: 20, exceptional: true, sockets: [RUNES.SerlesTriumph, RUNES.KolrsHunt],
       explicits: ['AddedLightningDamage8', 'AddedPhysicalDamage9', 'LocalIncreasedEvasionRatingPercent6', 'IncreasedAttackSpeed4', 'Dexterity8', 'LightningResist7', 'ColdResist7'].map((id) => wrap(id)),
     };
     const uniques = [{
@@ -401,7 +422,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
       explicits: ['UniqueIncreasedSkillSpeed1', 'UniqueLocalIncreasedPhysicalDamageReductionRating3', 'UniqueIncreasedLife9', 'UniqueMaximumManaIncrease3', 'UniqueShareChargesWithAllies1'].map((id) => ({ id })),
     }];
     const caress: ItemParts = {
-      unique: 'Lochtonial Caress', base: 'Fists of Stone', itemLevel: 80, quality: 9, sockets: ['Emergent Possibility', 'Idol of Kraityn'],
+      unique: 'Lochtonial Caress', base: 'Fists of Stone', itemLevel: 80, quality: 9, sockets: [RUNES.EmergentPossibility, RUNES.IdolOfKraityn],
       explicits: [wrap('UniqueIncreasedSkillSpeed1', 17), wrap('UniqueShareChargesWithAllies1', 10, 9, 6)],
       enchants: [{ id: 'CorruptionMaximumFrenzyCharges1', values: [1] }],
     };
@@ -416,15 +437,15 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
   it("lets Astrid's Creativity alone allow a second crafted mod, as players' items have", () => {
     const more = 'local_can_have_additional_crafted_mods';
-    const augments = Object.keys(data.augments).filter((name) => data.augments[name]!.effectStats?.some(({ stats }) => stats.some(({ stat }) => stat === more)));
+    const augments = Object.keys(data.augments).filter((id) => data.augments[id]!.effectStats?.some(({ stats }) => stats.some(({ stat }) => stat === more)));
     // Brood Cry of a player's build (1.0.1.2.2): two essences' mods.
     const explicits = ['EssenceAttackSkillLevel2H1', 'EssenceOnslaughtonKill1'].map((id) => ({ id, values: data.mods[id]!.rolls.map(({ max }) => max), crafted: true }));
     const essences = { ...data, modSources: essenceSources(data.mods) };
     const brood = { base: 'Sinister Quarterstaff', rarity: 'rare' as const, explicits };
 
-    expect(augments).toEqual(["Astrid's Creativity"]);
+    expect(augments).toEqual([RUNES.AstridsCreativity]);
     expect(Object.keys(data.mods).filter((id) => data.mods[id]!.rolls.some(({ stat }) => stat === more))).toEqual([]);
-    expect(assembleItem(essences, { ...brood, sockets: ["Astrid's Creativity", null] }).explicits).toEqual(explicits);
+    expect(assembleItem(essences, { ...brood, sockets: [RUNES.AstridsCreativity, null] }).explicits).toEqual(explicits);
     expect(() => assembleItem(essences, brood)).toThrow('explicit 1 EssenceOnslaughtonKill1 limit');
   });
 

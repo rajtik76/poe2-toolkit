@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the augments are keyed by the game's id, `BaseItemTypes.Id`, not by their name (#182): `Desert Rune` is
+  `Metadata/Items/SoulCores/RuneFire`. Find the id of a name by `name`.
+
+### Added
+
+- `Rune.name`: the name the game shows (#182).
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

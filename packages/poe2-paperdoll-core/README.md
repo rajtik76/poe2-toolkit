@@ -229,8 +229,8 @@ const data = {
   mods: read('./public/mods/mods.json'),
 };
 
-console.log(tattooProblem(data, 0, "Farrul's Rune of the Chase"), tattooProblem(data, 4, "Farrul's Rune of the Chase")); // slot null
-console.log(tattooStats(data, ['Greater Robust Rune'])); // [ { stat: 'additional_strength', value: 12 } ]
+console.log(tattooProblem(data, 0, 'Metadata/Items/SoulCores/RuneSpecial9'), tattooProblem(data, 4, 'Metadata/Items/SoulCores/RuneSpecial9')); // slot null
+console.log(tattooStats(data, ['Metadata/Items/SoulCores/RuneStrengthGreater'])); // [ { stat: 'additional_strength', value: 12 } ]
 ```
 
 A character without the passive may still have runes there, as in the game's data: they

@@ -1,5 +1,5 @@
 /**
- * Builds rune / soul-core data from GGPK tables, keyed by display name. Stats render via the stat-description engine
+ * Builds rune / soul-core data from GGPK tables, keyed by the game's id. Stats render via the stat-description engine
  * and are prefixed with the slot they apply to ("Helmet: 2% increased Experience gain"), following PoB's soul-core
  * export. Bonded effects render the same way into their own list. The icon stays a raw DDS path (decoded by {@link buildRuneIcons}).
  */
@@ -28,6 +28,8 @@ export interface RuneLimit {
 }
 
 export interface Rune {
+  /** The name the game shows, `BaseItemTypes.Name`: "Desert Rune". Its key is the game's id. */
+  name: string;
   /** `core.RequiredLevel || null`: 0 (no requirement) becomes `null`. */
   levelRequirement: number | null;
   /** `"<slot>: <stat>"`. The slot is `SoulCoreStatCategories.Display`, or its `Id` when the display is empty. */
@@ -158,6 +160,7 @@ export interface RuneSlotTags {
   tags: string[];
 }
 
+/** Every augment by the game's id, `BaseItemTypes.Id`: `Metadata/Items/SoulCores/RuneFire`. */
 export type RuneData = Record<string, Rune>;
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame/';
@@ -214,7 +217,7 @@ interface SoulCoreTypeRow { Id?: string; Name?: string; EffectStat?: number | nu
 interface SoulCoreLimitRow { Id?: string; Limit: number; Text: string }
 interface ClientStringRow { Text?: string }
 interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
-interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null; Tags?: number[] }
+interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null; Tags?: number[] }
 interface TagRow { Id?: string }
 interface FlavourTextRow { Text?: string }
 interface CustomSocketArtRow { BaseItemType?: number | null; Art?: string }
@@ -472,7 +475,9 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
     const flavour = base.FlavourText != null ? FlavourText[base.FlavourText]?.Text : undefined;
     const tags = itemTags(lists.effectStats);
 
-    runes[name] = {
+    // Every row of the table has its id.
+    runes[base.Id!] = {
+      name,
       levelRequirement: core.RequiredLevel || null,
       ...lists,
       ...(tags.length > 0 && { itemTags: tags }),

@@ -1,8 +1,9 @@
 import type { CoreBase } from '@poe2-toolkit/item-core';
 import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
 
-/** An augment of the list: its name (its key in runes.json) and its entry. */
+/** An augment of the list: the game's id (its key in runes.json), its name and its entry. */
 export interface AugmentEntry {
+  id: string;
   name: string;
   augment: Rune;
 }
@@ -10,7 +11,7 @@ export interface AugmentEntry {
 /** Every augment, by name. */
 export function augmentEntries(runes: RuneData): AugmentEntry[] {
   return Object.entries(runes)
-    .map(([name, augment]) => ({ name, augment }))
+    .map(([id, augment]) => ({ id, name: augment.name, augment }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

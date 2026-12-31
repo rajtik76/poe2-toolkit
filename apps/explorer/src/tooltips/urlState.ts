@@ -2,14 +2,14 @@ import { readSelectedNode, withSelectedNode } from '../tree/urlState';
 
 /**
  * What the tooltips sheet shows: a passive node's tooltip, a gem's (at a level, or over its levels, at a quality, corrupted), an augment's (a
- * rune, soul core or idol, by its name), an item's (a base or a unique, by its name, in the game's advanced view or not,
+ * rune, soul core or idol, by its id), an item's (a base or a unique, by its name, in the game's advanced view or not,
  * at a quality) or a keyword popup.
  */
 export type TooltipPick =
   | { kind: 'node'; skill: number }
   | { kind: 'keyword'; id: string }
   | ({ kind: 'gem'; key: string; level: number | null } & GemOptions)
-  | { kind: 'augment'; name: string; socketed: boolean; bonded: boolean; slot: string | null }
+  | { kind: 'augment'; id: string; socketed: boolean; bonded: boolean; slot: string | null }
   | { kind: 'item'; name: string; advanced: boolean; quality: number };
 
 /** What a gem a player has adds to its tooltip; each absent as the sheet starts. */
@@ -28,14 +28,14 @@ export interface GemOptions {
 
 export type Corruption = 0 | 1 | -1;
 
-/** The pick's id in its own list: the skill id, the keyword's id, the gem's key or the augment's name. */
+/** The pick's id in its own list: the skill id, the keyword's id, the gem's key, the augment's id or the item's name. */
 export function pickId(pick: TooltipPick): string {
   switch (pick.kind) {
     case 'node':
       return String(pick.skill);
     case 'keyword':
-      return pick.id;
     case 'augment':
+      return pick.id;
     case 'item':
       return pick.name;
     default:
@@ -65,7 +65,7 @@ const GLOBAL_PARAM = 'global';
 const CORRUPTIONS: Readonly<Record<string, Corruption>> = { 0: 0, 1: 1, '-1': -1 };
 
 /**
- * The pick from a query string: `?keyword=Ignite`, `?item=Heavy%20Belt&alt=1&quality=20`, `?augment=Desert%20Rune&bonded=1`,
+ * The pick from a query string: `?keyword=Ignite`, `?item=Heavy%20Belt&alt=1&quality=20`, `?augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
  * `?gem=SkillGemArc&level=18&quality=20&corruption=-1&global=3&alt=1`, else `?node=52847`; or none.
  */
 export function readTooltipPick(search: string): TooltipPick | null {
@@ -89,7 +89,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
   if (augment) {
     const socketed = params.get(SOCKETED_PARAM) === '1';
 
-    return { kind: 'augment', name: augment, socketed, bonded: params.get(BONDED_PARAM) === '1', slot: socketed ? params.get(SLOT_PARAM) || null : null };
+    return { kind: 'augment', id: augment, socketed, bonded: params.get(BONDED_PARAM) === '1', slot: socketed ? params.get(SLOT_PARAM) || null : null };
   }
 
   const gem = params.get(GEM_PARAM);
@@ -131,7 +131,7 @@ export function withTooltipPick(href: string, pick: TooltipPick | null): string 
   }
 
   if (pick?.kind === 'augment') {
-    url.searchParams.set(AUGMENT_PARAM, pick.name);
+    url.searchParams.set(AUGMENT_PARAM, pick.id);
 
     for (const [param, on] of [[SOCKETED_PARAM, pick.socketed], [BONDED_PARAM, pick.bonded]] as const) {
       if (on) {

@@ -35,7 +35,7 @@ export function RuneLines({ data, item, onFill }: RuneLinesProps) {
       {found !== null && found.length > 0 && (
         <div className="rune-lines-found">
           {found.map((sockets) => {
-            const names = sockets.filter((name) => name !== null).join(', ');
+            const names = sockets.flatMap((id) => (id === null ? [] : [data.augments[id]!.name])).join(', ');
 
             return (
               <ChipButton key={names} label={`Put ${names} in the sockets`} onClick={() => onFill(sockets)}>

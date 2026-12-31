@@ -18,9 +18,9 @@ export interface AugmentSidebarProps {
   pickedSlots: ReadonlySet<string>;
   onSlots: (slots: ReadonlySet<string>) => void;
   augments: readonly AugmentEntry[];
-  /** The picked augment's name; null while the grid is shown. */
+  /** The picked augment's id; null while the grid is shown. */
   picked: string | null;
-  onPick: (name: string | null) => void;
+  onPick: (id: string | null) => void;
   artUrl: (reference: string) => string;
   onHide: () => void;
 }
@@ -43,8 +43,8 @@ export function AugmentSidebar(props: AugmentSidebarProps) {
       <VirtualList
         items={props.augments}
         rowHeight={ROW_HEIGHT}
-        renderRow={({ name, augment }) => (
-          <button type="button" className="node-row item-row" aria-current={name === props.picked} onClick={() => props.onPick(name)}>
+        renderRow={({ id, name, augment }) => (
+          <button type="button" className="node-row item-row" aria-current={id === props.picked} onClick={() => props.onPick(id)}>
             <AugmentIcon augment={augment} url={props.artUrl} />
             <span className="gem-names">
               <span className="name">{name}</span>

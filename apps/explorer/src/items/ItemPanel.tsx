@@ -39,10 +39,10 @@ export interface ItemPanelProps {
 
 /**
  * The input as the panel shows it: the ladders (itemInput always gives them), every rung of every mod, only counted, and
- * each socketed augment by its name (its entry is in runes.json), so the JSON stays readable.
+ * each socketed augment by its id (its entry is in runes.json), so the JSON stays readable.
  */
 function shownInput(input: ItemInput, instance: ItemInstance | null): object {
-  const augments = input.augments && { augments: instance!.sockets.flatMap((name) => (name === null ? [] : [`${name}: runes.json`])) };
+  const augments = input.augments && { augments: instance!.sockets.flatMap((id) => (id === null ? [] : [`${id}: runes.json`])) };
 
   return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json`, ...augments };
 }
@@ -132,7 +132,7 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
           tooltip: {
             caption: error === null ? 'Tooltip · buildTooltip(input, tooltipData)' : `Tooltip · buildTooltip failed: ${error}`,
             value: tooltip,
-            extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
+            extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by id)" value={shownInput(input, instance)} />,
           },
           stats: {
             caption: stats === null ? 'No stats: the base or the mods of this item are not known here' : 'Totals · statTotals(itemStats(data, item)): sums by stat id, not the final values of a character',

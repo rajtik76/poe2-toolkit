@@ -9,7 +9,7 @@ import { fittingUniques, jewelOf, raritiesOf } from '../items/itemBuild';
 import { DEFAULT_ITEM_LEVEL } from '../items/urlState';
 
 /**
- * One item of the sample: its slot, its base or the unique (whose definition says its base), the augments meant for its
+ * One item of the sample: its slot, its base or the unique (whose definition says its base), the augments (by id) meant for its
  * sockets, the jewels for its jewel sockets by base, the implicits as rolled.
  */
 type SampleItem = ({ base: string; unique?: never } | { unique: string; base?: never }) & {
@@ -27,16 +27,16 @@ type SampleItem = ({ base: string; unique?: never } | { unique: string; base?: n
  * Cadigan's Epiphany gave a jewel socket, a belt that rolled two charm slots, flasks and charms, one Transcendent arm.
  */
 export const SAMPLE: readonly SampleItem[] = [
-  { slot: 'Weapon1', base: 'Makeshift Crossbow', augments: ['Soul Core of Vizoma', 'Lesser Desert Rune'] },
-  { slot: 'Weapon2', base: 'Hunting Spear', augments: ['Iron Rune'] },
-  { slot: 'Offhand2', base: 'Wooden Buckler', augments: ['Idol of Silk'] },
+  { slot: 'Weapon1', base: 'Makeshift Crossbow', augments: ['Metadata/Items/SoulCores/SoulCoreVision', 'Metadata/Items/SoulCores/RuneFireLesser'] },
+  { slot: 'Weapon2', base: 'Hunting Spear', augments: ['Metadata/Items/SoulCores/RuneEnhance'] },
+  { slot: 'Offhand2', base: 'Wooden Buckler', augments: ['Metadata/Items/SoulCores/IdolSpecial7'] },
   // Master at Arms' third set: a talisman. And a Ritualist's third ring.
   { slot: 'Weapon3', base: 'Changeling Talisman' },
   { slot: 'Ring3', base: 'Sapphire Ring' },
-  { slot: 'Helm1', base: 'Rusted Greathelm', augments: ["Amanamu's Gaze"] },
+  { slot: 'Helm1', base: 'Rusted Greathelm', augments: ['Metadata/Items/SoulCores/AmanamusGaze'] },
   { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: ['Ruby', 'Emerald', 'Sapphire', 'Diamond'] },
-  { slot: 'Gloves1', base: 'Stocky Mitts', augments: ["Cadigan's Epiphany"], jewels: ['Emerald'] },
-  { slot: 'Boots1', base: 'Rough Greaves', augments: ['Lesser Ward Rune'] },
+  { slot: 'Gloves1', base: 'Stocky Mitts', augments: ['Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket'], jewels: ['Emerald'] },
+  { slot: 'Boots1', base: 'Rough Greaves', augments: ['Metadata/Items/SoulCores/RuneWard1Lesser'] },
   { slot: 'Amulet1', base: 'Jade Amulet' },
   { slot: 'Ring1', base: 'Iron Ring' },
   { slot: 'Ring2', base: 'Ruby Ring' },
@@ -49,7 +49,8 @@ export const SAMPLE: readonly SampleItem[] = [
 ];
 
 /** The example's runes on the body, by socket: a helmet's, two of a body armour, gloves' and boots'. */
-export const SAMPLE_TATTOOS = ["Saqawal's Rune of Memory", "Craiceann's Rune of Warding", 'Greater Robust Rune', 'Greater Robust Rune', "Farrul's Rune of the Chase"] as const;
+// Saqawal's Rune of Memory, Craiceann's Rune of Warding, two Greater Robust Runes, Farrul's Rune of the Chase.
+export const SAMPLE_TATTOOS = ['Metadata/Items/SoulCores/RuneSpecial11', 'Metadata/Items/SoulCores/RuneSpecial10', 'Metadata/Items/SoulCores/RuneStrengthGreater', 'Metadata/Items/SoulCores/RuneStrengthGreater', 'Metadata/Items/SoulCores/RuneSpecial9'] as const;
 
 /** The seed the sheet opens with, so the example is the same each time it loads. */
 export const SAMPLE_SEED = 1;

@@ -1,6 +1,6 @@
 import type { DollArt, DollLayout } from '@poe2-toolkit/paperdoll-scene';
 import { item, itemSheetFiles } from './itemFixture';
-import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
+import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 const art = (name: string): DollArt => ({ image: `Art/${name}.dds`, image4k: `Art/4K/${name}.dds` });
 
@@ -130,10 +130,10 @@ export function paperdollSheetFiles(): Record<string, unknown> {
     '/d/runes/meta.json': { patch: '1.0.0.5.2' },
     '/d/runes/runes.json': {
       ...runesJson(),
-      'Iron Rune': rune({ socketArt: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/IronRune.dds', effects: ['Armour: 16% increased Armour'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
+      [RUNE.iron]: rune({ name: 'Iron Rune', socketArt: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/IronRune.dds', effects: ['Armour: 16% increased Armour'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
       // The one of the example's runes on the body the fixture has.
-      'Greater Robust Rune': rune({ icon: 'Art/Robust.dds', canSocketInMartialArtistSlots: true, effects: ['All Equipment: +12 to Strength'], effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'additional_strength', value: 12 }] }], slotClasses: { 'All Equipment': [] }, slotFlags: { 'All Equipment': null } }),
-      'Lesser Ward Rune': rune({ socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/WardRune.dds', effects: ['Armour: +15 to maximum Runic Ward'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
+      [RUNE.robust]: rune({ name: 'Greater Robust Rune', icon: 'Art/Robust.dds', canSocketInMartialArtistSlots: true, effects: ['All Equipment: +12 to Strength'], effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'additional_strength', value: 12 }] }], slotClasses: { 'All Equipment': [] }, slotFlags: { 'All Equipment': null } }),
+      [RUNE.ward]: rune({ name: 'Lesser Ward Rune', socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/WardRune.dds', effects: ['Armour: +15 to maximum Runic Ward'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
     },
     '/d/runes/stat-descriptions.json': runeDescriptionsJson(),
     '/d/paperdoll/meta.json': { patch: '1.0.0.5.2' },

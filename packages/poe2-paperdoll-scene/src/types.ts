@@ -111,8 +111,10 @@ export interface DollLayout {
   jewelSockets?: DollLayoutJewelSockets;
 }
 
-/** An augment, as rune-extractor gives it under its name. */
+/** An augment, as rune-extractor gives it under its id. */
 export interface DollAugment extends DollAugmentRules {
+  /** The name the game shows. */
+  name: string;
   /** What the game shows in a socket holding it, over the ring: a UIImages sprite name; `null` where that is not known. */
   socketArtShown: string | null;
 }
@@ -136,8 +138,10 @@ export interface SceneOptions extends WornOptions {
 export interface SceneSocket extends DollBox {
   /** The empty socket, drawn first: a UIImages sprite name. */
   ring: string;
-  /** The augment in it, by its name, or `null` for an empty socket. */
+  /** The augment in it, by its id, or `null` for an empty socket. */
   augment: string | null;
+  /** Its name, its id where the data lacks it; `null` for an empty socket. */
+  name: string | null;
   /**
    * What the augment shows over the ring (rune-extractor's `socketArtShown`), or `null`: an empty socket, or an augment
    * whose socket art is not known (the four Carved idols), which shows the ring alone.
@@ -169,6 +173,8 @@ export interface SceneItem extends DollBox {
 
 /** A socket on the body as drawn, on the panel's art, which has the empty ones. */
 export interface SceneTattoo extends DollBox, WornTattoo {
+  /** The rune's name, its id where the data lacks it; `null` for an empty socket. */
+  name: string | null;
   /** What the rune shows in the socket (rune-extractor's `socketArtShown`), `null` for an empty socket, a rune that does not go there or one whose art is not known. */
   art: string | null;
 }

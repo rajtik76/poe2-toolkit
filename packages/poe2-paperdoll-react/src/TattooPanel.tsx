@@ -57,14 +57,14 @@ export function TattooPanel({ tattoos, artUrl, width = tattoos.panel.width, hiRe
     <div ref={rootRef} className={['poe2-tattoos', className].filter(Boolean).join(' ')} style={{ position: 'relative', width, height: panel.height * scale }}>
       <img src={artUrl(hiRes ? panel.image4k : panel.image)} alt="" draggable={false} style={FILL} />
       {sockets.map((socket, index) => {
-        const { rune, art, problem, itemClass } = socket;
+        const { rune, name, art, problem, itemClass } = socket;
 
         return rune === null && onSelect === undefined ? null : (
           <button
             key={index}
             type="button"
             className="poe2-tattoo"
-            aria-label={rune ?? `Empty ${itemClass} socket`}
+            aria-label={name ?? `Empty ${itemClass} socket`}
             data-problem={problem ?? undefined}
             style={{ position: 'absolute', ...placed(socket, REACH), padding: 0, border: 0, background: 'none' }}
             {...tips.hover(index)}

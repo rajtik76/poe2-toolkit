@@ -44,7 +44,7 @@ describe('equipmentStats', () => {
 
     expect(equipmentStats(DATA, equipment)).toEqual([
       { ...from(5), source: { kind: 'item', slot: 'Helm1', source: explicit } },
-      { ...from(6), source: { kind: 'item', slot: 'Helm1', source: { kind: 'augment', name: 'Rune', socket: 0 } } },
+      { ...from(6), source: { kind: 'item', slot: 'Helm1', source: { kind: 'augment', id: 'Rune', socket: 0 } } },
       { ...from(7), source: { kind: 'item', slot: 'Weapon1', source: explicit } },
     ]);
     expect(statTotals(equipmentStats(DATA, equipment, { weaponSet: 2 }))).toEqual({ additional_strength: 19 });

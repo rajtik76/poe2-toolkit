@@ -52,7 +52,7 @@ const data = {
 
 // A body armour with two runes and a belt, as item-core makes them.
 let armour = newItem(data, 'Vaal Cuirass', 'rare');
-armour = socket(data, socket(data, armour, 0, 'Iron Rune'), 1, 'Lesser Desert Rune');
+armour = socket(data, socket(data, armour, 0, 'Metadata/Items/SoulCores/RuneEnhance'), 1, 'Metadata/Items/SoulCores/RuneFireLesser');
 const belt = { ...newItem(data, 'Rawhide Belt', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] };
 
 const scene = buildScene(data, { BodyArmour1: armour, Belt1: belt });
@@ -61,8 +61,8 @@ const body = scene.slots.find((slot) => slot.id === 'BodyArmour1')!.item!;
 console.log(body.image, body.x, body.y, body.width, body.height);
 // Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds 408 238 156 234
 console.log(body.sockets.map((each) => [each.x, each.y, each.augment, each.art]));
-// [ [ 414, 319, 'Iron Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ],
-//   [ 492, 319, 'Lesser Desert Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ] ]
+// [ [ 414, 319, 'Metadata/Items/SoulCores/RuneEnhance', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ],
+//   [ 492, 319, 'Metadata/Items/SoulCores/RuneFireLesser', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ] ]
 console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3' ]
 
 // Tabula Rasa with a Ruby in its first jewel socket: six jewel sockets in a block of two by three. The game's data has
@@ -123,7 +123,7 @@ not, and their items are `unshown`.
   **`sockets`** over it: two to a row, the third under the second and the
   fourth under the first, but the two of an item one cell wide (a staff) one
   under the other, each socket a box with the empty socket's
-  `ring` (a UIImages sprite, drawn first), the `augment` in it by name or
+  `ring` (a UIImages sprite, drawn first), the `augment` in it by its id, its `name`, or
   `null`, and the `art` drawn over the ring, the augment's `socketArtShown`
   (rune-extractor: what the game shows, its kind's where no table names its
   own), `null` for an empty socket or an augment whose art is not known (the

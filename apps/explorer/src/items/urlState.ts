@@ -58,7 +58,7 @@ export interface ItemsPick {
   hinekorasLock: boolean;
   /** A unique's foil version. */
   foil: boolean;
-  /** The augments in the item's sockets by name, each socket in order, `null` for an empty one. */
+  /** The augments in the item's sockets by id, each socket in order, `null` for an empty one. */
   sockets: (string | null)[];
   /** The jewels in the item's jewel sockets by their base's name, each socket in order, `null` for an empty one. */
   jewels: (string | null)[];
@@ -96,7 +96,7 @@ const NOTABLE_PARAM = 'notable';
 const MIRRORED_PARAM = 'mirrored';
 const LOCK_PARAM = 'lock';
 const FOIL_PARAM = 'foil';
-/** One per socket, in order: an augment's name, or nothing for an empty one. */
+/** One per socket, in order: an augment's id, or nothing for an empty one. */
 const SOCKET_PARAM = 'socket';
 /** One per jewel socket, in order: a jewel's base, or nothing for an empty one. */
 const JEWEL_PARAM = 'jewel';

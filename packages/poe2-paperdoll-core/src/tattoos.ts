@@ -16,7 +16,7 @@ function slotsIn(data: PaperdollCoreData, itemClass: string, name: string): stri
 }
 
 /**
- * Why the rune of that name does not go in the socket on the body at `index`, or `null` when it does: the game lets it on
+ * Why the rune of that id does not go in the socket on the body at `index`, or `null` when it does: the game lets it on
  * the body (`canSocketInMartialArtistSlots`) and it has a line for the socket's item class, for armour or for any
  * equipment. Whether the character has the sockets is not asked, nor a rune's limit: whether the game counts it over the
  * five was not seen.
