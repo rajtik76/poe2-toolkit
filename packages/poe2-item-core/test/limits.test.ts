@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { affixLimits, augmentEffect, augmentStats, qualityLimit, raisedStats, socketLimit, withQuality } from '../src/index.js';
+import { affixLimits, augmentEffect, augmentStats, qualityLimit, qualityLimitOf, raisedStats, sanctifiedRange, socketLimit, withQuality } from '../src/index.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
 
 const base = (extra: Partial<CoreBase>): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
@@ -133,6 +133,26 @@ describe('affixLimits', () => {
 
     expect(affixLimits(dusk, item('Dusk Amulet'), 'normal')).toEqual({ prefixes: 0, suffixes: 0 });
     expect(affixLimits(DATA, item('Nowhere'), 'rare')).toEqual({ prefixes: 3, suffixes: 3 });
+  });
+});
+
+describe('qualityLimitOf', () => {
+  it('is the limit of a base with the stats given, for an item held some other way', () => {
+    const flask = { classFlags: ['FLASK'], maxQuality: 20, qualityCap: 23 };
+
+    expect(qualityLimitOf({ maxQuality: 20, qualityCap: 30 }, [], false)).toBe(30);
+    expect(qualityLimitOf({ maxQuality: 20, qualityCap: 30 }, [{ stat: 'local_maximum_quality_+', value: 10 }, { stat: 'other', value: 5 }], false)).toBe(40);
+    expect(qualityLimitOf({ maxQuality: 20 }, [{ stat: 'local_maximum_quality_is_%', value: 40 }], false)).toBe(40);
+    expect([false, true].map((corrupted) => qualityLimitOf(flask, [], corrupted))).toEqual([20, 23]);
+    expect(qualityLimitOf({}, [], false)).toBe(0);
+  });
+});
+
+describe('sanctifiedRange', () => {
+  it('goes from 78% to 122% of a roll, rounded out, either side of zero', () => {
+    expect(sanctifiedRange([10, 20])).toEqual([7, 25]);
+    expect(sanctifiedRange([-20, -10])).toEqual([-25, -7]);
+    expect(sanctifiedRange([100, 100])).toEqual([78, 122]);
   });
 });
 

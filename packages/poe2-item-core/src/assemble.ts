@@ -13,6 +13,7 @@ import { corruptsAnother, enchantLimits } from './enchants.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, putJewel, withJewelSockets } from './jewels.js';
 import { affixLimits, craftedLimit, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
+import { sanctifiedRange } from './ranges.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
@@ -237,22 +238,13 @@ function valuesProblem(values: readonly number[], ranges: readonly (readonly [nu
 }
 
 /**
- * What sanctifying multiplies each value of a modifier by, at most and at least: the game's own words
- * (`KeywordPopups` `Sanctified`): "multiply the values of an items modifiers by a random value ranging from 78% to 122%
- * for each modifier".
- */
-const SANCTIFIED = { least: 0.78, most: 1.22 } as const;
-
-/**
  * Each roll's range: a unique line's own, else the mod's; on a sanctified item, as far as sanctifying takes it either
  * way (a negative roll's too), rounded out.
  */
 function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, sanctified: boolean): readonly (readonly [number, number])[] {
   const ranges = line?.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
 
-  return sanctified
-    ? ranges.map(([min, max]) => [Math.floor(Math.min(min * SANCTIFIED.least, min * SANCTIFIED.most)), Math.ceil(Math.max(max * SANCTIFIED.least, max * SANCTIFIED.most))] as const)
-    : ranges;
+  return sanctified ? ranges.map(sanctifiedRange) : ranges;
 }
 
 /** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare, as with a desecrated one. */

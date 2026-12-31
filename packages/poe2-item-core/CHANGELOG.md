@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `qualityLimitOf(base, stats, corrupted)`: the rule of `qualityLimit` for an item not held as an `ItemInstance` (#182).
+- `sanctifiedRange([min, max])`: a roll as far as sanctifying takes its values, 78% to 122%, as `assembleItem` holds them (#182).
+
 ## [5.10.0] - 2026-12-30
 
 ### Added

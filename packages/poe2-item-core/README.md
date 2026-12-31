@@ -167,6 +167,8 @@ until the item is corrupted. A mod's value is the item's roll, or the top of its
 base implicit the item lists no value for. The mods are mod-extractor's, given
 as `data.mods`; without them only the base counts. The three limits also read what
 the augments in the item's sockets add, from `data.augments`.
+`qualityLimitOf(base, stats, corrupted)` is the same rule for an item held some other
+way: its base, and the stats of its mods and augments with their values.
 
 **A Catalyst's quality has a kind.** On a ring, an amulet or a jewel, `quality`
 raises the mods of one kind, `qualityType`: a key of item-extractor's
@@ -468,7 +470,8 @@ Every part is read before it throws, so `problems` names them all, in order:
 - **A sanctified item** (`sanctified`) has each mod's values as far as 78% to
   122% of its roll (rounded out, a negative roll's either way): the game's own
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
-  a random value ranging from 78% to 122% for each modifier".
+  a random value ranging from 78% to 122% for each modifier". `sanctifiedRange([min, max])`
+  gives how far that takes a roll.
 - **Marks**: one `crafted` mod, a second with Astrid's Creativity in a socket (`limit`: `craftedLimit`); a `fractured` one not on
   a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
   number of them (a Holy Longsword on the market has five); a Bloodforged mod ("of Blood") is always

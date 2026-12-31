@@ -49,12 +49,15 @@ const CRAFTED = 1;
  */
 const RARE_JEWEL: AffixLimits = { prefixes: 2, suffixes: 2 };
 
+/** The item's stats, from its own mods and then from the augments in its sockets. */
+const statsOf = (data: LimitData, item: ItemInstance, base: CoreBase): { stat: string; value: number }[] => [...modStats(data, item, base), ...augmentStats(data, item)];
+
 /**
  * Each value of a stat on the item, from its own mods and then from the augments in its sockets (their effects for its
  * slots: Serle's Triumph's "+1 Suffix Modifier allowed").
  */
 function statValues(data: LimitData, item: ItemInstance, base: CoreBase, stat: string): number[] {
-  return [...modStats(data, item, base), ...augmentStats(data, item)].flatMap((each) => (each.stat === stat ? [each.value] : []));
+  return statsOf(data, item, base).flatMap((each) => (each.stat === stat ? [each.value] : []));
 }
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
@@ -122,6 +125,28 @@ export function craftedLimit(data: LimitData, item: ItemInstance): number {
   return base === undefined ? 0 : CRAFTED + sum(statValues(data, item, base, MORE_CRAFTED));
 }
 
+/** What the quality of an item is limited by, of its base. */
+export type QualityBase = Partial<Pick<CoreBase, 'classFlags' | 'maxQuality' | 'qualityCap'>>;
+
+/**
+ * The most quality an item of a base may have by its stats (its mods' and its augments'), for an item not held as an
+ * {@link ItemInstance}: {@link qualityLimit} has the rule.
+ */
+export function qualityLimitOf(base: QualityBase, stats: readonly { stat: string; value: number }[], corrupted: boolean): number {
+  const values = (stat: string): number[] => stats.flatMap((each) => (each.stat === stat ? [each.value] : []));
+  const set = values(QUALITY_IS).at(-1);
+
+  if (set !== undefined) {
+    return set;
+  }
+
+  const flask = (base.classFlags ?? []).includes('FLASK');
+  const most = base.maxQuality ?? 0;
+  const cap = flask && !corrupted ? most : (base.qualityCap ?? most);
+
+  return cap + sum(values(MORE_QUALITY));
+}
+
 /**
  * The most quality the item may have: a "Maximum Quality is N%" mod's or augment's (Legacy of Serle's Grit), else its base's plus each "+N% to Maximum
  * Quality". The base's is its `qualityCap`, which a Vaal Infuser reaches and may leave the item uncorrupted (weapons,
@@ -131,19 +156,5 @@ export function craftedLimit(data: LimitData, item: ItemInstance): number {
 export function qualityLimit(data: LimitData, item: ItemInstance): number {
   const base = itemBase(data, item);
 
-  if (base === undefined) {
-    return 0;
-  }
-
-  const set = statValues(data, item, base, QUALITY_IS).at(-1);
-
-  if (set !== undefined) {
-    return set;
-  }
-
-  const flask = (base.classFlags ?? []).includes('FLASK');
-  const most = base.maxQuality ?? 0;
-  const cap = flask && item.corrupted !== true ? most : (base.qualityCap ?? most);
-
-  return cap + sum(statValues(data, item, base, MORE_QUALITY));
+  return base === undefined ? 0 : qualityLimitOf(base, statsOf(data, item, base), item.corrupted === true);
 }
