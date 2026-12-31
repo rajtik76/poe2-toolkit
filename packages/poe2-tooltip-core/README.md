@@ -655,7 +655,8 @@ drawn: no data says which mods they are.
   Level 78", "Item Level 78" in white;
 - each mod on its own, not summed, at its values with each roll's range
   beside them (`renderRolled` of `@poe2-toolkit/ggpk`): "50(45-54)% increased
-  Spell Damage", a fixed roll as its number;
+  Spell Damage", a fixed roll as its number. A range is in the order of the
+  roll's ends in the data: "12(15-10)% reduced Charm Charges used" is a roll of -15 to -10;
 - the implicits, then the prefixes, the suffixes, a unique's own mods and any
   other explicit; the first line of each group with the game's "Implicit",
   "Prefix", "Suffix" or "Unique" at its left edge;

@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The advanced view writes a range in the order of the roll's ends, as the game does (#138): "12(15-10)% reduced Charm
+  Charges used" for a roll of -15 to -10, not "12(10-15)%".
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

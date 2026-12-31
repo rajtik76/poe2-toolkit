@@ -708,6 +708,13 @@ describe('renderRolled', () => {
     ).toEqual(['Adds 3(2-4) to 11(9-12) [Fire|Fire] Damage']);
   });
 
+  it("writes a range in the order of the roll's ends, as the game does, a negated one high to low", () => {
+    const index = buildStatIndex(SAMPLE);
+
+    expect(renderRolled(index, ['maximum_life'], [-12], [-15], [-10]).lines).toEqual(['12(15-10) less maximum Life']);
+    expect(renderRolled(index, ['maximum_life'], [12], [10], [15]).lines).toEqual(['+12(10-15) to maximum Life']);
+  });
+
   it('keeps a line the range has not as the values render it', () => {
     const index = buildStatIndex(SAMPLE);
 

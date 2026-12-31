@@ -83,6 +83,26 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(level('Divine Crown', 'IncreasedLife9')).toBe(75);
   });
 
+  it("writes a range in the order of its roll's ends in the advanced view", () => {
+    const line = (base: string, id: string, value: number): string =>
+      buildTooltip({ kind: 'item', name: base, item: items[base]!, mods, descriptions, implicits: [], explicits: [{ id, values: [value] }], advanced: true }, data)
+        .sections.flatMap((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('')))
+        .find((text) => /\(\d+-\d+\)/.test(text))!;
+
+    // Damnation Thread, Flourishing Mail Belt, Chimeric Girdle.
+    expect(line('Ornate Belt', 'BeltImplicitReducedCharmChargesUsed1', -12)).toBe('12(15-10)% reduced Charm Charges used');
+    expect(line('Ornate Belt', 'BeltReducedCharmChargesUsed1', -10)).toBe('10(10-8)% reduced Charm Charges used');
+    expect(line('Mail Belt', 'BeltImplicitReducedFlaskChargesUsed1', -14)).toBe('14(15-10)% reduced Flask Charges used');
+    expect(line('Double Belt', 'BeltReducedFlaskChargesUsed3', -14)).toBe('14(16-14)% reduced Flask Charges used');
+    // Lavianga's Spirits and two changed Flesh Crucibles.
+    expect(line('Gargantuan Mana Flask', 'UniqueFlaskRecoveryAmount1', -75)).toBe('75(80-70)% reduced Amount Recovered');
+    expect(line('Diamond', 'UniqueMutatedVaalVivisectionPriceDefences', -16)).toBe('16(20-10)% less Armour, Evasion and Energy Shield');
+    expect(line('Diamond', 'UniqueMutatedVaalVivisectionPriceMovementSpeed', -14)).toBe('14(20-10)% less Movement Speed');
+    // Bramble Jack: the stat of its second line is positive in the data, though the line says "reduced".
+    expect(line('Sleek Jacket', 'ReducedPoisonDuration5', -60)).toBe('60(60-56)% reduced Poison Duration on you');
+    expect(line('Sleek Jacket', 'EssenceReducedCriticalDamageAgainstYou1', 48)).toBe('Hits against you have 48(40-50)% reduced Critical Damage Bonus');
+  });
+
   it('requires two fifths of the level of a fractured mod', () => {
     const level = (base: string, id: string, fractured: boolean) => itemProperties({ item: items[base]!, mods, explicits: [{ id, fractured }] }).requirements.level;
 

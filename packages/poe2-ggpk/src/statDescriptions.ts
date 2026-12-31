@@ -1116,7 +1116,7 @@ const RANGE_OR_NUMBER = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(?<![\d)])-?\d+
 
 /**
  * Merges a line rendered at a mod's rolled values with the same line over its range, as the game's advanced tooltip
- * shows a roll: each number that spans a range as `value(low-high)` ("50(45-54)% increased Spell Damage"), a fixed one
+ * shows a roll: each number that spans a range as `value(first-second)` ("50(45-54)% increased Spell Damage"), a fixed one
  * as itself. The words are the rolled line's, as the game keeps them where the file words a value apart: "Has 1(1-3)
  * Charm Slot". The numbers pair by their place in the line; where the two lines have not as many, the rolled line is
  * kept whole.
@@ -1143,7 +1143,8 @@ const NAMED = '\u0000';
 
 /**
  * Renders a mod at its rolled values with each roll's range beside it, as the game's advanced tooltip (Alt) shows a
- * mod: "50(45-54)% increased Spell Damage", "+3 to Level of all Chaos Spell Skills" for a fixed roll. Renders the values
+ * mod: "50(45-54)% increased Spell Damage", "+3 to Level of all Chaos Spell Skills" for a fixed roll. A range is in the
+ * order of the roll's ends, so a roll of -15 to -10 is "12(15-10)% reduced Charm Charges used". Renders the values
  * ({@link renderBlock}) and the range ({@link renderRange}) and merges each line with the range line of the same stats
  * ({@link mergeRolledLine}); a line the range has not stays as the values render it, and so does one with a passive's name.
  */
@@ -1158,7 +1159,7 @@ export function renderRolled(
   const { passiveName, ...unnamed } = options;
   const rolled = renderBlock(index, statIds, values, options);
   // The ends of a range are no passives, so nothing names them; a line that names one is kept whole, as it rolled.
-  const range = renderRange(index, statIds, mins, maxs, unnamed);
+  const range = renderRange(index, statIds, mins, maxs, { ...unnamed, ascending: false });
   const naming = passiveName ? renderBlock(index, statIds, values, { ...unnamed, passiveName: () => NAMED }).lines : [];
   const key = (stats: string[]): string => stats.join('\u0000');
   const rangeLines = new Map(range.lineStatIds.map((stats, i) => [key(stats), range.lines[i]!]));
