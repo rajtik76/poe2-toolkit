@@ -450,7 +450,85 @@ differs from `classLabel`), but which ones carry a value follows from
   grants. Empty on any other base and on a unique.
 - **A base and a unique, or a gem, of one name are entries of their own**, each under
   its id: Requiem is a unique and a skill gem.
-- **`name`** is the item's quality line, **`catalyst`** the item that gives it.
+
+### Joining items to mods
+
+An item and a mod from [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) share
+two vocabularies - the mod domain's number (`item.modDomainId` / `mod.domainId`) and the spawn
+tags (`item.tags` / `mod.spawnWeights[].tag`) - so the mods that can roll on an item
+are a pure filter: no lookup tables, no shared code. A mod can roll when it is in the
+item's **domain** *and* the **first** of its `spawnWeights` whose tag the item carries
+has a positive weight. The domain filter is not optional - many mods carry a positive
+`default` weight, so tag-matching alone leaks mods from unrelated domains (Monster,
+Heist, Atlas, ...). Match the number: a domain without a name (a waystone's) has
+none to match by:
+
+```ts
+import type { ModData } from '@poe2-toolkit/mod-extractor';
+
+function compatibleMods(item: { modDomainId: number | null; tags: string[] }, mods: ModData): string[] {
+  return Object.entries(mods)
+    .filter(([, mod]) => {
+      if (item.modDomainId === null || mod.domainId !== item.modDomainId) return false;
+      const gate = mod.spawnWeights.find((sw) => sw.tag === 'default' || item.tags.includes(sw.tag));
+      return gate != null && gate.weight > 0;
+    })
+    .map(([id]) => id);
+}
+```
+
+So a **life flask** (`modDomain: "Flask"`, `tags: ["default", "flask", "life_flask"]`)
+draws only `Flask`-domain mods whose spawn tags include `life_flask` (or `default`),
+and a **body armour** (`modDomain: "Item"`) draws only `Item`-domain mods - never the
+flask's pool, and never a Monster affix. A **waystone** (`modDomainId: 6`) draws
+the waystone mods (`domainId: 6`), and a Chaos Orb (`41`) draws none.
+
+mod-extractor's `canRoll` (`@poe2-toolkit/mod-extractor/rolls`) is this join, ready
+made.
+
+### The list of uniques (`uniqueList`)
+
+The game's data has a unique's names, art and stash slot; its base, its mods
+and its sockets are the server's. An app gets those elsewhere (Path of
+Building, a trade site) and gives them to `@poe2-toolkit/item-core` as unique
+definitions, each under the `id` of this list. `uniqueList(data)` gives every
+unique of `data`, by its id:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { uniqueList } from '@poe2-toolkit/item-extractor';
+
+const items = JSON.parse(readFileSync('./out/items/items.json', 'utf8'));
+const list = uniqueList(items);
+
+console.log(list.find((unique) => unique.id === 'Kingsguard'));
+// { id: 'Kingsguard', name: 'The Biting Gale', category: 'Body Armour', gearCategory: 'Body Armour', variants: [...] }
+```
+
+Each `ItemUnique` has its `id` (the key, its name in the game's data), `name`
+(the name the game shows), `category`, `gearCategory` and `variants`. Other data
+names uniques either way: Path of Building has Safrin's Resolve by the name the
+game shows but Kingsguard by its id, so an app looks a name up in both and sends
+its definitions under `id`. The CLI writes the list as `uniques.json`.
+
+### `qualityTypes`: the Catalysts' kinds of quality (`QualityTypes`)
+
+A Catalyst's quality raises the mods of one kind on a ring, an amulet or a
+jewel. `qualityTypes` has the 26 kinds by `AlternateQualityTypes.Id`, thirteen for
+rings and amulets and the same for jewels:
+
+```json
+"JewelleryQualityMana": {
+  "name": "Quality (Mana Modifiers)",
+  "catalyst": "Metadata/Items/Currency/CurrencyJewelleryQualityMana",
+  "itemClasses": ["Ring", "Amulet"],
+  "tags": ["mana"],
+  "implicits": true,
+  "explicits": true
+}
+```
+
+- **`name`** is the item's quality line, **`catalyst`** the id of the item that gives it (a Neural Catalyst).
 - **`tags`**: it raises a mod with any of them, mod-extractor's `tagIds` (not its
   `tags`: `defences` has no shown name).
 - **`implicits`** and **`explicits`** say which of the item's mods it raises; every

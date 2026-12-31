@@ -247,7 +247,7 @@ icon and stat instead of the generic "any"; see [attribute nodes](#attribute-nod
 for the options a passive adds to them. `jewels` is display-only metadata
 keyed by socket node id; the engine never applies a jewel's effect to the nodes
 in its radius. Each entry is a `JewelInfo` - `name`, `rarity`, `base`
-(the game's id of its base), `mods`, and an optional `radius` and `icon` - enough to render a socket tooltip
+(the game's id of its base), `mods`, and an optional `baseName` (the base's name, for people), `radius` and `icon` - enough to render a socket tooltip
 and [the circle the jewel draws](#the-circle-a-jewel-draws); see the type for
 field detail.
 
