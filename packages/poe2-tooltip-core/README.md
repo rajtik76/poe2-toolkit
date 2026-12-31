@@ -82,6 +82,7 @@ interface Span {
   colour: string;            // a key of tooltipData.colours, e.g. 'magic'
   keyword?: string;          // underline it; its popup is buildTooltip({ kind: 'keyword', id })
   passive?: number;          // the words name a passive, by skill id: an instilled amulet's notable, From Nothing's keystone
+  unrecognised?: true;       // the line is no known modifier of the game, but text the app gave: mark it
   image?: string;            // an inline image in place of text (`text` is empty): a UI sprite name
   imageHeight?: number;      // how tall the image is against the text; as tall without it
   underline?: true;
@@ -337,9 +338,28 @@ buildTooltip({
 
 A mod of a unique given its `values` may carry `ranges` other than the mod's own, one
 `[min, max]` per roll (`{ id: 'UniqueAllResistances27', values: [18], ranges:
-[[15, 20]] }`): the advanced view shows them. A `{ text }` entry is a line no
-mod of the data has, shown after the mods and never summed. Both come from a
-unique's definition (below, "An item as item-core holds it").
+[[15, 20]] }`): the advanced view shows them. They come from a unique's definition
+(below, "An item as item-core holds it").
+
+**A line that is no known modifier.** On any item, a line the data has no mod for is
+given as text. It shows as written and is never summed, and its spans are marked
+`unrecognised`, always: tooltip-react writes "(?)" after such a line, and any other
+renderer is to mark it too. What the game's advanced view says of it, the app may
+give for an explicit: its `type`, a prefix's or a suffix's `tier`, and the marks a mod has:
+
+```ts
+import type { TooltipItemMod } from '@poe2-toolkit/tooltip-core';
+
+const explicits: TooltipItemMod[] = [
+  { text: 'Has 4 Augment Sockets', type: 'Unique' },              // "Unique" at the left, "U" at the right
+  { text: '+12 to Something', type: 'Prefix', tier: 6 },          // "Prefix", "T6"
+  { text: '5% more Something', type: 'Suffix', crafted: true },   // "Suffix", among the crafted, in their colour
+  { text: 'Anything' },                                           // no label, after the mods
+];
+```
+
+None of it is guessed: a type or a tier not given is not shown. An entry with an `id`
+is that mod, its text and its type the data's.
 
 An item's tooltip follows the game's layout, checked against the game's
 tooltips of normal, magic, rare and unique weapons, armour, a shield, a
@@ -643,13 +663,14 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 |---|---|---|---|
 | `unknown-id` | a mod or a skill the data does not have | left out | `Unknown mod: <id>`, `Invalid skill: <id>` |
 | `unknown-id` at `path` `enchants[0].values[0]` | a passive a mod names (an instilled notable, From Nothing's keystone) that the `passives` given lack | the mod is left out | `Invalid mod: <id>` |
-| `missing-id` | a skill or a mod given without its id | left out | `Invalid skill: missing id`, `Invalid mod: missing id` |
+| `missing-id` | a skill given without its id, a mod with neither an id nor a text | left out | `Invalid skill: missing id`, `Invalid mod: missing id` |
 | `wrong-values` | a mod with another number of `values` or `ranges` than it has rolls | left out | `Invalid mod: <id>` |
 | `out-of-range` | a `level` or `maxLevel` of a skill that its gem does not have | left out; a skill the base or a mod of the item grants shows over its gem's levels | `Invalid skill: <id>`; `(!)` after the line |
 | `out-of-range` | a value of a mod past its roll, or no number | left out; on a unique and a corrupted item a warning, and shown | `Invalid mod: <id>`; `(!)` after the line |
 | `out-of-range` | a `quality` over what the item takes, below 0 or no whole number | its row left out, the values worked out without it. An augment whose slots the input does not say counts with its stats of every slot | `Invalid quality` |
 | `unverified-skill` | a warning: a skill neither the base nor a mod of the item grants, as far as the data says | shown | `(!)` after the line |
-| `unverified-mod` | a warning: a `{ text }` line of a unique, whose mods the data does not all have | shown | `(!)` after the line |
+| `unverified-mod` | a warning: a `{ text }` line, no known modifier of the game | shown, its spans `unrecognised` | the same |
+| `out-of-range` | the `tier` of a `{ text }` line that is no whole number from 1 | the line without its tier | the same |
 | `unknown-id`, `missing-id` | an augment in an item the data does not have, or without its id | left out | `Unknown augment: <id>`, `Invalid augment: missing id` |
 | `out-of-range` | a gem's `level` its data does not have; `levelFromCorruption` or `levelFromGlobalModifiers` past what corruption gives or the skill has data for | the gem over its levels; at its own level | `Invalid level` |
 | `out-of-range` | a gem's `quality` over what it takes, corrupted or not | without one | `Invalid quality` |
@@ -660,7 +681,7 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 | `missing-id` at `path` `base` | an item with neither a `base` nor a `unique` | none: `buildTooltip` throws | the same |
 | `missing-data` | data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
 
-A `{ text }` line on an item that is not a unique is a mod without an id. Where no
+Where no
 tooltip can be built, `canBuild` is `false` and `buildTooltip` throws a
 `TooltipInputError` with the same `problems`. The functions that give numbers
 (`itemProperties`, `itemModIncreases`) and `modLines` check nothing of this, and throw

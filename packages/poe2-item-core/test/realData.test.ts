@@ -412,7 +412,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(input).toMatchObject({ base: BASES.SacrificialRegalia, unique: "Atziri's Splendour", rarity: 'unique' });
     expect(input.explicits).toContainEqual({ id: 'UniqueAllResistances27', values: [20], ranges: [[15, 20]] });
-    expect(input.explicits).toContainEqual({ text: 'Has a line no mod of the data has' });
+    expect(input.explicits).toContainEqual({ text: 'Has a line no mod of the data has', type: 'Unique' });
     // "300% increased Armour" on the base's armour, as on a rare.
     expect(itemProperties(input).armour).toEqual({ value: base.armour * 4, modified: true });
   });

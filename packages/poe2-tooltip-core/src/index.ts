@@ -57,6 +57,7 @@ export type {
   TooltipSupportRequirement,
   TooltipSupportRow,
   TooltipTab,
+  TooltipTextMod,
   TooltipTree,
   TooltipSkillTypes,
   TooltipWeaponRequirement,

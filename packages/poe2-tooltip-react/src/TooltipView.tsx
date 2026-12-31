@@ -13,7 +13,7 @@
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-option-dimmed`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
  * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`, and TooltipText's `--poe2-tooltip-number-colour`,
- * `--poe2-tooltip-number-dash-colour`.
+ * `--poe2-tooltip-number-dash-colour`. The mark of a line that is no known modifier: `--poe2-tooltip-unrecognised-colour`.
  */
 
 import { buildTooltip, pickNumbers } from '@poe2-toolkit/tooltip-core';
@@ -629,6 +629,11 @@ function Cap({ side, image, symbol, artUrl }: { side: 'left' | 'right'; image: s
   );
 }
 
+/** What the "(?)" after a line that is no known modifier (`Span.unrecognised`) says under the pointer. */
+const UNRECOGNISED = 'Not a known modifier of the game';
+
+const UNRECOGNISED_MARK: CSSProperties = { color: 'var(--poe2-tooltip-unrecognised-colour, #aaaaaa)' };
+
 function LineView({
   line,
   data,
@@ -674,10 +679,16 @@ function LineView({
     ),
   );
 
+  const mark = line.some((span) => span.unrecognised) && (
+    <span className="poe2-tooltip__unrecognised" title={UNRECOGNISED} style={UNRECOGNISED_MARK}>
+      {' (?)'}
+    </span>
+  );
+
   return (
     <div className="poe2-tooltip__line" style={{ ...style, ...(edges.length > 0 && PLACED), ...((edged || edges.some(isAtEdge)) && EDGED) }}>
       <LineEdges spans={edges} banded={onBand} data={data} artUrl={artUrl} />
-      {onBand ? <span style={OVER_BAND}>{text}</span> : text}
+      {onBand ? <span style={OVER_BAND}>{text}{mark}</span> : <>{text}{mark}</>}
     </div>
   );
 }

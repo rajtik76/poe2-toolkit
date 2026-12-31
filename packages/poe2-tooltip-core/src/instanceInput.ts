@@ -39,15 +39,15 @@ export interface ItemInstanceData {
   qualityTypes?: Readonly<Record<string, TooltipQualityType & CoreQualityType>>;
 }
 
-/** The item's mods, each with its line's ranges where the definition gives its own, then the lines' texts. */
-function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[]): TooltipItemMod[] {
+/** The item's mods, each with its line's ranges where the definition gives its own, then the lines' texts, of the `type` given. */
+function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[], type?: 'Unique'): TooltipItemMod[] {
   return [
     ...mods.map((mod): TooltipItemMod => {
       const rolls = lines.find((line) => line.id === mod.id)?.rolls;
 
       return rolls === undefined ? mod : { ...mod, ranges: rolls };
     }),
-    ...lines.flatMap((line): TooltipItemMod[] => (line.text === undefined ? [] : [{ text: line.text }])),
+    ...lines.flatMap((line): TooltipItemMod[] => (line.text === undefined ? [] : [{ text: line.text, ...(type && { type }) }])),
   ];
 }
 
@@ -103,7 +103,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     lines === undefined
       ? (item.implicits ?? []).map((id): TooltipItemMod => (rolled.has(id) ? { id, values: rolled.get(id)! } : id))
       : definedMods(instance.implicits ?? [], lines.implicits);
-  const explicits = lines === undefined ? (instance.explicits ?? []) : definedMods(instance.explicits ?? [], lines.explicits);
+  const explicits = lines === undefined ? (instance.explicits ?? []) : definedMods(instance.explicits ?? [], lines.explicits, 'Unique');
   // The skills its definition names: in place of its base's where its implicits replace the base's ("Base Implicits:
   // false"), else beside them.
   const named = [...(lines?.implicits ?? []), ...(lines?.explicits ?? [])].flatMap((line): TooltipItemGrantedSkill[] =>

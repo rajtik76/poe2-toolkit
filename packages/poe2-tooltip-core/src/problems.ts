@@ -5,7 +5,7 @@ import type { Tooltip } from './types.js';
 export type TooltipProblemCode =
   /** The data lacks what the tooltip reads: a frame, a game text, the descriptions of rolled mods. */
   | 'missing-data'
-  /** Given without its id: a skill by a name, a mod as a line of text, the tooltip's own. */
+  /** Given without its id: a skill by a name, a mod with neither an id nor a text, the tooltip's own. */
   | 'missing-id'
   /** The data has nothing under the id. Nothing to draw where it is the tooltip's own (`path` `id`). */
   | 'unknown-id'
@@ -17,7 +17,7 @@ export type TooltipProblemCode =
   | 'locked-choice'
   /** A skill of the game that neither the item's base nor a mod on it grants, as far as the data says. */
   | 'unverified-skill'
-  /** A line of a unique given as text: no mod of the data has it. */
+  /** A line given as text: no known modifier of the game. */
   | 'unverified-mod';
 
 /** One reason. An `error` is left out of the tooltip or stops it, a `warning` shows as it was given. */

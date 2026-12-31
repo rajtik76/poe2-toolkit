@@ -308,6 +308,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-mod-band-width` | `3.3em`, how far the dark band of the advanced view reaches in |
 | `--poe2-tooltip-border-outset` | `0.575em`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
+| `--poe2-tooltip-unrecognised-colour` | the "(?)" after a line that is no known modifier of the game; `#aaaaaa` |
 | `--poe2-tooltip-number-colour`, `--poe2-tooltip-number-dash-colour` | `TooltipText` with `numbers`: the colour of a number and of a range's dash. Unset, each its line's colour, so the line reads as the game's but for the dash |
 | `--poe2-tooltip-line-white-space` | `pre-line`: a line keeps the breaks of its text and wraps at the tooltip's width; `nowrap` keeps each on one line, for a list of mods in `TooltipText` |
 | `--poe2-tooltip-title-padding` | `1.5em`, the room between a header's title and its caps, so a short name never touches their ornament |
@@ -321,7 +322,7 @@ The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, 
 so a stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
 `__pin`, `__cap` and `__symbol` (a header's cap with a symbol over it, and the symbol), `__body`, `__section`, `__line`, `__block` (the lines a band or a mark is for together), `__band` (one end of a band), `__gap`, `__separator`, `__tabs`,
-`__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
+`__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line), `__unrecognised` (the "(?)" after a line that is no known modifier),
 `__keyword`, `__edge` (a label at a line's edge, `__edge--left` or `__edge--right`), `__popup`, `__anointment-name`, `__panels`, `__panel`,
 `__panel-box`, `__panel-title`, `__panel-row`, `__panel-icon-frame`, `__panel-granted`, `__border`, `__options`, `__option`, `__option-row`, `__option-number`.
 A rare's or a unique's name over its base is the title and the subtitle, both in the

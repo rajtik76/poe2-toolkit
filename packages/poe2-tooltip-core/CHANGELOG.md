@@ -31,8 +31,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Breaking:** a skill of `grantedSkills` is named by its gem's id alone (#182): `gem` is required and `name` is gone. In place
   of `{ name: 'Purity of Fire', level: 18 }` give `{ gem: 'Metadata/Items/Gems/SkillGemPurityOfFire', level: 18 }`; `gems` of
   the input has the gems neither the base nor a mod of the item grants.
-- **Breaking:** a `level` or `maxLevel` its gem does not have is refused, and so is a `{ text }` line on an item that is not a
-  unique (#182).
+- **Breaking:** a `level` or `maxLevel` its gem does not have is refused (#182).
 - **Breaking:** a value of a mod past its roll is left out, and so is a quality over the item's limit (#182). On a unique and
   a corrupted item such a value shows, with a warning; on a sanctified item and a corrupted unique 78% to 122% of the roll is
   no problem. `TooltipItem` has the optional `maxQuality`, `qualityCap` and `classFlags` the limit is read from.
@@ -47,6 +46,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `PassiveTooltipInput` and `TooltipTree`. The tree's `jewelPassives` have a tooltip too, a notable's: Undying Hate's Deep Venom (#182).
 - `showProblems` of an item's, a gem's, a passive's and a quest reward's input: a placeholder for what was left out, "(!)" after what is not certain (#182). Off by default.
 - `TooltipInputError`, thrown where the data lacks what a tooltip reads, with the reasons in `problems` (#182).
+- A `{ text }` line, one that is no known modifier of the game, may have a `type` (`Prefix`, `Suffix`, `Unique`), a `tier` and the
+  marks of a mod (`TooltipTextMod`), which the advanced view shows; a text of a unique's definition is `Unique` (#182). It is
+  allowed on every item, with a warning (`unverified-mod`), and its spans are marked `Span.unrecognised`.
 - `ItemProperties.bifurcatesCrits`: whether the weapon's hits roll the critical hit chance twice (#154).
 
 ### Fixed

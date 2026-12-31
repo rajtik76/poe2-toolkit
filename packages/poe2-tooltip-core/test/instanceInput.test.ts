@@ -125,16 +125,16 @@ describe('itemInstanceInput', () => {
     const crown = hat({ rarity: 'unique', unique: 'Crown of Eyes', implicits: [{ id: 'HatMana', values: [7] }], explicits: [{ id: 'Fire', values: [9] }], picks: { eye: 'shut' } });
     const input = itemInstanceInput({ ...DATA_IN, uniques, descriptions }, crown)!;
 
-    // Its own implicit, not the base's two; the fire resistance with the definition's range; its text after its mods.
+    // Its own implicit, not the base's two; the fire resistance with the definition's range; its text a line of the unique's own.
     expect(input.implicits).toEqual([{ id: 'HatMana', values: [7] }]);
-    expect(input.explicits).toEqual([{ id: 'Fire', values: [9], ranges: [[8, 9]] }, { text: 'Sees all' }]);
+    expect(input.explicits).toEqual([{ id: 'Fire', values: [9], ranges: [[8, 9]] }, { text: 'Sees all', type: 'Unique' }]);
     expect(buildTooltip(input, DATA).sections.flat().map(text)).toEqual(expect.arrayContaining(['+7 to maximum Mana', '+9% to Fire Resistance', 'Sees all']));
-    expect(buildTooltip({ ...input, advanced: true }, DATA).sections.flat().map(text)).toEqual(expect.arrayContaining(['Prefix+9(8-9)% to Fire Resistance', 'Sees all']));
+    expect(buildTooltip({ ...input, advanced: true }, DATA).sections.flat().map(text)).toEqual(expect.arrayContaining(['Prefix+9(8-9)% to Fire Resistance', 'UniqueUSees all']));
     // Picked otherwise: the lines of that option come with it.
     expect(itemInstanceInput({ ...DATA_IN, uniques }, { ...crown, picks: { eye: 'open' } })?.explicits).toEqual([
       { id: 'Fire', values: [9], ranges: [[8, 9]] },
-      { text: 'Sees all' },
-      { text: 'Opened' },
+      { text: 'Sees all', type: 'Unique' },
+      { text: 'Opened', type: 'Unique' },
     ]);
     // Picks its definition no longer offers: no input.
     expect(itemInstanceInput({ ...DATA_IN, uniques }, { ...crown, picks: { eye: 'gone' } })).toBeNull();

@@ -728,6 +728,20 @@ describe("TooltipView for a quest reward's options", () => {
   });
 });
 
+describe('a line that is no known modifier of the game', () => {
+  const text = { text: 'Sees all', colour: 'magic', unrecognised: true as const };
+  const mark = '.poe2-tooltip__unrecognised';
+
+  it('has "(?)" after it, which says so under the pointer, over a band too', () => {
+    render({ ...GEM, sections: [[[text], [{ text: '', colour: 'magic', band: 'dark' }, text], line('Known')]], sectionStyles: [{ align: 'center' }] });
+    const marks = [...host.querySelectorAll<HTMLElement>(mark)];
+
+    expect([...host.querySelectorAll('.poe2-tooltip__line')].map((one) => one.textContent).slice(-3)).toEqual(['Sees all (?)', 'Sees all (?)', 'Known']);
+    expect(marks.map((one) => one.title)).toEqual(['Not a known modifier of the game', 'Not a known modifier of the game']);
+    expect(marks[0]!.style.color).toContain('--poe2-tooltip-unrecognised-colour');
+  });
+});
+
 describe('TooltipView without sections', () => {
   it('draws no body for a node with nothing to say, unless the app adds content', () => {
     const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], anointment: [], align: 'left' as const };

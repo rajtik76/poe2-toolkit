@@ -142,24 +142,51 @@ describe('a mod given another number of values than it has rolls', () => {
 });
 
 describe('a line of text in place of a mod', () => {
-  const given = input({ explicits: [{ text: 'Sees all' }] });
+  const warning = (path: string) => ({ severity: 'warning', code: 'unverified-mod', path });
+  /** The texts of the lines marked as no known modifier. */
+  const marked = (given: ItemInput) => buildTooltip(given, DATA).sections.flat().filter((line) => line.some((span) => span.unrecognised)).map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
 
-  it('is left out: it has no id', () => {
-    expect(lines(given)).toEqual([]);
-    expect(lines({ ...given, showProblems: true })).toEqual(['Invalid mod: missing id']);
-    expect(check(given)).toEqual([{ severity: 'error', code: 'missing-id', path: 'explicits[0]' }]);
+  it.each(['normal', 'magic', 'rare', 'unique'] as const)('shows on a %s item, marked as no known modifier, with a warning', (rarity) => {
+    const given = input({ rarity, explicits: ['Life', { text: 'Sees all' }] });
+
+    for (const extra of [{}, { advanced: true }, { showProblems: true }]) {
+      expect(marked({ ...given, ...extra })).toEqual(['Sees all']);
+    }
+
+    expect(lines(given)).toContain('Sees all');
+    expect(check(given)).toEqual([warning('explicits[1]')]);
   });
 
-  it("shows on a unique, whose mods the data does not all have, with a warning", () => {
-    const unique: ItemInput = { ...given, rarity: 'unique' };
-
-    expect(lines(unique)).toEqual(['Sees all']);
-    expect(lines({ ...unique, showProblems: true })).toEqual(['Sees all (!)']);
-    expect(check(unique)).toEqual([{ severity: 'warning', code: 'unverified-mod', path: 'explicits[0]' }]);
+  it('is marked among the implicits and the enchantments too, and with a type or a mark', () => {
+    expect(marked(input({ implicits: [{ text: 'One' }], enchants: [{ text: 'Two' }], explicits: [{ text: 'Three', type: 'Unique' }, { text: 'Four', crafted: true }] }))).toEqual(['Two', 'One', 'Three', 'Four']);
   });
 
-  it('needs its text there too', () => {
-    expect(check(input({ rarity: 'unique', explicits: [{} as never] }))).toEqual([{ severity: 'error', code: 'missing-id', path: 'explicits[0]' }]);
+  it("does not mark the line in place of a mod left out", () => {
+    expect(marked(input({ explicits: ['Nonsense'], showProblems: true }))).toEqual([]);
+  });
+
+  it('is no text beside an id: the id is what is on the item', () => {
+    const both = (id: string) => input({ explicits: [{ id, text: 'Sees all', values: [15] } as never], descriptions: DESCRIPTIONS });
+
+    expect(lines(both('Life'))).toEqual(['+15 to maximum Life']);
+    expect(check(both('Nonsense'))).toEqual([{ severity: 'error', code: 'unknown-id', path: 'explicits[0]', id: 'Nonsense' }]);
+  });
+
+  it('shows without a tier that is none', () => {
+    const of = (tier: number) => input({ advanced: true, explicits: [{ text: 'Sees all', type: 'Prefix', tier }] });
+
+    expect(lines(of(6))).toEqual(['PrefixT6Sees all']);
+    expect(check(of(6))).toEqual([warning('explicits[0]')]);
+
+    for (const tier of [0, 1.5, NaN]) {
+      expect(lines(of(tier))).toEqual(['PrefixSees all']);
+      expect(check(of(tier))).toEqual([warning('explicits[0]'), { severity: 'error', code: 'out-of-range', path: 'explicits[0].tier', value: tier, min: 1 }]);
+    }
+  });
+
+  it('needs its text', () => {
+    expect(lines(input({ explicits: [{} as never], showProblems: true }))).toEqual(['Invalid mod: missing id']);
+    expect(check(input({ explicits: [{} as never] }))).toEqual([{ severity: 'error', code: 'missing-id', path: 'explicits[0]' }]);
   });
 });
 

@@ -227,6 +227,8 @@ export interface Span {
    * Underlined, as the game links it.
    */
   passive?: number;
+  /** The line is no known modifier of the game, but text the app gave ({@link TooltipTextMod}): a renderer marks it so, always. */
+  unrecognised?: true;
 }
 
 /** A gem a span names: gem-extractor's key, and the level it is at, none for its whole level range. */
@@ -597,14 +599,21 @@ export interface TooltipQualityType {
 /**
  * A mod on an item: its key in {@link ItemTooltipInput.mods}, alone (its whole range shows) or with its rolled values and,
  * for a unique whose ranges are not the mod's own, its `ranges`, one `[min, max]` per roll (the advanced view shows them).
- * Or a line no mod of the data has (`text`, a unique's from its definition): shown after the mods, never summed.
+ * Or a line no mod of the data has ({@link TooltipTextMod}).
  */
 export type TooltipItemMod =
   | string
   | ({ id: string; values?: readonly number[]; ranges?: never } & TooltipModMarks)
   // Ranges only with the values they are the ranges of: a mod alone shows its own whole range.
   | ({ id: string; values: readonly number[]; ranges: readonly (readonly [number, number])[] } & TooltipModMarks)
-  | { text: string };
+  | TooltipTextMod;
+
+/**
+ * A line of an item that is no known modifier of the game, as text: never summed, its spans marked `unrecognised`. The
+ * advanced view groups it by its `type` and shows its `tier`, both as the app says; without a type or a mark it comes after
+ * the mods, unlabelled. Its type, tier and marks are read of an explicit alone.
+ */
+export type TooltipTextMod = { text: string; id?: never } & TooltipModMarks & ({ type: 'Prefix' | 'Suffix'; tier?: number } | { type?: 'Unique'; tier?: never });
 
 /** What an item knows of an explicit mod on it, and no data does: item-core's `ExplicitMod` has the same. Not read of an implicit or an enchantment. */
 export interface TooltipModMarks {

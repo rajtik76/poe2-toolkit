@@ -11,7 +11,7 @@ import { own } from './own.js';
 import type { TooltipProblem } from './problems.js';
 import type { ResolvedItemInput } from './resolvedItem.js';
 import { socketedOf } from './socketed.js';
-import type { TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem } from './types.js';
+import type { TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem, TooltipTextMod } from './types.js';
 
 /** What the check reads of an item's input. */
 export type ItemCheckInput = Pick<
@@ -20,7 +20,13 @@ export type ItemCheckInput = Pick<
 >;
 
 /** A mod that passed, `uncertain` where its lines are to be marked so. */
-export type CheckedMod = Exclude<TooltipItemMod, string | { text: string }> & { uncertain?: true };
+export type CheckedMod = Exclude<TooltipItemMod, string | TooltipTextMod> & { uncertain?: true };
+
+/** A line of text that passed: `placeholder` for the check's own, in place of a mod left out. */
+export type CheckedText = TooltipTextMod & { placeholder?: true };
+
+/** Whether an entry is a line of text: one with an id is that mod, whatever text an app without types gives beside it. */
+export const isText = (entry: TooltipItemMod): entry is TooltipTextMod => typeof entry !== 'string' && entry.id === undefined;
 
 /** What the tooltip shows of the problems beside the mods: nothing, unless the input has `showProblems`. */
 export interface CheckNotes {
@@ -136,15 +142,29 @@ function valueProblems(path: string, { id, values = [], ranges }: { id: string; 
   });
 }
 
+/** A line of text: shown on any item, marked as no known modifier. A tier that is none is left out of it. */
+function checkText({ tier, ...entry }: Partial<TooltipTextMod>, path: string): Checked<TooltipItemMod> {
+  if (entry.text === undefined) {
+    return { problems: [{ severity: 'error', code: 'missing-id', path }], placeholder: `Invalid mod: ${NO_ID}` };
+  }
+
+  const isTier = tier === undefined || (Number.isInteger(tier) && tier >= 1);
+
+  return {
+    kept: { ...entry, ...(isTier && tier !== undefined && { tier }) } as TooltipTextMod,
+    problems: [
+      { severity: 'warning', code: 'unverified-mod', path },
+      ...(isTier ? [] : [{ severity: 'error', code: 'out-of-range', path: `${path}.tier`, value: tier, min: 1 } as const]),
+    ],
+  };
+}
+
 function checkMod(entry: TooltipItemMod, path: string, { mods, passives }: Pick<ItemCheckInput, 'mods' | 'passives'>, rules: ValueRules): Checked<TooltipItemMod> {
-  const mod: { id?: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[]; text?: string } = typeof entry === 'string' ? { id: entry } : entry;
+  const mod: { id?: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[] } = typeof entry === 'string' ? { id: entry } : entry;
   const { id } = mod;
 
   if (id === undefined) {
-    // The data does not have every mod of a unique: such a line is of its definition.
-    return rules.unique && mod.text !== undefined
-      ? { kept: entry, problems: [{ severity: 'warning', code: 'unverified-mod', path }], uncertain: true }
-      : { problems: [{ severity: 'error', code: 'missing-id', path }], placeholder: `Invalid mod: ${NO_ID}` };
+    return checkText(entry as Partial<TooltipTextMod>, path);
   }
 
   const fault = modFault(mods, { ...mod, id });
@@ -199,12 +219,8 @@ function checkSkill(entry: TooltipItemGrantedSkill, path: string, input: ItemChe
     : { kept: entry, problems: [{ severity: 'warning', code: 'unverified-skill', path, id: gem }], uncertain: true };
 }
 
-/** An entry marked as not certain: a line of text in the text itself, a mod for its lines. */
+/** A mod marked as not certain, for its lines. */
 function markUncertain(entry: TooltipItemMod): TooltipItemMod {
-  if (typeof entry === 'object' && 'text' in entry) {
-    return { text: `${entry.text}${UNCERTAIN_MARK}` };
-  }
-
   // Its values are what is not certain, so it is no name alone.
   const marked: CheckedMod = { ...(entry as CheckedMod), uncertain: true };
 
@@ -259,14 +275,16 @@ export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
     problems.push(...checked.flatMap((entry) => entry.problems));
     kept[kind] = checked.flatMap((entry): TooltipItemMod[] => {
       if (entry.kept === undefined) {
-        return showProblems ? [{ text: entry.placeholder! }] : [];
+        const placeholder: CheckedText = { text: entry.placeholder!, placeholder: true };
+
+        return showProblems ? [placeholder] : [];
       }
 
       return [showProblems && entry.uncertain ? markUncertain(entry.kept) : entry.kept];
     });
   }
 
-  const onItem = MOD_KINDS.flatMap((kind) => kept[kind]!).flatMap((entry) => (typeof entry === 'string' ? [{ mod: mods[entry]!, values: undefined }] : 'id' in entry ? [{ mod: mods[entry.id]!, values: entry.values }] : []));
+  const onItem = MOD_KINDS.flatMap((kind) => kept[kind]!).flatMap((entry) => (typeof entry === 'string' ? [{ mod: mods[entry]!, values: undefined }] : isText(entry) ? [] : [{ mod: mods[entry.id]!, values: entry.values }]));
   const itsMods = onItem.map(({ mod }) => mod);
   const skills = (input.grantedSkills ?? []).map((entry, i) => checkSkill(entry, `grantedSkills[${i}]`, input, itsMods));
   const augments = (input.augments ?? []).map((entry, i) => checkAugment(entry, `augments[${i}]`, input.augmentData));

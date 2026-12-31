@@ -993,7 +993,7 @@ describe('itemProperties', () => {
   it("shows an item's text lines after its mods, an implicit's among the implicits, and sums none", () => {
     const { implicitTexts, explicitTexts, implicits, explicits } = itemMods({ item: item(), mods: MODS, implicits: [{ text: 'Implicit text' }], explicits: [{ text: 'Explicit text' }] });
 
-    expect([implicitTexts, explicitTexts, implicits, explicits]).toEqual([['Implicit text'], ['Explicit text'], [], []]);
+    expect([implicitTexts, explicitTexts, implicits, explicits]).toEqual([[{ text: 'Implicit text', unrecognised: true }], [{ text: 'Explicit text', unrecognised: true }], [], []]);
   });
 });
 
@@ -1001,7 +1001,6 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
   // Every mod of its own stat; Pool is of the desecrated pool.
   const mods = Object.fromEntries(['Plain', 'Fractured', 'Crafted', 'Desecrated', 'Both'].map((id) => [id, mod([], { stats: [id], level: 50 })]));
   const input = {
-    // A unique: no other item has a line of text.
     item: item({ rarity: 'unique' }),
     mods: { ...mods, Pool: mod([], { stats: ['Pool'], domain: 'Unveiled' }), Last: mod([], { stats: ['Last'], generationType: 'Suffix' }) },
     explicits: [
@@ -1016,6 +1015,25 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
 
   it('keeps that order in each group of the advanced view', () => {
     expect(words(build({ ...input, advanced: true }))).toEqual(['Both', 'Fractured', 'Plain', 'Desecrated', 'Pool', 'Crafted', 'Last', 'A line of the app']);
+  });
+
+  it('groups the lines of text by their type and marks, each as a mod of them, and raises none', () => {
+    const texts = {
+      item: item({ rarity: 'unique' }),
+      mods: input.mods,
+      explicits: [
+        { text: 'Bare' }, { text: 'Made', type: 'Suffix', crafted: true }, 'Plain', { text: 'Own', type: 'Unique' }, { text: 'Dark', type: 'Prefix', tier: 2, desecrated: true },
+        { text: 'High', type: 'Prefix', tier: 1 }, { text: 'Kept', type: 'Suffix', fractured: true }, { text: 'Marked', crafted: true },
+      ],
+    } satisfies Partial<ItemEntriesInput>;
+    const edges = (tooltip: Tooltip) => tooltip.sections.at(-1)!.map((line) => line.filter((span) => span.edge !== undefined && span.text !== '').map((span) => span.text));
+    const advanced = marked({ ...texts, advanced: true });
+
+    expect(words(build(texts))).toEqual(['Kept', 'Plain', 'Own', 'High', 'Dark', 'Made', 'Marked', 'Bare']);
+    expect(words(advanced)).toEqual(['Plain', 'High', 'Dark', 'Kept', 'Made', 'Own', 'Marked', 'Bare']);
+    expect(edges(advanced)).toEqual([['Prefix'], ['T1'], ['T2'], ['Suffix'], [], ['Unique', 'U'], [], []]);
+    expect(advanced.symbol).toBe('green-gem');
+    expect(itemModIncreases(byIds(texts)).explicits).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("draws them in the game's colours, a desecrated one in the mods'", () => {

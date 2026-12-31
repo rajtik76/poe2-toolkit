@@ -8,11 +8,11 @@ import type { ValueUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { modIncrease, modRaises, raisedValue } from '@poe2-toolkit/item-core';
 import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
-import { modFault } from './itemCheck.js';
-import type { CheckedMod } from './itemCheck.js';
+import { isText, modFault } from './itemCheck.js';
+import type { CheckedMod, CheckedText } from './itemCheck.js';
 import { resolveItem } from './resolvedItem.js';
 import type { ByIds, ResolvedItemInput } from './resolvedItem.js';
-import type { TooltipItemMod, TooltipMod, TooltipModMarks } from './types.js';
+import type { TooltipItemMod, TooltipMod, TooltipModMarks, TooltipTextMod } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
 export interface ItemMod {
@@ -34,20 +34,28 @@ export interface ItemMod {
   desecrated: boolean;
   /** Its lines are marked as not certain: by the check, where the input shows the problems. */
   uncertain: boolean;
+  /** A line of text with a type or a mark, no modifier of the data, and the tier the app gave it; `null` for a mod. */
+  unrecognised: { tier: number | null } | null;
 }
 
-/** The item's implicit and explicit mods and its enchantments, looked up, and the lines of each no mod of the data has. */
+/** A line of text beside the mods, `unrecognised` where the app gave it, not the check in place of a mod it left out. */
+export interface TextLine {
+  text: string;
+  unrecognised: boolean;
+}
+
+/** The item's implicit and explicit mods and its enchantments, looked up, and the plain text lines of each. An explicit line of text with a type or a mark is among the explicits. */
 export interface ItemMods {
   implicits: ItemMod[];
   explicits: ItemMod[];
   enchants: ItemMod[];
-  implicitTexts: string[];
-  explicitTexts: string[];
-  enchantTexts: string[];
+  implicitTexts: TextLine[];
+  explicitTexts: TextLine[];
+  enchantTexts: TextLine[];
 }
 
 /** A mod of the input, as against a text line. */
-type ModEntry = Exclude<TooltipItemMod, { text: string }>;
+type ModEntry = Exclude<TooltipItemMod, TooltipTextMod>;
 
 /** What {@link itemMods} reads of the input. */
 export type ModsInput = Pick<ResolvedItemInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'quality' | 'qualityType'>;
@@ -94,8 +102,29 @@ export function rolledValues(roll: RaisedRoll, shown: number, percent: number): 
   });
 }
 
-const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entry !== 'string' && 'text' in entry;
-const isMod = (entry: TooltipItemMod): entry is ModEntry => !isText(entry);
+const textLine = (entry: CheckedText): TextLine => ({ text: entry.text, unrecognised: entry.placeholder !== true });
+
+/** Whether an explicit is a line of text that says nothing of its place: it comes after the mods. */
+const isPlainText = (entry: TooltipItemMod): entry is TooltipTextMod =>
+  isText(entry) && entry.type === undefined && !entry.fractured && !entry.crafted && !entry.desecrated;
+
+/** An explicit line of text as a mod of its type and marks: it rolls nothing, requires no level and has its own line alone. */
+function textMod({ text, type, tier, fractured = false, crafted = false, desecrated = false }: TooltipTextMod): ItemMod {
+  return {
+    id: '',
+    mod: { name: null, generationType: type ?? '', level: 0, stats: [text], rolls: [] },
+    values: null,
+    given: null,
+    increase: 0,
+    rolled: false,
+    ranges: null,
+    fractured,
+    crafted,
+    desecrated,
+    uncertain: false,
+    unrecognised: { tier: tier ?? null },
+  };
+}
 
 /** The item's implicits as given: the base's own where the input names none. */
 function implicitsOf({ item, implicits }: ModsInput): readonly TooltipItemMod[] {
@@ -132,7 +161,7 @@ export function lookUpMod(mods: ModsInput['mods'], kind: ModKind, entry: ModEntr
   const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
   const own = values ?? fixed;
 
-  return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })), uncertain };
+  return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })), uncertain, unrecognised: null };
 }
 
 /**
@@ -145,12 +174,12 @@ export function lookUpMod(mods: ModsInput['mods'], kind: ModKind, entry: ModEntr
  */
 export function itemMods(input: ModsInput): ItemMods {
   const { mods, explicits = [], enchants = [] } = input;
-  const lookUp = (kind: ModKind) => (entry: ModEntry): ItemMod => lookUpMod(mods, kind, entry);
+  const lookUp = (kind: ModKind) => (entry: TooltipItemMod): ItemMod[] => (isText(entry) ? [] : [lookUpMod(mods, kind, entry)]);
   const own = implicitsOf(input);
   const found = {
-    implicits: own.filter(isMod).map(lookUp('implicits')),
-    explicits: explicits.filter(isMod).map(lookUp('explicits')),
-    enchants: enchants.filter(isMod).map(lookUp('enchants')),
+    implicits: own.flatMap(lookUp('implicits')),
+    explicits: explicits.flatMap((entry) => (isText(entry) && !isPlainText(entry) ? [textMod(entry)] : lookUp('explicits')(entry))),
+    enchants: enchants.flatMap(lookUp('enchants')),
   };
   const { quality = 0, qualityType } = input;
   const all = modRaises(
@@ -176,9 +205,9 @@ export function itemMods(input: ModsInput): ItemMods {
     explicits: found.explicits.map(raise('explicits')),
     // Nothing raises an enchantment: whether a kind of quality does is not known, and the mods name implicits and explicits.
     enchants: found.enchants,
-    implicitTexts: own.filter(isText).map(({ text }) => text),
-    explicitTexts: explicits.filter(isText).map(({ text }) => text),
-    enchantTexts: enchants.filter(isText).map(({ text }) => text),
+    implicitTexts: own.filter(isText).map(textLine),
+    explicitTexts: explicits.filter(isPlainText).map(textLine),
+    enchantTexts: enchants.filter(isText).map(textLine),
   };
 }
 
@@ -201,14 +230,14 @@ export interface ItemModIncreases {
 export function itemModIncreases(given: ItemModsInput): ItemModIncreases {
   const input = resolveItem(given);
   const { implicits, explicits } = itemMods(input);
-  const aligned = (entries: readonly TooltipItemMod[], found: readonly ItemMod[]): number[] => {
+  const aligned = (entries: readonly TooltipItemMod[], found: readonly ItemMod[], isLine: (entry: TooltipItemMod) => boolean): number[] => {
     const left = found.values();
 
-    // One mod was found per entry that is not a text line, in the same order.
-    return entries.map((entry) => (isText(entry) ? 0 : left.next().value!.increase));
+    // One mod was found per entry that is not such a line, in the same order.
+    return entries.map((entry) => (isLine(entry) ? 0 : left.next().value!.increase));
   };
 
-  return { implicits: aligned(implicitsOf(input), implicits), explicits: aligned(input.explicits ?? [], explicits) };
+  return { implicits: aligned(implicitsOf(input), implicits, isText), explicits: aligned(input.explicits ?? [], explicits, isPlainText) };
 }
 
 /**

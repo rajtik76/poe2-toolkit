@@ -20,7 +20,7 @@ import type { ItemFlaskProperties } from './flaskProperties.js';
 import { checkItem, UNCERTAIN_MARK } from './itemCheck.js';
 import type { CheckedItem } from './itemCheck.js';
 import { itemMods, statTotals } from './itemMods.js';
-import type { ItemMod } from './itemMods.js';
+import type { ItemMod, TextLine } from './itemMods.js';
 import { propertiesOf } from './itemProperties.js';
 import type { ItemDamage, ItemProperties, ItemValue } from './itemProperties.js';
 import { skillLines } from './itemSkillLines.js';
@@ -236,6 +236,13 @@ const radiusKinds = (mods: readonly ItemMod[]): TooltipMod['radiusPassives'][] =
 /** A line, marked where it is not certain. */
 const marked = (line: string, uncertain: boolean): string => (uncertain ? `${line}${UNCERTAIN_MARK}` : line);
 
+/** The lines of a text in its colour, their spans marked where it is no known modifier. */
+function shownLines({ text, unrecognised }: TextLine, colour: string, data: TooltipData): Line[] {
+  const lines = markupLines(text, colour, data);
+
+  return unrecognised ? lines.map((line) => line.map((span) => ({ ...span, unrecognised: true as const }))) : lines;
+}
+
 /** A line of a mod that gives it to passives in a jewel's radius: "Small Passive Skills in Radius also grant ...". */
 function inRadius(kind: TooltipMod['radiusPassives'], line: string, data: TooltipData): string {
   return kind === undefined ? line : clientString(kind === 'small' ? 'radiusSmall' : 'radiusNotable', data, line);
@@ -276,7 +283,7 @@ function inGameOrder<T extends { stat: string | undefined }>(entries: readonly T
  * @throws when a mod was given values and the input has no descriptions to render them, and for a passive a line names
  * that `passives` does not have.
  */
-export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
+export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly TextLine[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
   const { index, data } = writer;
   const rendered = renderedMods(mods, index);
   const lines = radiusKinds(mods).flatMap((kind) => {
@@ -286,14 +293,14 @@ export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: 
     // A line several mods are summed in is as certain as the least certain of them.
     const uncertain = new Set(ofKind.flatMap((entry) => (entry.uncertain && rendered.includes(entry) ? entry.mod.rolls.map(({ stat }) => stat) : [])));
     const entries = [
-      ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0], uncertain: summed.lineStatIds[i]!.some((stat) => uncertain.has(stat)) })),
-      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap((entry) => ownLines(entry.mod, index).map((own) => ({ ...own, uncertain: entry.uncertain }))),
+      ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0], uncertain: summed.lineStatIds[i]!.some((stat) => uncertain.has(stat)), unrecognised: false })),
+      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap((entry) => ownLines(entry.mod, index).map((own) => ({ ...own, uncertain: entry.uncertain, unrecognised: entry.unrecognised !== null }))),
     ];
 
-    return inGameOrder(entries, index).map((entry) => marked(inRadius(kind, entry.line, data), entry.uncertain));
+    return inGameOrder(entries, index).map((entry): TextLine => ({ text: marked(inRadius(kind, entry.line, data), entry.uncertain), unrecognised: entry.unrecognised }));
   });
 
-  return [...lines, ...texts].flatMap((line) => markupLines(line, colour, data));
+  return [...lines, ...texts].flatMap((line) => shownLines(line, colour, data));
 }
 
 /** What the game marks a desecrated mod with: the band behind its lines and the colour of its tier. */
@@ -359,7 +366,7 @@ function band(art: Exclude<keyof ItemArt, 'desecratedSymbol' | 'vaalSymbol' | 'h
 }
 
 /** The explicit mods' lines, each kind's summed and ordered on its own, then the text lines. */
-function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[]): Line[] {
+function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly TextLine[]): Line[] {
   return [
     ...kindsOf(mods).flatMap((kind) => {
       const { colour, marks } = MOD_KINDS[kind]!;
@@ -405,7 +412,7 @@ function rolledLines(entry: ItemMod, rendered: boolean, { index, passiveName, da
     }).lines
     : inGameOrder(ownLines(mod, index), index).map(({ line }) => line);
 
-  return lines.flatMap((line) => markupLines(marked(inRadius(mod.radiusPassives, line, data), entry.uncertain), colour, data));
+  return lines.flatMap((line) => shownLines({ text: marked(inRadius(mod.radiusPassives, line, data), entry.uncertain), unrecognised: entry.unrecognised !== null }, colour, data));
 }
 
 /** The mods of each mod data that have what a tier reads, kept per data: a mod without them is no rung of a ladder. */
@@ -445,7 +452,8 @@ interface ModGroup {
 
 /** "T1": a prefix's or a suffix's tier, as the game counts it. The "T" is the game's own: no text of its data holds it. */
 const tierMark = (input: ResolvedItemInput) => (entry: ItemMod): string | null => {
-  const tier = tierOf(input, entry.id);
+  // A line of text has the tier the app gave it: no data has one.
+  const tier = entry.unrecognised === null ? tierOf(input, entry.id) : entry.unrecognised.tier;
 
   return tier === null ? null : `T${tier}`;
 };
@@ -478,9 +486,9 @@ function explicitGroups(input: ResolvedItemInput, given: readonly ItemMod[]): Mo
  *
  * @throws as {@link summedLines}.
  */
-function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter, texts: readonly string[] = []): Line[] {
+function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter, texts: readonly TextLine[] = []): Line[] {
   const rendered = renderedMods(mods, writer.index);
-  const textLines = texts.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, writer.data));
+  const textLines = texts.flatMap((line) => shownLines(line, TOOLTIP_COLOURS.itemMods, writer.data));
 
   return [...groupLines(rendered, groups, writer), ...textLines];
 }
@@ -566,7 +574,7 @@ const ENCHANT_MARK = 'E';
  *
  * @throws as {@link summedLines}, and for a notable `passives` does not have.
  */
-function enchantLines(input: ResolvedItemInput, enchants: readonly ItemMod[], texts: readonly string[], writer: ModWriter): Line[] {
+function enchantLines(input: ResolvedItemInput, enchants: readonly ItemMod[], texts: readonly TextLine[], writer: ModWriter): Line[] {
   const colour = TOOLTIP_COLOURS.itemEnchants;
   const instilled = enchants.filter(({ id, mod }) => enchantmentKind(id, mod) === 'instilled');
   const mods = enchants.filter((entry) => !instilled.includes(entry));
@@ -584,7 +592,7 @@ function enchantLines(input: ResolvedItemInput, enchants: readonly ItemMod[], te
       ...notables.flatMap((line) => markedMod([line], ENCHANT_MARK, writer.data)),
       ...mods.flatMap((entry) => markedMod(rolledLines(entry, rendered.includes(entry), writer, colour), ENCHANT_MARK, writer.data)),
     ], null, writer.data),
-    ...texts.flatMap((line) => markupLines(line, colour, writer.data)),
+    ...texts.flatMap((line) => shownLines(line, colour, writer.data)),
   ];
 }
 
