@@ -286,6 +286,11 @@ const lines = mod.statsMarkup.flatMap((line) => markupLines(line, TOOLTIP_COLOUR
 }
 ```
 
+Give the sizes you set yourself (the text, header, tabs, icon, pin, separator, bands, widths and the popup's gap) as one
+length in `px` or `rem`, a zero with its unit (`0px`): one in `em` follows the text, which is scaled already, and would be scaled twice.
+`--poe2-tooltip-title-padding`, `--poe2-tooltip-border-outset`, `--poe2-tooltip-underline-offset` and `--poe2-tooltip-underline-thickness`
+are the other way round: used as they are set, so give them in `em` and they follow the text. `--poe2-tooltip-title-size` takes either.
+
 The text is set at that size, so it stays sharp, and the popups keep to the window. `TooltipText` keeps the page's size, its popups follow the scale.
 
 ## Styling
@@ -309,7 +314,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-title-size` | `1.2em`; set it per `[data-frame]` to size a notable's title as the game does |
 | `--poe2-tooltip-max-width` | `32em`, the widest a tooltip gets before its lines wrap: a gem's, an item's (a jewel's line on how it is used wraps, as in the game) |
 | `--poe2-tooltip-background-size` | `80% auto`, the art behind a gem's tooltip, from its top right corner |
-| `--poe2-tooltip-separator-height` | `0.49em`, as on the game's items, the separator art between sections: give a length in `px` |
+| `--poe2-tooltip-separator-height` | `0.49em`, as on the game's items, the separator art between sections |
 | `--poe2-tooltip-icon-size` | `3em`, a gem's icon by its title |
 | `--poe2-tooltip-tab-height` | `1.6em`, a tab drawn with the game's corners and strip |
 | `--poe2-tooltip-tab-line-height` | `3px`, the game's line a row of tabs stands on |

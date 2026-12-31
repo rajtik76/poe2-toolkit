@@ -102,13 +102,16 @@ function render(tooltip: Tooltip, extra: { className?: string; children?: React.
 
 const q = (selector: string): HTMLElement => host.querySelector(selector) as HTMLElement;
 
+/** A size the app may set, scaled: the default in em has the scale taken out, as the text it follows is scaled. */
+const sized = (name: string, size: string): string => `calc(var(--poe2-tooltip-${name}, calc(${size} / var(--poe2-tooltip-scale, 1))) * var(--poe2-tooltip-scale, 1))`;
+
 describe('TooltipView for a gem', () => {
   it('draws the one-image header with the title and subtitle on it, and the art behind the tooltip', () => {
     render(GEM);
 
     expect(q('.poe2-tooltip').dataset['frame']).toBe('gem');
     expect(q('.poe2-tooltip').style.backgroundImage).toBe('url("/art/Art/GemHoverImageArc.png")');
-    expect(q('.poe2-tooltip').style.maxWidth).toBe('var(--poe2-tooltip-max-width, 32em)');
+    expect(q('.poe2-tooltip').style.maxWidth).toBe(sized('max-width', '32em'));
     expect(q('.poe2-tooltip__header').style.backgroundImage).toBe('url("/art/gem-title.png")');
     expect(q('.poe2-tooltip__header > img')).toBeNull();
     expect(q('.poe2-tooltip__title').textContent).toBe('Arc');
@@ -295,7 +298,7 @@ describe('TooltipView for a gem', () => {
     expect([groupBand.style.left, groupBand.style.zIndex, (mod.firstElementChild as HTMLElement).style.right]).toEqual(['-1em', '1', '-1em']);
     expect(q('.poe2-tooltip__edge--right').style.top).toBe('50%');
     // The dark band is narrower than a desecrated mod's.
-    expect([groupBand, desecrated.firstElementChild as HTMLElement].map((end) => end.style.width)).toEqual(['var(--poe2-tooltip-mod-band-width, 3em)', 'var(--poe2-tooltip-band-width, 5em)']);
+    expect([groupBand, desecrated.firstElementChild as HTMLElement].map((end) => end.style.width)).toEqual([sized('mod-band-width', '3em'), sized('band-width', '5em')]);
     // Every line of the group keeps the labels' margin and has its text over the band; no label has a box of its own there.
     expect([first, second, desecrated, plain].map((element) => element.style.paddingInline)).toEqual(['3.5em', '3.5em', '3.5em', '']);
     expect([first, second, desecrated].map((element) => (element.lastElementChild as HTMLElement).style.position)).toEqual(['relative', 'relative', 'relative']);
@@ -485,7 +488,7 @@ describe('TooltipView', () => {
 
     expect(q('.poe2-tooltip').dataset['frame']).toBe('notable');
     // Every tooltip wraps its lines past its widest, not only a gem's: a jewel's line on how it is used.
-    expect(q('.poe2-tooltip').style.maxWidth).toBe('var(--poe2-tooltip-max-width, 32em)');
+    expect(q('.poe2-tooltip').style.maxWidth).toBe(sized('max-width', '32em'));
     expect([...host.querySelectorAll('.poe2-tooltip__header > img')].map((img) => img.getAttribute('src'))).toEqual([
       '/art/notable-left.png',
       '/art/notable-right.png',
@@ -495,7 +498,7 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip__header div').style.margin).toBe('0px -1px');
     expect([...host.querySelectorAll<HTMLElement>('.poe2-tooltip__header > img')].map((img) => img.style.zIndex)).toEqual(['1', '1']);
     expect(q('.poe2-tooltip__title').textContent).toBe('Heavy Blow');
-    expect(q('.poe2-tooltip__title').style.fontSize).toBe('var(--poe2-tooltip-title-size, 1.2em)');
+    expect(q('.poe2-tooltip__title').style.fontSize).toBe('calc(var(--poe2-tooltip-title-size, 1.2em) * var(--poe2-tooltip-scale, 1))');
   });
 
   it("draws an item's two-line title in the header made for two: a rare's name over its base", () => {
@@ -638,7 +641,7 @@ describe('TooltipView', () => {
     expect(popup.style.left).toBe('-284px');
     expect(popup.style.bottom).toBe('100%');
     expect(popup.style.top).toBe('auto');
-    expect(popup.style.marginBottom).toBe('var(--poe2-tooltip-popup-gap, 4px)');
+    expect(popup.style.marginBottom).toBe('calc(var(--poe2-tooltip-popup-gap, 4px) * var(--poe2-tooltip-scale, 1))');
   });
 
   it('holds a popup to the width of a narrower area, at its left edge', () => {
@@ -776,7 +779,13 @@ describe('the scale of a tooltip', () => {
 
     expect(q('.poe2-tooltip').style.fontSize).toBe(`calc(var(--poe2-tooltip-font-size, 1em) * ${SCALE})`);
     expect(q('.poe2-tooltip__header').style.minHeight).toBe(`calc(var(--poe2-tooltip-header-height, 44px) * ${SCALE})`);
-    expect(q('.poe2-tooltip__separator').style.height).toBe(`calc(var(--poe2-tooltip-separator-height, calc(0.49em / ${SCALE})) * ${SCALE})`);
+    expect(q('.poe2-tooltip__separator').style.height).toBe(sized('separator-height', '0.49em'));
+  });
+
+  it("sizes a title set in em once: its box has the text's size before the scale", () => {
+    render(GEM);
+
+    expect(q('.poe2-tooltip__title').parentElement!.style.fontSize).toBe('calc(1em / var(--poe2-tooltip-scale, 1))');
   });
 
   it('leaves the size of a popup to the tooltip in it, which scales itself', () => {

@@ -578,6 +578,17 @@ function Anointment({ items, artUrl }: { items: AnointmentItem[]; artUrl: Toolti
 }
 
 /** A header drawn as one image: the title on its left, the subtitle under it (a gem's). */
+/** A title's line, in a box with the text's size before the scale: the app's title size is right in `em` as in `px`. */
+function Title({ className, style, children }: { className?: string; style?: CSSProperties; children: ReactNode }) {
+  return (
+    <div style={UNSCALED}>
+      <div className={className ? `poe2-tooltip__title ${className}` : 'poe2-tooltip__title'} style={{ ...TITLE, ...style }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function Banner({ tooltip, banner, data, artUrl }: { tooltip: Tooltip; banner: string; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
   return (
     <div className="poe2-tooltip__header" style={{ ...BANNER, backgroundImage: `url("${artUrl(banner)}")` }}>
@@ -587,9 +598,9 @@ function Banner({ tooltip, banner, data, artUrl }: { tooltip: Tooltip; banner: s
         </span>
       )}
       <div>
-        <div className="poe2-tooltip__title" style={{ ...TITLE, justifyContent: 'flex-start' }}>
+        <Title style={{ justifyContent: 'flex-start' }}>
           <LineView line={tooltip.title} data={data} artUrl={artUrl} style={TITLE_LINE} />
-        </div>
+        </Title>
         {tooltip.subtitle && (
           <div className="poe2-tooltip__subtitle">
             <LineView line={tooltip.subtitle} data={data} artUrl={artUrl} />
@@ -602,10 +613,10 @@ function Banner({ tooltip, banner, data, artUrl }: { tooltip: Tooltip; banner: s
 
 function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
   const title = (
-    <div className="poe2-tooltip__title" style={TITLE}>
+    <Title>
       <LineView line={tooltip.title} data={data} artUrl={artUrl} style={CENTRED_TITLE_LINE} />
       {tooltip.anointment.length > 0 && <Anointment items={tooltip.anointment} artUrl={artUrl} />}
-    </div>
+    </Title>
   );
 
   if (!tooltip.header) {
@@ -615,9 +626,9 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   const { left, middle, right } = tooltip.header;
   // A second line under the title, in the header made for two: a rare item's base under its name.
   const second = tooltip.subtitle && (
-    <div className="poe2-tooltip__title poe2-tooltip__subtitle" style={TITLE}>
+    <Title className="poe2-tooltip__subtitle">
       <LineView line={tooltip.subtitle} data={data} artUrl={artUrl} style={CENTRED_TITLE_LINE} />
-    </div>
+    </Title>
   );
 
   return (
@@ -809,6 +820,12 @@ function PopupLink({ word: shownWord, popup: content, className = 'poe2-tooltip_
   );
 }
 
+/** A size of a tooltip at the app's `--poe2-tooltip-scale`: a length in `px` or `rem`, as `em` follows the text, which is scaled already. */
+const scaled = (size: string): string => `calc(${size} * var(--poe2-tooltip-scale, 1))`;
+
+/** A size the app may set, at the scale. Its default is in `em`, which the scale is taken out of first. */
+const scaledOr = (variable: string, size: string): string => scaled(`var(${variable}, calc(${size} / var(--poe2-tooltip-scale, 1)))`);
+
 /**
  * An underline as the game draws it: further below the letters than a browser's own (on the game's tooltips about a
  * quarter of a capital's height below the baseline) and as thick as two pixels of the game's text.
@@ -828,8 +845,6 @@ function spanStyle(span: Span, data: TooltipData): CSSProperties {
   };
 }
 
-/** A size of a tooltip at the app's `--poe2-tooltip-scale`. What is in `em` follows the text, which is scaled already. */
-const scaled = (size: string): string => `calc(${size} * var(--poe2-tooltip-scale, 1))`;
 
 /** The game's text, as a tooltip and a TooltipText set it. */
 const TEXT: CSSProperties = {
@@ -860,7 +875,7 @@ function lineHeightOf({ frame }: Tooltip): string | number {
 const ROOT: CSSProperties = {
   ...TEXT,
   position: 'relative',
-  maxWidth: 'var(--poe2-tooltip-max-width, 32em)',
+  maxWidth: scaledOr('--poe2-tooltip-max-width', '32em'),
   background: 'var(--poe2-tooltip-background, rgba(0, 0, 0, 0.85))',
 };
 
@@ -963,12 +978,14 @@ const MIDDLE: CSSProperties = {
 
 const BELOW: PopupPlacement = { shiftX: 0, above: false };
 
+const UNSCALED: CSSProperties = { fontSize: 'calc(1em / var(--poe2-tooltip-scale, 1))' };
+
 const TITLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   gap: '0.6em',
-  fontSize: 'var(--poe2-tooltip-title-size, 1.2em)',
+  fontSize: scaled('var(--poe2-tooltip-title-size, 1.2em)'),
 };
 
 /**
@@ -1164,10 +1181,10 @@ const BAND_END: CSSProperties = {
 };
 
 /** 140 units wide on a line of 33 in the game's screenshots, 4.23 times the height of an item's line. */
-const BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-band-width, 5em)' };
+const BAND_WIDTH: CSSProperties = { width: scaledOr('--poe2-tooltip-band-width', '5em') };
 
 /** The dark band of every mod: 84 units on the same line. */
-const MOD_BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-mod-band-width, 3em)' };
+const MOD_BAND_WIDTH: CSSProperties = { width: scaledOr('--poe2-tooltip-mod-band-width', '3em') };
 
 /** The left end is the right one turned by half a turn, not mirrored: its ornament is at the bottom, as in the game. */
 const BAND_LEFT: CSSProperties = { ...BAND_END, left: '-1em', transform: 'rotate(180deg)' };
@@ -1232,8 +1249,8 @@ const ICON: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   flexShrink: 0,
-  width: 'var(--poe2-tooltip-icon-size, 3em)',
-  height: 'var(--poe2-tooltip-icon-size, 3em)',
+  width: scaledOr('--poe2-tooltip-icon-size', '3em'),
+  height: scaledOr('--poe2-tooltip-icon-size', '3em'),
   backgroundSize: '100% 100%',
 };
 
@@ -1256,7 +1273,7 @@ const TABLIST: CSSProperties = {
 const TAB: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'stretch',
-  height: 'var(--poe2-tooltip-tab-height, 1.6em)',
+  height: scaledOr('--poe2-tooltip-tab-height', '1.6em'),
   padding: 0,
   border: 0,
   font: 'inherit',
@@ -1279,10 +1296,10 @@ const TAB_LABEL: CSSProperties = {
 
 /**
  * The art between two sections. On an item it is all there is between them, measured on nine of the game's (1.0.1.2.2): 12.4 px
- * at a text of 25. The default is in the text's size, which is scaled already.
+ * at a text of 25.
  */
 const SEPARATOR: CSSProperties = {
-  height: scaled('var(--poe2-tooltip-separator-height, calc(0.49em / var(--poe2-tooltip-scale, 1)))'),
+  height: scaledOr('--poe2-tooltip-separator-height', '0.49em'),
   backgroundSize: 'contain',
   backgroundPosition: 'center',
   backgroundRepeat: 'no-repeat',
@@ -1313,7 +1330,7 @@ const POPUP: CSSProperties = {
   maxWidth: `min(${scaled('var(--poe2-tooltip-popup-width, 28em)')}, calc(100vw - ${2 * EDGE_MARGIN}px))`,
   whiteSpace: 'normal',
   // A gap from the word, so a tap on the text beside it does not land on the popup.
-  marginTop: 'var(--poe2-tooltip-popup-gap, 4px)',
+  marginTop: scaled('var(--poe2-tooltip-popup-gap, 4px)'),
   // The popup covers the tooltip's own text, a nested one another popup's: its background is opaque, unless the app sets one.
   ['--poe2-tooltip-background' as string]: 'var(--poe2-tooltip-popup-background, #000)',
 };
@@ -1322,5 +1339,5 @@ const POPUP_ABOVE: CSSProperties = {
   top: 'auto',
   bottom: '100%',
   marginTop: 0,
-  marginBottom: 'var(--poe2-tooltip-popup-gap, 4px)',
+  marginBottom: scaled('var(--poe2-tooltip-popup-gap, 4px)'),
 };
