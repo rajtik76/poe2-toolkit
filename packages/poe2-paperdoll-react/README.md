@@ -99,8 +99,9 @@ export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemIns
   is the empty ring with the augment's socket art over it (paperdoll-scene's
   `art`: what the game shows); an augment whose art is not known shows the
   ring alone. An empty socket is drawn and takes no pointer; a socket with an
-  augment takes it 8 reference pixels past its ring (`SOCKET_REACH`), so a rune
-  is not lost by a pixel off it.
+  augment or a jewel takes it on its round ring alone, so between the sockets the
+  pointer is on the item. Where the main pointer is a finger (`(pointer: coarse)`),
+  8 reference pixels past the ring too (`SOCKET_REACH`).
 - The button of the runes on the body, where the scene has them (`scene.tattoos`), in the
   game's frame, which lights up under the pointer. It opens
   their panel over the doll (`.poe2-tattoos-modal`, `--poe2-tattoos-backdrop`), nearly as

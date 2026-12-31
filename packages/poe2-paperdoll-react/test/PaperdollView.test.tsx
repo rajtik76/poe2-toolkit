@@ -6,6 +6,7 @@ import { POPUP_CLOSE_DELAY } from '@poe2-toolkit/tooltip-react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PaperdollView, SOCKET_REACH, TattooPanel } from '../src/index.js';
@@ -197,14 +198,41 @@ describe('PaperdollView', () => {
     // The item's button is its whole slot.
     expect([button('Iron Hat').style.left, button('Iron Hat').style.width]).toEqual(['408px', '156px']);
     expect(button('Crown of Eyes').querySelector('img')).toBeNull();
-    // An empty socket is no button: there is nothing to show. One with an augment takes the pointer past its ring.
+    // An empty socket is no button: there is nothing to show.
     expect(host.querySelectorAll('button.poe2-paperdoll-socket')).toHaveLength(2);
-    expect([button('Fire Rune').style.left, button('Fire Rune').style.width, button('Fire Rune').style.padding]).toEqual([
-      `${400 - SOCKET_REACH}px`,
-      `${62 + 2 * SOCKET_REACH}px`,
-      `${SOCKET_REACH}px`,
-    ]);
     expect(host.querySelector('img.poe2-paperdoll-other')!.getAttribute('alt')).toBe('Bow');
+  });
+
+  it('takes a mouse on the round ring of a socket alone, a finger past it, and follows a change of the pointer', () => {
+    const boxes = () => ['Fire Rune', 'Ruby'].map((name) => (({ left, width, padding, borderRadius }) => [left, width, padding, borderRadius])(button(name).style));
+    const mouse = [['400px', '62px', '0px', '50%'], ['730px', '62px', '0px', '50%']];
+    const finger = [400, 730].map((x) => [`${x - SOCKET_REACH}px`, `${62 + 2 * SOCKET_REACH}px`, `${SOCKET_REACH}px`, '50%']);
+
+    // No matchMedia at all: a mouse.
+    draw();
+    expect(boxes()).toEqual(mouse);
+    // The art's square corners are not the socket's.
+    expect((button('Fire Rune').firstElementChild as HTMLElement).style.pointerEvents).toBe('none');
+    act(() => root.unmount());
+    root = createRoot(host);
+
+    const query = Object.assign(new EventTarget(), { matches: true });
+
+    vi.stubGlobal('matchMedia', () => query);
+    draw();
+    expect(boxes()).toEqual(finger);
+    act(() => {
+      query.matches = false;
+      query.dispatchEvent(new Event('change'));
+    });
+    expect(boxes()).toEqual(mouse);
+    act(() => root.unmount());
+    root = createRoot(host);
+    vi.unstubAllGlobals();
+  });
+
+  it('is drawn on a server as for a mouse', () => {
+    expect(renderToString(<PaperdollView scene={SCENE} artUrl={url} />)).toContain('left:400px;top:100px;width:62px;height:62px;padding:0');
   });
 
   it("draws the 4K art and the view's own width when asked", () => {

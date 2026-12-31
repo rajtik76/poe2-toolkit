@@ -11,6 +11,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An item and a jewel are read out by their names, not their ids (#182).
 - A socket and a rune on the body are read out by the augment's name, not its key, which is the game's id now (#182).
 
+### Fixed
+
+- A socket no longer takes the mouse past its ring: the squares round the sockets left almost nothing of an item with four
+  runes to open its tooltip from. It is round now, for a jewel socket too, and reaches 8 reference pixels further
+  (`SOCKET_REACH`) only where the main pointer is a finger.
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

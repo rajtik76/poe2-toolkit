@@ -15,7 +15,7 @@ import type { DollArt, DollBox, DollTattooButton, PaperdollScene, SceneItem, Sce
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
 import type { HoverTooltipLook, HoverTooltipProps, Rect } from '@poe2-toolkit/tooltip-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { TattooModal } from './TattooModal.js';
@@ -90,12 +90,32 @@ function Art({ art, hiRes, artUrl, box }: { art: DollArt; hiRes: boolean; artUrl
   return <img className="poe2-paperdoll-art" src={artUrl(hiRes ? art.image4k : art.image)} alt="" draggable={false} style={placed(box)} />;
 }
 
-/** How far past a socket's ring, in reference pixels, the pointer still is on it: a rune is not lost by a pixel off it. */
+/** How far past a socket's ring, in reference pixels, a finger still is on it. A mouse is on the ring alone, which leaves it the item under the sockets. */
 export const SOCKET_REACH = 8;
 
 /** A socket's box widened by its reach. */
 function reach(box: DollBox): DollBox {
   return { x: box.x - SOCKET_REACH, y: box.y - SOCKET_REACH, width: box.width + 2 * SOCKET_REACH, height: box.height + 2 * SOCKET_REACH };
+}
+
+const COARSE_POINTER = '(pointer: coarse)';
+
+/** No `matchMedia` (jsdom) reads as a mouse. */
+function onPointerChange(changed: () => void): () => void {
+  const query = window.matchMedia?.(COARSE_POINTER);
+
+  query?.addEventListener('change', changed);
+
+  return () => query?.removeEventListener('change', changed);
+}
+
+/** Whether the main pointer is a finger, as it is now: a tablet given a mouse changes it. On a server, a mouse. */
+function useCoarsePointer(): boolean {
+  return useSyncExternalStore(
+    onPointerChange,
+    () => window.matchMedia?.(COARSE_POINTER).matches ?? false,
+    () => false,
+  );
 }
 
 /** What a tooltip is about, in the root's pixels (the view's top left its origin): an item's slot, or a socket's reach. */
@@ -156,18 +176,7 @@ function JewelSockets({ item, artUrl, hover }: { item: SceneItem; artUrl: (refer
         <SocketArt socket={socket} artUrl={artUrl} />
       </span>
     ) : (
-      <button
-        key={index}
-        type="button"
-        className="poe2-paperdoll-jewel"
-        aria-label={socket.name!}
-        style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
-        {...hover(index, socket)}
-      >
-        <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
-          <SocketArt socket={socket} artUrl={artUrl} />
-        </span>
-      </button>
+      <SocketButton key={index} className="poe2-paperdoll-jewel" socket={socket} artUrl={artUrl} hover={hover(index, socket)} />
     ),
   );
 }
@@ -186,6 +195,28 @@ function SocketArt({ socket, artUrl }: { socket: Pick<SceneSocket | SceneJewelSo
       <img src={artUrl(socket.ring)} alt="" draggable={false} style={fill} />
       {socket.art !== null && <img src={artUrl(socket.art)} alt="" draggable={false} style={fill} />}
     </>
+  );
+}
+
+/**
+ * A socket with an augment or a jewel in it: round as its ring is, so the pointer between two sockets is on the item. The
+ * art in it takes no pointer, as its square corners would.
+ */
+function SocketButton({ className, socket, artUrl, hover }: { className: string; socket: SceneSocket | SceneJewelSocket; artUrl: (reference: string) => string; hover: HoverProps }) {
+  const coarse = useCoarsePointer();
+
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={socket.name!}
+      style={{ ...placed(coarse ? reach(socket) : socket), padding: coarse ? SOCKET_REACH : 0, border: 0, borderRadius: '50%', background: 'none', boxSizing: 'border-box' }}
+      {...hover}
+    >
+      <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }}>
+        <SocketArt socket={socket} artUrl={artUrl} />
+      </span>
+    </button>
   );
 }
 
@@ -314,18 +345,13 @@ export function PaperdollView({
                           <SocketArt socket={socket} artUrl={artUrl} />
                         </span>
                       ) : (
-                        <button
+                        <SocketButton
                           key={index}
-                          type="button"
                           className="poe2-paperdoll-socket"
-                          aria-label={socket.name!}
-                          style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
-                          {...hover({ slot: slot.id, socket: index }, { kind: 'augment', slot: slot.id, item, socket, index })}
-                        >
-                          <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
-                            <SocketArt socket={socket} artUrl={artUrl} />
-                          </span>
-                        </button>
+                          socket={socket}
+                          artUrl={artUrl}
+                          hover={hover({ slot: slot.id, socket: index }, { kind: 'augment', slot: slot.id, item, socket, index })}
+                        />
                       ),
                     )}
                     <JewelSockets
