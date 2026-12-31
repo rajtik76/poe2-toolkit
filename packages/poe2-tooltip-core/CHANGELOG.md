@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The numbers of a gem's stat lines have the line's blue, as in the game, not the white of the rows' values (#151). A range
+  in them keeps its hyphen, "(8-81)".
 - The critical hit chance of a weapon that "Bifurcates Critical Hits" is written twice, "9.02%, 9.02%", as in the game (#154).
 - The advanced view shows the lines of a mod without values in the game's order, as the usual view does (#146).
 - The advanced view writes a range in the order of the roll's ends, as the game does (#138): "12(15-10)% reduced Charm

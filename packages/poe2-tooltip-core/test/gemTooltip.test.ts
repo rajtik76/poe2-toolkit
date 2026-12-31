@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildTooltip, clientString, TOOLTIP_COLOURS } from '../src/index.js';
+import { buildTooltip, clientString, markupLines, pickNumbers, TOOLTIP_COLOURS } from '../src/index.js';
 import type { Line, Tooltip, TooltipData, TooltipInput, TooltipTab } from '../src/index.js';
 import { DATA, gem, granted, level, range, scaling } from './fixture.js';
 
@@ -95,9 +95,9 @@ describe('buildTooltip for a gem', () => {
         'Requires: {Level }{(1}\u2014{90)}{, }{(0}\u2014{157)}{ Int}',
       ],
       ['[Hits] enemies.'],
-      ['Deals {(1}\u2014{31)} to {(20}\u2014{585)} Lightning Damage', 'Two\nlines'],
+      ['Deals (1-31) to (20-585) Lightning Damage', 'Two\nlines'],
       ['{Additional Effects From Quality:}'],
-      ['Chains +{(0}\u2014{2)} times'],
+      ['Chains +(0-2) times'],
       ['Old', 'words'],
       ['Skills can be managed in the Skills Panel.'],
     ]);
@@ -149,10 +149,10 @@ describe('buildTooltip for a gem', () => {
     expect(sections(at5).slice(0, 3)).toEqual([
       ['Lightning, Chaining', 'Level: {5}', 'Cost: {14}{ Mana}', 'Cast Time: {1.10}{s}', '[Critical Hit] Chance: {9.00}{%}', 'Requires: {Level }{14}{, }{28}{ Int}'],
       ['[Hits] enemies.'],
-      ['Deals {3} to {59} Lightning Damage'],
+      ['Deals 3 to 59 Lightning Damage'],
     ]);
-    expect(sections(at5)[4]).toEqual(['[Chains] +{(0}\u2014{2)} times']);
-    expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 3 }))[2]).toEqual(['Deals {1} to {20} Lightning Damage', '[Chains] {5} times']);
+    expect(sections(at5)[4]).toEqual(['[Chains] +(0-2) times']);
+    expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 3 }))[2]).toEqual(['Deals 1 to 20 Lightning Damage', '[Chains] 5 times']);
     expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 0 }))[0]).toContain('Level: {1}');
   });
 
@@ -180,26 +180,26 @@ describe('buildTooltip for a gem', () => {
     it("adds the bonus into the skill's own line, after the others where it has none, under the quality's row", () => {
       expect(storm({ level: 5, quality: 20 })).toEqual([
         ['Level: {5}', 'Quality: +20%', 'Cost: {5}{ Mana}'],
-        ['First', '{7} Chains', 'Last', '{4} Bolts'],
+        ['First', '7 Chains', 'Last', '4 Bolts'],
         ['Skills can be managed in the Skills Panel.'],
       ]);
       expect(gemTip({ gem: gem(), scaling: STORM, level: 5, quality: 20 }).sections[0]![1]!.at(-1)).toEqual({ text: '+20%', colour: TOOLTIP_COLOURS.gemStats });
     });
 
     it('shows no row and no bonus at 0 quality, but in the advanced view, the bonus on its own with its range', () => {
-      expect(storm({ level: 5, quality: 0 })).toEqual([['Level: {5}', 'Cost: {5}{ Mana}'], ['First', '{5} Chains', 'Last'], ['Skills can be managed in the Skills Panel.']]);
+      expect(storm({ level: 5, quality: 0 })).toEqual([['Level: {5}', 'Cost: {5}{ Mana}'], ['First', '5 Chains', 'Last'], ['Skills can be managed in the Skills Panel.']]);
       expect(storm({ level: 5, quality: 0, advanced: true }).slice(1, 4)).toEqual([
-        ['First', '{5} Chains', 'Last'],
+        ['First', '5 Chains', 'Last'],
         ['{Additional Effects From Quality:}'],
-        ['{+0}{(0}\u2014{2)} Chains', '{+0}{(0}\u2014{4)} Bolts'],
+        ['+0(0-2) Chains', '+0(0-4) Bolts'],
       ]);
-      expect(storm({ level: 5, quality: 23, advanced: true })[3]).toEqual(['{+2}{(0}\u2014{2)} Chains', '{+4}{(0}\u2014{4)} Bolts']);
+      expect(storm({ level: 5, quality: 23, advanced: true })[3]).toEqual(['+2(0-2) Chains', '+4(0-4) Bolts']);
     });
 
     it('shows the bonus on its own over the level range, whose lines are ranges', () => {
-      expect(storm({ quality: 20 }).slice(1, 4)).toEqual([['First', '{(4}\u2014{5)} Chains', 'Last'], ['{Additional Effects From Quality:}'], ['{+2}{(0}\u2014{2)} Chains', '{+4}{(0}\u2014{4)} Bolts']]);
+      expect(storm({ quality: 20 }).slice(1, 4)).toEqual([['First', '(4-5) Chains', 'Last'], ['{Additional Effects From Quality:}'], ['+2(0-2) Chains', '+4(0-4) Bolts']]);
       // A skill of one level.
-      expect(sections(gemTip({ gem: gem(), scaling: scaling({ levels: [level(1)], qualityBonuses: [bonus(0, 'bolts', 'Bolts', 200)] }), quality: 20 }))[2]).toEqual(['{+4}{(0}\u2014{4)} Bolts']);
+      expect(sections(gemTip({ gem: gem(), scaling: scaling({ levels: [level(1)], qualityBonuses: [bonus(0, 'bolts', 'Bolts', 200)] }), quality: 20 }))[2]).toEqual(['+4(0-4) Bolts']);
     });
 
     it("works at the level corruption changed, and requires what the gem's own does", () => {
@@ -207,7 +207,7 @@ describe('buildTooltip for a gem', () => {
 
       expect(storm({ level: 5, levelFromCorruption: -1, corrupted: true, requirement, quality: 20 })).toEqual([
         ['Level: 4', '{5 Levels from Gem (Max)}', '-1 Level from Corruption', 'Quality: +20%', 'Cost: {4}{ Mana}', 'Requires: {Level }{14}'],
-        ['First', '{6} Chains', 'Last', '{4} Bolts'],
+        ['First', '6 Chains', 'Last', '4 Bolts'],
         ['Corrupted'],
         ['Skills can be managed in the Skills Panel.'],
       ]);
@@ -257,16 +257,16 @@ describe('buildTooltip for a gem', () => {
       });
 
       expect(gemTip({ gem: gem({ name: 'Own' }), scaling: sets, level: 1, quality: 20 }).tabs?.map(tabText)).toEqual([
-        { label: 'Own', sections: [], tabs: [{ label: 'Own', sections: [['One']] }, { label: 'Second', sections: [['Two', '{4} Bolts']] }] },
-        { label: 'More', sections: [['Three', '{2} Chains']] },
+        { label: 'Own', sections: [], tabs: [{ label: 'Own', sections: [['One']] }, { label: 'Second', sections: [['Two', '4 Bolts']] }] },
+        { label: 'More', sections: [['Three', '2 Chains']] },
       ]);
 
       // On its own it is under the tab of the set too, and after the tabs nothing.
       const alone = gemTip({ gem: gem({ name: 'Own' }), scaling: sets, level: 1, quality: 20, advanced: true });
 
       expect(alone.tabs?.map(tabText)).toEqual([
-        { label: 'Own', sections: [], tabs: [{ label: 'Own', sections: [['One']] }, { label: 'Second', sections: [['Two'], ['{Additional Effects From Quality:}'], ['{+4}{(0}\u2014{4)} Bolts']] }] },
-        { label: 'More', sections: [['Three'], ['{Additional Effects From Quality:}'], ['{+2}{(0}\u2014{2)} Chains']] },
+        { label: 'Own', sections: [], tabs: [{ label: 'Own', sections: [['One']] }, { label: 'Second', sections: [['Two'], ['{Additional Effects From Quality:}'], ['+4(0-4) Bolts']] }] },
+        { label: 'More', sections: [['Three'], ['{Additional Effects From Quality:}'], ['+2(0-2) Chains']] },
       ]);
       expect(sections(alone).at(-1)).toEqual(['Skills can be managed in the Skills Panel.']);
       expect(sections(alone).flat()).not.toContain('{Additional Effects From Quality:}');
@@ -284,8 +284,8 @@ describe('buildTooltip for a gem', () => {
       };
       const at = (lines: string[]) => sections(gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { stats: lines.map((text) => ({ text })) })], qualityBonuses: [both] }), level: 1, quality: 20 }))[1];
 
-      expect(at(['One Chain', 'Between', 'One Fork'])).toEqual(['{3} Chains', 'Between']);
-      expect(at(['Between'])).toEqual(['Between', '{3} Chains']);
+      expect(at(['One Chain', 'Between', 'One Fork'])).toEqual(['3 Chains', 'Between']);
+      expect(at(['Between'])).toEqual(['Between', '3 Chains']);
     });
 
     it('throws for gem data from before the bonus was given as data, and shows a gem without a bonus as it is', () => {
@@ -301,7 +301,7 @@ describe('buildTooltip for a gem', () => {
   it('shows a skill with one level and no range at that level, with no level row', () => {
     const tooltip = gemTip({ gem: gem({ name: 'One', description: 'Plain.' }), scaling: scaling({ levels: [level(1, { castTime: 0.5 })], qualityRange: ['+(0-10)% more'] }) });
 
-    expect(sections(tooltip)).toEqual([['Cast Time: {0.50}{s}'], ['Plain.'], ['{Additional Effects From Quality:}'], ['+{(0}\u2014{10)}% more'], ['Skills can be managed in the Skills Panel.']]);
+    expect(sections(tooltip)).toEqual([['Cast Time: {0.50}{s}'], ['Plain.'], ['{Additional Effects From Quality:}'], ['+(0-10)% more'], ['Skills can be managed in the Skills Panel.']]);
   });
 
   it('shows a gem with no scaling by its own fields alone, and a level asked for', () => {
@@ -530,7 +530,7 @@ describe('buildTooltip for a gem', () => {
     expect(sections(tooltip)).toEqual([
       ['Supported', 'Set line'],
       ['{Additional Effects From Quality:}'],
-      ['Wave +{(0}\u2014{1)}'],
+      ['Wave +(0-1)'],
       ['Skills can be managed in the Skills Panel.'],
     ]);
     expect(tooltip.tabsAt).toBe(0);
@@ -621,20 +621,19 @@ describe('buildTooltip for a gem', () => {
     expect(tooltip.sections[0]![0]).toEqual([
       { text: 'Grows (', colour: 'magic' },
       { text: '', colour: 'magic', image: 'Art/SupportContextTriggerSpell' },
-      { text: ') ', colour: 'magic' },
-      { text: '2', colour: TOOLTIP_COLOURS.gemValue },
+      { text: ') 2', colour: 'magic' },
     ]);
   });
 
   it('picks out negative ranges and signed numbers, and leaves a linked word whole', () => {
-    const tooltip = gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { stats: [{ text: '(-49--35)% to +2 Hit 3', markup: '(-49--35)% to +2 [Hit|Hit 3]' }] })] }) });
+    const [line] = markupLines('(-49--35)% to +2 [Hit|Hit 3]', 'magic', DATA);
 
-    expect(tooltip.sections[0]![0]).toEqual([
-      { text: '(-49', colour: TOOLTIP_COLOURS.gemValue },
-      { text: '\u2014', colour: TOOLTIP_COLOURS.gemMuted },
-      { text: '-35)', colour: TOOLTIP_COLOURS.gemValue },
+    expect(pickNumbers(line!, { value: 'value', dash: 'dash' })).toEqual([
+      { text: '(-49', colour: 'value' },
+      { text: '\u2014', colour: 'dash' },
+      { text: '-35)', colour: 'value' },
       { text: '% to ', colour: 'magic' },
-      { text: '+2', colour: TOOLTIP_COLOURS.gemValue },
+      { text: '+2', colour: 'value' },
       { text: ' ', colour: 'magic' },
       { text: 'Hit 3', colour: 'magic', keyword: 'Hit' },
     ]);

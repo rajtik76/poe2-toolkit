@@ -399,11 +399,10 @@ function weaponRow(requirement: TooltipWeaponRequirement | null, data: TooltipDa
     : [];
 }
 
-/** One line per stat. A stat the game words over two lines keeps its line break in a span: it is one line on one band. */
+/** One line per stat, its numbers in the line's own colour as the game has them. A stat the game words over two lines keeps its line break in a span: it is one line on one band. */
 function statLines(lines: string[], data: TooltipData): Line[] {
   return lines.map((stat) =>
     markupLines(stat, TOOLTIP_COLOURS.gemStats, data)
-      .map((line) => pickNumbers(line, NUMBERS))
       .reduce((joined, line) => [...joined, { text: '\n', colour: TOOLTIP_COLOURS.gemStats }, ...line]));
 }
 

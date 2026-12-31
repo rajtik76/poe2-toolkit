@@ -992,9 +992,9 @@ attributes and class starts, which draw the normal one: `NODE_FRAMES` holds it. 
 | a gem's name | `#74cabf`, measured from the game (`gem` and `ItemFrameType` give a darker teal) |
 | a gem row's label, its subtitle, a tab | `#6f9a98`, measured from the game |
 | a gem's further tags, "Requires: " | `#a19e9d`, measured from the game |
-| a gem row's value and every number | `valuedefault` |
+| a gem row's value | `valuedefault` |
 | a gem's description, in italics | `#baad86`, as a keyword popup's text |
-| a gem's stat lines and quality bonus | `magic` |
+| a gem's stat lines and quality bonus, their numbers too | `magic` |
 | a gem's flavour text, in italics | `unique` |
 | a range's dash, the line on how a gem is used | `default` |
 | an augment's name | the frame's colour, `ItemFrameType.Color` of `Currency` (`#aa9e82`) |
@@ -1040,7 +1040,7 @@ colour, data)` gives the same as one line, its lines joined.
   data has no image for is left out.
 
 `pickNumbers(line, { value, dash })` picks the numbers out of a line's plain
-runs, as a gem's tooltip draws them: each number (`+2`, `0.75`) in `value`, a
+runs, as the rows of a gem's tooltip have them ("Level: 5"; not its stat lines): each number (`+2`, `0.75`) in `value`, a
 range `(8-81)` with its dash an em dash in `dash`; a linked word, an image, a
 band and a label at the line's edge ("T1") stay as they are. An app picks out the numbers of other lines the same way, a
 list of mods read at a glance:

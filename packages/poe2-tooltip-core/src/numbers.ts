@@ -1,6 +1,7 @@
 /**
- * The numbers of a gem tooltip's lines, picked out the way the game draws its values: each number in the value colour,
+ * The numbers of the values in a gem tooltip's rows ("Cost: (8-81) Mana"), picked out: each number in the value colour,
  * a range `(8-81)` with its dash drawn as an em dash in the muted colour. The text around them keeps its own colour.
+ * A gem's stat lines are not: the game draws their numbers in the line's colour.
  * Exported for an app that picks the numbers out of other lines the same way, a list of mods read at a glance.
  */
 
