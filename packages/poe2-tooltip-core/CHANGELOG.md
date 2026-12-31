@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The "Grants Skill" lines and the implicits are one section, no separator between them (#155, #141).
+- A modifier that writes a "Grants Skill" line itself (a Conqueror's "Grants Skill: Purity of Fire") shows both lines, the
+  skill's with its icon and level above the implicits too, in the tooltip and in `itemSkillLines` (#141).
 - The numbers of a gem's stat lines have the line's blue, as in the game, not the white of the rows' values (#151). A range
   in them keeps its hyphen, "(8-81)".
 - The critical hit chance of a weapon that "Bifurcates Critical Hits" is written twice, "9.02%, 9.02%", as in the game (#154).

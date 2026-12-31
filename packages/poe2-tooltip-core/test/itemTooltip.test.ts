@@ -281,12 +281,12 @@ describe('an item tooltip', () => {
     ]);
   });
 
-  it('shows the skill the base grants in a section of its own, its icon before it, at the level given or over its range', () => {
+  it('shows the skill the base grants above its implicits, its icon before it, at the level given or over its range', () => {
     const minion = { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 20 };
     const sceptre = item({ grantedSkills: [minion], implicits: ['FixedLife'] });
 
     // The icon is an image run before a space: the line reads with the space first.
-    expect(lines(build({ item: sceptre }))).toEqual([[' Grants Skill: Level (1-20) Skeletal Warrior Minion'], ['+7 to maximum Life']]);
+    expect(lines(build({ item: sceptre }))).toEqual([[' Grants Skill: Level (1-20) Skeletal Warrior Minion', '+7 to maximum Life']]);
     const line = build({ item: sceptre, grantedSkills: [{ gem: minion.gem, level: 5 }] }).sections[0]![0]!;
 
     expect(line).toEqual([
@@ -397,11 +397,11 @@ describe('an item tooltip', () => {
     ]);
   });
 
-  it('shows a skill once where its mod writes the line itself', () => {
+  it("shows the skill above and the mod's own line among the mods where a mod writes it itself", () => {
     const unleash = { gem: 'SkillGemUnleash', name: 'Unleash', icon: null, maxLevel: 20 };
     const mods = { ...MODS, Conqueror: mod([], { stats: ['Grants Skill: Unleash'], generationType: 'Suffix', grantedSkills: [unleash] }) };
 
-    expect(lines(build({ item: item(), mods, explicits: ['Conqueror'] }))).toEqual([['Grants Skill: Unleash']]);
+    expect(lines(build({ item: item(), mods, explicits: ['Conqueror'] }))).toEqual([['Grants Skill: Level (1-20) Unleash'], ['Grants Skill: Unleash']]);
   });
 
   it("names a skill neither the base nor a mod grants by gem-extractor's gems, over its range", () => {

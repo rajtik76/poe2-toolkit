@@ -398,8 +398,8 @@ sceptre and belts, a separator between the groups:
   cannot be written (no descriptions, an augment of an older rune-extractor
   without `effectStats`, a stat the descriptions lack), each augment's own
   lines, without their slot;
-- "Grants Skill: Level 5 Skeletal Warrior Minion" with the skill's icon, in a
-  section of its own, one line per skill: the base's one inherent skill
+- "Grants Skill: Level 5 Skeletal Warrior Minion" with the skill's icon, in one
+  section with the implicit mods under it, one line per skill: the base's one inherent skill
   (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", as
   Path of Building shows it; none for a skill of one fixed level, "Grants Skill:
   Pinnacle of Power" on Adonia's Ego) and the skills of its implicits without a level
@@ -417,12 +417,13 @@ sceptre and belts, a separator between the groups:
   the gem's. After them,
   the skills of the item's mods (mod-extractor's `grantedSkills`: Herald of
   Ash, Cast on Block), over their levels, each once; one `grantedSkills` names
-  shows as given there, and a mod that writes the skill's line itself (a
-  Conqueror's "Grants Skill: Unleash") shows only its own. The skill's underlined words carry `gem` (`GemLink`:
+  shows as given there. A mod that writes a line itself (a Conqueror's "Grants
+  Skill: Purity of Fire") has both, as in the game: this one, with the level, and its own among
+  the item's mods. The skill's underlined words carry `gem` (`GemLink`:
   the gem's key and the level given, none over its range), as the game shows
   the gem's tooltip on them; a skill named alone links none;
-- the implicit mods: the base's own (`item.implicits`) when the input names
-  none;
+- the implicit mods, with no separator above them where the item grants a skill: the base's own
+  (`item.implicits`) when the input names none;
 - the explicit mods;
 - "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place; on `Fists of Stone`
   (item-extractor's `unmodifiable`) "Unmodifiable" alone. Those show no requirement and no
@@ -781,14 +782,13 @@ console.log(jewelRadius(tree, jewel)!.keystone); // 57513
 #### An item's "Grants Skill" lines
 
 `itemSkillLines(input, data)` gives the "Grants Skill" lines of an item input on
-their own, the lines its tooltip draws (the tooltip builds its section from
-them): for an app that writes an item's lines outside its tooltip, an editor or a
+their own, the lines its tooltip draws above the implicits: for an app that writes an item's lines outside its tooltip, an editor or a
 text preview. The rules are the tooltip's: the skills the input's
 `grantedSkills` gives, else its base's (those of its implicits, not one granted
 only in the off hand, and its one inherent skill over its level range); then the
 skills of its mods (mod-extractor's `grantedSkills`), each once, but those
-`grantedSkills` names and those a mod writes the line of itself (a Conqueror's
-"Grants Skill: Unleash"). A unique's mod that writes no line of its own (Herald
+`grantedSkills` names. A Conqueror's mod writes a line of its own too ("Grants
+Skill: Unleash"), which is one of the mods' lines, not of these. A unique's mod that writes no line of its own (Herald
 of Ash on a unique) has this line as its only trace. A skill neither the base nor
 a mod knows is named from `gems`. Each line starts with the skill's icon (a span
 with `image`) where it has one; the text is the rest.

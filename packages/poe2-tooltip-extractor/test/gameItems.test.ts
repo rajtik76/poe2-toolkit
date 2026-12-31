@@ -17,7 +17,7 @@ import type { ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import { buildModDescriptions, buildMods, stonefistSources } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
 import { buildTooltip, instanceData, itemInstanceInput, itemModIncreases, itemProperties, itemSkillLines, jewelInfo, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
-import type { ItemInstanceData, ItemProperties, Line, Tooltip, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
+import type { ItemInstanceData, ItemProperties, ItemTooltipInput, Line, Tooltip, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { extractTooltips } from '../src/index.js';
@@ -113,6 +113,25 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
     for (const advanced of [false, true]) {
       expect(shown('Soldier Cuirass', 'LocalIncreasedArmourAndBase1', advanced).slice(-2)).toEqual(['+(5-9) to Armour', '(6-13)% increased Armour']);
+    }
+  });
+
+  it('shows the skill an item grants in one section with its implicits', () => {
+    const shown = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'name'>): string[][] =>
+      buildTooltip({ kind: 'item', item: items[input.name]!, mods, descriptions, ...input }, data).sections
+        .map((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('').trim()));
+    // Blood Strap, a Conqueror's belt: the skill at its level, and the modifier's own line, fractured.
+    const belt = shown({
+      name: 'Ornate Belt', rarity: 'rare', grantedSkills: [{ gem: 'SkillGemPurityOfFire', level: 18 }],
+      implicits: [{ id: 'BeltImplicitReducedCharmChargesUsed1', values: [-15] }, { id: 'BeltImplicitCharmSlots2', values: [1] }],
+      explicits: [{ id: 'ConquerorsBeltPurityOfFire1', values: [1], fractured: true }],
+    });
+
+    expect(belt.slice(1)).toEqual([['Grants Skill: Level 18 Purity of Fire', 'Has 1 Charm Slot', '15% reduced Charm Charges used'], ['Grants Skill: Purity of Fire']]);
+
+    // Tangletongue's base, in both views.
+    for (const advanced of [false, true]) {
+      expect(shown({ name: 'Forked Spear', advanced })).toContainEqual(['Grants Skill: Spear Throw', 'Final Strikes can be performed twice in succession']);
     }
   });
 

@@ -662,12 +662,14 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     ...(rows.length > 0 ? [[...itemClass, ...rows], requires] : [[...itemClass, ...requires]]),
     enchantLines(input, enchants, enchantTexts, writer),
     augmentLines(input, [...implicits, ...explicits, ...enchants], writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
-    // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
-    skillLines(input, [...implicits, ...explicits, ...enchants], data),
-    // "I", as the game marks an implicit: no text of its data holds it.
-    input.advanced
-      ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)
-      : summedLines(implicits, writer, implicitTexts),
+    // One section, after the socketed augments, as on Tangletongue and on a Conqueror's belt that grants a skill.
+    [
+      ...skillLines(input, [...implicits, ...explicits, ...enchants], data),
+      // "I", as the game marks an implicit: no text of its data holds it.
+      ...(input.advanced
+        ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)
+        : summedLines(implicits, writer, implicitTexts)),
+    ],
     input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), writer, explicitTexts) : explicitLines(explicits, writer, explicitTexts),
     // On Fists of Stone "Unmodifiable" alone: an export of corrupted gloves so worn does not have "Corrupted".
     input.item.unmodifiable === true ? [markupInline(clientString('unmodifiable', data), TOOLTIP_COLOURS.itemUnmodifiable, data)] : corruptedLines(input, data),

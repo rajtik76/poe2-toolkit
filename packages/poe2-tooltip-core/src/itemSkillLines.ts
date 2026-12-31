@@ -1,5 +1,5 @@
 /**
- * An item's "Grants Skill" lines, as its tooltip draws them in a section of their own: for the tooltip, and for an app
+ * An item's "Grants Skill" lines, as its tooltip draws them above its implicits: for the tooltip, and for an app
  * that lists an item's lines elsewhere (an editor, a text preview).
  */
 
@@ -43,10 +43,7 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
   const fromMods = mods.flatMap(({ mod }) => mod.grantedSkills ?? []);
   const given: readonly TooltipItemGrantedSkill[] = input.grantedSkills ?? baseSkills(input.item);
   const named = new Set(given.map(({ gem }) => gem));
-  // A mod that writes the skill's line itself ("Grants Skill: Unleash", a Conqueror's) shows it once, its own.
-  const shown = (name: string): string => markupInline(clientString('grantedSkillNoLevel', data, name), TOOLTIP_COLOURS.itemMods, data).map((span) => span.text).join('');
-  const unwritten = mods.flatMap(({ mod }) => (mod.grantedSkills ?? []).filter((skill) => !mod.stats.includes(shown(skill.name))));
-  const modSkills = [...new Set(unwritten.map(({ gem }) => gem))].filter((gem) => !named.has(gem)).map((gem): TooltipItemGrantedSkill => ({ gem }));
+  const modSkills = [...new Set(fromMods.map(({ gem }) => gem))].filter((gem) => !named.has(gem)).map((gem): TooltipItemGrantedSkill => ({ gem }));
   // A gem's skill as the base grants it, else as a mod does, else as gem-extractor has it.
   const known = (gem: string): (TooltipSkillGem & Partial<TooltipGrantedItemSkill>) | undefined =>
     base.find((candidate) => candidate.gem === gem) ??
@@ -83,8 +80,8 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
  * "Grants Skill: Level 5 Skeletal Warrior Minion", the skill's icon before it, one line per skill the item grants, as
  * its tooltip draws them: the ones `grantedSkills` gives, else the base's ({@link baseSkills}), an inherent skill
  * over its level range; then the skills of its mods (mod-extractor's `grantedSkills`), over their level range, each
- * once, but those `grantedSkills` names and those a mod writes the line of itself ("Grants Skill: Unleash"). A skill
- * neither the base nor a mod knows is named from `gems`; one none of them knows has no line.
+ * once, but those `grantedSkills` names. A mod that writes a line of its own too ("Grants Skill: Unleash", a Conqueror's)
+ * has it among the mods' lines, as in the game. A skill neither the base nor a mod knows is named from `gems`; one none of them knows has no line.
  *
  * @throws as `itemTooltip` does, for a mod not in `mods`, or a game text the data lacks.
  */
