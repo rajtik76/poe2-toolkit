@@ -61,6 +61,12 @@ export function loadImages(tex: TextureContext, urls: Iterable<string>, onLoaded
   }
 }
 
+/** Loads a web font the page declares and calls `onLoaded` once it can be drawn with; at once for one it has. */
+export function loadFont(family: string, onLoaded: () => void): void {
+  // jsdom has no font set. A family the page does not declare resolves too, and draws as its fallback.
+  void (document as Partial<Document>).fonts?.load(`16px ${family}`).then(onLoaded, () => undefined);
+}
+
 /** The texture source of a picture, made by `make` the first time `id` is asked for. */
 function sourceFor(id: string, tex: TextureContext, make: () => TextureSource): TextureSource {
   let source = tex.sources.get(id);

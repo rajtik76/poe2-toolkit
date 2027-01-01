@@ -1,6 +1,6 @@
 import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
 import type { ClassAnchor, HubRim, PlacedAtlas, Point, Scene } from '@poe2-toolkit/tree-scene';
-import { BitmapText, Container, Graphics } from 'pixi.js';
+import { BitmapText, Container, Graphics, Text } from 'pixi.js';
 import { PulseRings } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
 import { atlasRailPasses, jewelRadiusSprites, nodeVisual, questRewardVisual, railPasses } from './sceneStyle.js';
@@ -59,6 +59,8 @@ export interface SceneInput {
   centreSprites: CentreSprites | undefined;
   /** URL of the background, for a scene of one of the Atlas' trees. */
   atlasBackground: string | undefined;
+  /** CSS font family of the Atlas' points counter. */
+  atlasFont: string;
   activeClassId: number | undefined;
   activeAscendancy: string | undefined;
   debugIds: boolean;
@@ -77,7 +79,7 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
 
   // An Atlas tree has its background where the character's has the hub.
   const { portraitDrawn } = scene.atlas
-    ? buildAtlasScreen(layers.centre, scene.atlas, input.atlasBackground, resources, tex)
+    ? buildAtlasScreen(layers.centre, scene.atlas, input.atlasBackground, input.atlasFont, resources, tex)
     : buildCentre(layers.centre, scene, input.centreSprites, input.activeClassId, tex);
 
   if (resources) {
@@ -151,18 +153,20 @@ function strokePasses(g: Graphics, passes: readonly RailPass[]): void {
   }
 }
 
-/** The counter's numbers, as the game writes them: their height in world units and their colour. */
-const COUNTER_TEXT = { fontFamily: 'serif', fontSize: 48, fill: 0xd8d4c8 };
+/** The counter's numbers, measured on the game's screen: the size of its Fontin SmallCaps in world units, and the colour. */
+const COUNTER_TEXT = { fontSize: 61, fill: 0xdcdacf };
 
 /** The background of an Atlas tree once its image has loaded, and its points counter: the numbers alone without the art. */
 function buildAtlasScreen(
   layer: Container,
   { background, counter }: PlacedAtlas,
   url: string | undefined,
+  fontFamily: string,
   resources: RenderResources | undefined,
   tex: TextureContext,
 ): { portraitDrawn: boolean } {
-  const label = new BitmapText({ text: `${counter.used}/${counter.max}`, style: COUNTER_TEXT });
+  // No BitmapText: it keeps the glyphs of the face it first drew, which a web font still loading is not.
+  const label = new Text({ text: `${counter.used}/${counter.max}`, style: { ...COUNTER_TEXT, fontFamily } });
   label.anchor.set(0.5);
   label.position.set(counter.x, counter.y);
 

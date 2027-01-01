@@ -151,6 +151,13 @@ export class BitmapText extends Container {
   }
 }
 
+export class Text extends Container {
+  anchor: { set: Mock } = { set: vi.fn() };
+  constructor(public options: { text: string; style: Record<string, unknown> }) {
+    super();
+  }
+}
+
 /** jsdom has no ImageBitmap: a stand-in Pixi's image test accepts as one. */
 export class FakeBitmap {}
 

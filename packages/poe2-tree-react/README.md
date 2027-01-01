@@ -271,6 +271,9 @@ function AtlasTree({ atlas, tree, resources }: { atlas: TreeData; tree: string; 
 - **`resources`** are the three atlases of tree-extractor's `atlas-tree/` (`skills`, `frame`, `ui`), loaded as above. Their
   frames have the keys of the character's tree, so give the two trees a `TreeView` each: one keeps the textures it made by key.
 - **`atlasBackground`** is the URL of the tree's background, drawn once it has loaded.
+- **`atlasFont`** is the CSS font family of the counter's numbers, `serif` without it. The game's is Fontin SmallCaps (the size
+  and the colour are measured with it). Its files are licensed, so declare it on your page and pass
+  `"'Fontin SmallCaps', serif"`, as for [tooltip-react](../poe2-tooltip-react); the counter is drawn again once it has loaded.
 - **Another tree** in the scene is framed anew; another allocation of the same one keeps the view.
 - The canvas is transparent where nothing is drawn. The stone the game has behind every tree is tree-extractor's `tile`:
   set it as the CSS background of the wrapper through `style`.
@@ -300,6 +303,7 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
   activeAscendancy={ascId}      // relocates that ascendancy disc into the hub
   centreSprites={centreSprites} // optional portrait + ring artwork
   atlasBackground={url}         // the background of an Atlas tree (a scene of buildAtlasScene)
+  atlasFont={family}            // the font of its points counter
   preview={preview}             // hover highlight: pending add (gold, or the set's tint) / remove (magenta, ringing each removed node)
   edgeOverlays={overlays}       // paint groups of edges, each in its own colour (a diff, a route, a plan)
   highlight={searchHits}        // skill ids of nodes and quest rewards to ring with a standing teal ring (e.g. search hits)

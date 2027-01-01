@@ -1,14 +1,14 @@
 import type { Scene } from '@poe2-toolkit/tree-scene';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sprite, sprites } from './fakePixi.js';
-import type { BitmapText, Container , Graphics} from './fakePixi.js';
+import type { Text, Container , Graphics} from './fakePixi.js';
 import { line, makeScene, placedNode } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
 
 const { buildScene, createLayers } = await import('../src/sceneGraph.js');
 const { atlasRailPasses, DEFAULT_TREE_COLORS, nodeVisual } = await import('../src/sceneStyle.js');
-const { createTextureContext, imageUrls } = await import('../src/textures.js');
+const { createTextureContext, imageUrls, loadFont } = await import('../src/textures.js');
 const { ViewController } = await import('../src/viewController.js');
 const { centreViewport, viewportForRect } = await import('../src/viewport.js');
 
@@ -31,7 +31,7 @@ const resources = { manifest: { frames: { atlasCounter: frame, 'atlasRoot:Breach
 function build(scene: Scene, over: { atlasBackground?: string; art?: boolean } = {}, tex = createTextureContext()): ReturnType<typeof createLayers> {
   const layers = createLayers();
   buildScene(layers, {
-    scene, resources: over.art ? resources : undefined, centreSprites: undefined, atlasBackground: over.atlasBackground,
+    scene, resources: over.art ? resources : undefined, centreSprites: undefined, atlasBackground: over.atlasBackground, atlasFont: 'Fontin',
     activeClassId: undefined, activeAscendancy: undefined, debugIds: false, colors: DEFAULT_TREE_COLORS,
   }, tex);
 
@@ -48,7 +48,7 @@ describe('a scene of an Atlas tree', () => {
   it('draws the points counter in place of the hub, the numbers alone without the art', () => {
     const drawn = children(build(atlasScene()).centre);
 
-    expect(drawn.map((child) => (child as BitmapText).options.text)).toEqual(['3/32']);
+    expect(drawn.map((child) => (child as Text).options)).toEqual([{ text: '3/32', style: { fontFamily: 'Fontin', fontSize: 61, fill: 0xdcdacf } }]);
     expect(drawn[0]!.position.set).toHaveBeenCalledWith(0, 250);
   });
 
@@ -62,6 +62,22 @@ describe('a scene of an Atlas tree', () => {
     expect((drawn[0] as Sprite).setSize).toHaveBeenCalledWith(2700, 2700);
     expect((drawn[1] as Sprite).setSize).toHaveBeenCalledWith(498, 127);
     expect(children(build(atlasScene(), { atlasBackground: '/not-yet.png', art: true }).centre)).toHaveLength(2);
+  });
+
+  it('waits for the font the page declares, and does without where there is no font set', async () => {
+    const loaded = vi.fn();
+    loadFont('Fontin', loaded);
+
+    const load = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('offline'));
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+    loadFont("'Fontin SmallCaps', serif", loaded);
+    loadFont('Fontin', loaded);
+    await Promise.resolve();
+    await Promise.resolve();
+    Reflect.deleteProperty(document, 'fonts');
+
+    expect(load.mock.calls).toEqual([["16px 'Fontin SmallCaps', serif"], ['16px Fontin']]);
+    expect(loaded).toHaveBeenCalledTimes(1);
   });
 
   it('asks for the background of an Atlas scene alone', () => {

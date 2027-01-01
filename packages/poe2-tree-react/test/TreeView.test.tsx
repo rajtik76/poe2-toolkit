@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TreeViewControls, TreeViewProps } from '../src/TreeView.js';
 import { appInstances, Graphics, Sprite, sprites } from './fakePixi.js';
-import type { Application, Container } from './fakePixi.js';
+import type { Application, Container, Text } from './fakePixi.js';
 import { jewelCircle, jewelInfo, makeScene, placedNode } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
@@ -166,6 +166,25 @@ describe('TreeView Pixi lifecycle', () => {
     expect(rendererOptions).toMatchObject({ removeView: true });
     expect(rendererOptions).not.toHaveProperty('releaseGlobalResources', true);
     expect(first!.destroy).not.toHaveBeenCalled();
+  });
+});
+
+describe('TreeView on an Atlas tree', () => {
+  it('draws the counter in a serif face, and again in the one the page declares once it has loaded', async () => {
+    const load = vi.fn().mockResolvedValue([]);
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+    const atlas = { id: 'Breach', background: { x: 0, y: 0, size: 2700 }, counter: { x: 0, y: 250, width: 498, height: 127, used: 0, max: 32 } };
+    const scene = { ...makeScene(), atlas };
+    const counter = (): Text => world().children[0]!.children[0] as Text;
+
+    await mount({ scene });
+    expect(counter().options.style).toMatchObject({ fontFamily: 'serif' });
+
+    await mount({ scene, atlasFont: 'Fontin' });
+    Reflect.deleteProperty(document, 'fonts');
+
+    expect(counter().options).toMatchObject({ text: '0/32', style: { fontFamily: 'Fontin' } });
+    expect(load.mock.calls).toEqual([['16px serif'], ['16px Fontin']]);
   });
 });
 

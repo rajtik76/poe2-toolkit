@@ -9,7 +9,7 @@ follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `TreeView` draws a scene of `buildAtlasScene` (#188): the background given in the new `atlasBackground`, the points
-  counter, the root and the lines in the looks of the Atlas. Another tree in the scene is framed anew.
+  counter in `atlasFont`, the root and the lines in the looks of the Atlas. Another tree in the scene is framed anew.
 
 ## [6.1.0] - 2027-01-01
 

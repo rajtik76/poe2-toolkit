@@ -9,7 +9,7 @@ import type { RenderResources } from './resources.js';
 import { buildScene, createLayers } from './sceneGraph.js';
 import type { SceneLayers } from './sceneGraph.js';
 import { jewelHighlightStyle, LABEL_MIN_SCALE, resolveHighlightStyle, resolveTreeColors } from './sceneStyle.js';
-import { createTextureContext, imageUrls, loadImages } from './textures.js';
+import { createTextureContext, imageUrls, loadFont, loadImages } from './textures.js';
 import type { AllocationPreview, CentreSprites, EdgeOverlay, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors, ZoomLimits } from './types.js';
 import { ViewController } from './viewController.js';
 
@@ -27,6 +27,11 @@ export interface TreeViewProps {
    * `backgrounds`. Drawn once it has loaded; a scene of the character's tree does not read it.
    */
   atlasBackground?: string;
+  /**
+   * CSS font family of the Atlas' points counter. Default `serif`. The game's is Fontin SmallCaps, whose files are licensed,
+   * so the page declares it: `"'Fontin SmallCaps', serif"`. The counter is drawn again once the font has loaded.
+   */
+  atlasFont?: string;
   onNodeClick?: (skill: number, screen: { x: number; y: number }) => void;
   onNodeDoubleClick?: (skill: number) => void;
   onInteractStart?: () => void;
@@ -107,6 +112,7 @@ export function TreeView({
   activeAscendancy,
   centreSprites,
   atlasBackground,
+  atlasFont = 'serif',
   onNodeClick,
   onNodeDoubleClick,
   onInteractStart,
@@ -268,13 +274,13 @@ export function TreeView({
 
     buildScene(
       stage.layers,
-      { scene, resources, centreSprites, atlasBackground, activeClassId, activeAscendancy, debugIds: debugIds ?? false, colors: resolvedColors },
+      { scene, resources, centreSprites, atlasBackground, atlasFont, activeClassId, activeAscendancy, debugIds: debugIds ?? false, colors: resolvedColors },
       tex,
     );
     const container = containerRef.current!;
     view.frame(container.clientWidth, container.clientHeight);
     sync();
-  }, [view, tex, scene, resources, centreSprites, atlasBackground, activeClassId, activeAscendancy, debugIds, resolvedColors, sync]);
+  }, [view, tex, scene, resources, centreSprites, atlasBackground, atlasFont, activeClassId, activeAscendancy, debugIds, resolvedColors, sync]);
   // For the Pixi init and the image loads, which outlive the render that started them.
   const rebuildRef = useRef(rebuild);
 
@@ -360,6 +366,14 @@ export function TreeView({
   useEffect(() => {
     loadImages(tex, imageUrls(scene, centreSprites, atlasBackground), () => rebuildRef.current());
   }, [tex, scene, centreSprites, atlasBackground]);
+
+  const drawsText = scene.atlas !== undefined;
+
+  useEffect(() => {
+    if (drawsText) {
+      loadFont(atlasFont, () => rebuildRef.current());
+    }
+  }, [drawsText, atlasFont]);
 
   // The observer reports once on `observe`, so a new scene is clamped to as well.
   useEffect(() => {
