@@ -1,10 +1,11 @@
 import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
-import type { ClassAnchor, HubRim, Point, Scene } from '@poe2-toolkit/tree-scene';
+import type { ClassAnchor, HubRim, PlacedAtlas, Point, Scene } from '@poe2-toolkit/tree-scene';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { PulseRings } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
-import { jewelRadiusSprites, nodeVisual, questRewardVisual, railPasses } from './sceneStyle.js';
-import { effectKeyFor } from './spriteKeys.js';
+import { atlasRailPasses, jewelRadiusSprites, nodeVisual, questRewardVisual, railPasses } from './sceneStyle.js';
+import type { RailPass } from './sceneStyle.js';
+import { ATLAS_COUNTER_KEY, effectKeyFor } from './spriteKeys.js';
 import { atlasSprite, centreSprite, urlSprite } from './textures.js';
 import type { TextureContext } from './textures.js';
 import type { CentreSprites, ResolvedTreeColors } from './types.js';
@@ -56,6 +57,8 @@ export interface SceneInput {
   scene: Scene;
   resources: RenderResources | undefined;
   centreSprites: CentreSprites | undefined;
+  /** URL of the background, for a scene of one of the Atlas' trees. */
+  atlasBackground: string | undefined;
   activeClassId: number | undefined;
   activeAscendancy: string | undefined;
   debugIds: boolean;
@@ -72,7 +75,10 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
 
   layers.connections.clear();
 
-  const { portraitDrawn } = buildCentre(layers.centre, scene, input.centreSprites, input.activeClassId, tex);
+  // An Atlas tree has its background where the character's has the hub.
+  const { portraitDrawn } = scene.atlas
+    ? buildAtlasScreen(layers.centre, scene.atlas, input.atlasBackground, resources, tex)
+    : buildCentre(layers.centre, scene, input.centreSprites, input.activeClassId, tex);
 
   if (resources) {
     for (const effect of scene.masteryEffects) {
@@ -86,14 +92,14 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
   }
 
   // Ascendancy nodes/edges live far out in world space; they are drawn relocated into the hub only when their disc is active.
-  buildConnections(layers.connections, scene.connections, false, colors);
+  strokePasses(layers.connections, scene.atlas ? atlasRailPasses(scene.connections) : railPasses(scene.connections, false, colors));
 
   for (const node of scene.nodes) {
     if (node.ascendancy) {
       continue;
     }
 
-    buildNode(layers.nodes, node, resources, tex, colors);
+    buildNode(layers.nodes, node, resources, tex, colors, scene.atlas !== undefined);
 
     if (debugIds) {
       layers.labels.addChild(idLabel(node.skill, node.x, node.y));
@@ -122,13 +128,7 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
   const discOwner = ascendancyDiscOwner(scene, input.activeAscendancy);
   layers.ascendancy.position.set(offset.x, offset.y);
   const ascGraphics = new Graphics();
-  buildConnections(
-    ascGraphics,
-    scene.connections.filter((conn) => conn.ascendancy === discOwner),
-    true,
-    colors,
-    portraitDrawn,
-  );
+  strokePasses(ascGraphics, railPasses(scene.connections.filter((conn) => conn.ascendancy === discOwner), true, colors, portraitDrawn));
   layers.ascendancy.addChild(ascGraphics);
 
   for (const node of scene.nodes) {
@@ -144,11 +144,35 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
   }
 }
 
-function buildConnections(g: Graphics, connections: Scene['connections'], ascendancyOnly: boolean, colors: ResolvedTreeColors, overArt = true): void {
-  for (const pass of railPasses(connections, ascendancyOnly, colors, overArt)) {
-    addConnPaths(g, pass.connections);
-    g.stroke({ width: pass.width, color: pass.color, cap: 'round' });
+function strokePasses(g: Graphics, passes: readonly RailPass[]): void {
+  for (const { connections, width, color, alpha } of passes) {
+    addConnPaths(g, connections);
+    g.stroke({ width, color, cap: 'round', ...(alpha === undefined ? {} : { alpha }) });
   }
+}
+
+/** The counter's numbers, as the game writes them: their height in world units and their colour. */
+const COUNTER_TEXT = { fontFamily: 'serif', fontSize: 48, fill: 0xd8d4c8 };
+
+/** The background of an Atlas tree once its image has loaded, and its points counter: the numbers alone without the art. */
+function buildAtlasScreen(
+  layer: Container,
+  { background, counter }: PlacedAtlas,
+  url: string | undefined,
+  resources: RenderResources | undefined,
+  tex: TextureContext,
+): { portraitDrawn: boolean } {
+  const label = new BitmapText({ text: `${counter.used}/${counter.max}`, style: COUNTER_TEXT });
+  label.anchor.set(0.5);
+  label.position.set(counter.x, counter.y);
+
+  const art = [
+    url ? urlSprite(url, background.x, background.y, background.size, tex) : null,
+    resources ? atlasSprite(resources, ATLAS_COUNTER_KEY, counter.x, counter.y, counter.width, tex, counter.height) : null,
+  ].filter((sprite) => sprite !== null);
+  layer.addChild(...art, label);
+
+  return { portraitDrawn: false };
 }
 
 /** Appends every connection's path to the current Graphics path, shifted by (ox, oy) to match a relocated ascendancy disc (the overlay layer has no transform). */
@@ -165,8 +189,8 @@ export function addConnPaths(g: Graphics, connections: Scene['connections'], ox 
   }
 }
 
-function buildNode(layer: Container, node: Scene['nodes'][number], resources: RenderResources | undefined, tex: TextureContext, colors: ResolvedTreeColors): void {
-  const visual = nodeVisual(node, colors);
+function buildNode(layer: Container, node: Scene['nodes'][number], resources: RenderResources | undefined, tex: TextureContext, colors: ResolvedTreeColors, onAtlas = false): void {
+  const visual = nodeVisual(node, colors, onAtlas);
 
   if (!visual) {
     return; // mastery - drawn as its effect pattern

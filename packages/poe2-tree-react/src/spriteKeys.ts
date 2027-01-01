@@ -41,6 +41,14 @@ export function questRewardNumberKeyFor(number: number): string {
   return `questRewardNumber:${number}`;
 }
 
+/** The root of one of the Atlas' trees, by the tree's id. */
+export function atlasRootKeyFor(tree: string): string {
+  return `atlasRoot:${tree}`;
+}
+
+/** The frame of the Atlas' points counter. */
+export const ATLAS_COUNTER_KEY = 'atlasCounter';
+
 export function arcConnectorKeyFor(orbit: number, active: boolean): string {
   return `Orbit${orbit}${active ? 'Active' : 'Normal'}`;
 }

@@ -2,7 +2,7 @@
 
 import { WEAPON_SETS } from '@poe2-toolkit/tree-scene';
 import type { NodeKind, Scene } from '@poe2-toolkit/tree-scene';
-import { frameKeyFor, iconKeyFor, jewelRadiusKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from './spriteKeys.js';
+import { atlasRootKeyFor, frameKeyFor, iconKeyFor, jewelRadiusKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors } from './types.js';
 
 /** Defaults for {@link HighlightStyle}: the teal search pulse. */
@@ -50,6 +50,8 @@ export function resolveTreeColors(colors: TreeColors | undefined): ResolvedTreeC
 
 /** Multiply tint for unallocated node icons: 50% grey = half brightness, hue kept. */
 const ICON_DIM = 0x808080;
+/** The small nodes of the Atlas are dimmed less than its others: measured on the game's screen, 0.7. */
+const ATLAS_SMALL_DIM = 0xb3b3b3;
 
 const KIND_COLOR: Record<NodeKind, number> = {
   normal: 0x3a5b54,
@@ -89,6 +91,8 @@ export interface RailPass {
   connections: Scene['connections'];
   width: number;
   color: number;
+  /** Opaque without it. */
+  alpha?: number;
 }
 
 /**
@@ -136,6 +140,19 @@ export function railPasses(
   return passes;
 }
 
+/** The looks of a rail on the Atlas, each stroke over the one before: widths and colours of the game's line art, which is a unit to a pixel. */
+const ATLAS_RAIL = [{ width: 11, color: 0x867d5d }, { width: 7, color: 0x14130e }];
+const ATLAS_RAIL_ACTIVE = [{ width: 32, color: 0xdc7903, alpha: 0.35 }, { width: 11, color: 0xffc681 }, { width: 5, color: 0xffefe0 }];
+
+/** The rails of one of the Atlas' trees: a dull twin line, and a glowing one between allocated nodes. */
+export function atlasRailPasses(connections: Scene['connections']): RailPass[] {
+  return [false, true].flatMap((active) => {
+    const own = connections.filter((conn) => conn.active === active);
+
+    return own.length === 0 ? [] : (active ? ATLAS_RAIL_ACTIVE : ATLAS_RAIL).map((stroke) => ({ connections: own, ...stroke }));
+  });
+}
+
 export interface NodeVisual {
   icon: { key: string; tint: number | null } | null;
   frame: { key: string; tint: number | null } | null;
@@ -147,17 +164,20 @@ function spriteLook(key: string | null, tint: number | null): NodeVisual['icon']
   return key ? { key, tint } : null;
 }
 
-/** Null for mastery nodes: they are drawn as their effect pattern. */
-export function nodeVisual(node: Scene['nodes'][number], colors: ResolvedTreeColors = DEFAULT_TREE_COLORS): NodeVisual | null {
+/** Null for mastery nodes: they are drawn as their effect pattern. `onAtlas` for a node of an Atlas scene. */
+export function nodeVisual(node: Scene['nodes'][number], colors: ResolvedTreeColors = DEFAULT_TREE_COLORS, onAtlas = false): NodeVisual | null {
   if (node.kind === 'mastery') {
     return null;
   }
 
-  const iconKey = iconKeyFor(node.kind, node.icon);
-  const frameKey = frameKeyFor(node.kind, node.allocated);
+  // The root of an Atlas tree is one sprite, icon and ring together.
+  const isRoot = node.atlasRoot !== undefined;
+  const iconKey = isRoot ? null : iconKeyFor(node.kind, node.icon);
+  const frameKey = isRoot ? atlasRootKeyFor(node.atlasRoot!) : frameKeyFor(node.kind, node.allocated);
+  const dim = onAtlas && node.kind === 'normal' ? ATLAS_SMALL_DIM : ICON_DIM;
   // Unallocated nodes draw the icon dimmed as the game does (50% grey multiply keeps hue). A weapon-set node's frame is tinted.
   const visual: NodeVisual = {
-    icon: spriteLook(iconKey, node.allocated ? null : ICON_DIM),
+    icon: spriteLook(iconKey, node.allocated ? null : dim),
     frame: spriteLook(frameKey, node.allocated && node.weaponSet ? colors.weaponSet[node.weaponSet] : null),
     fallback: {
       radius: Math.max(1.2, node.radius),

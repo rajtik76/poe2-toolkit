@@ -28,9 +28,9 @@ export const loadImage: ImageLoader = (url, onLoad) => {
   image.src = url;
 };
 
-/** Every image URL the scene draws: the centre art and the socketed jewels' icons. */
-export function imageUrls(scene: Scene, centreSprites: CentreSprites | undefined): Set<string> {
-  const urls = new Set<string>();
+/** Every image URL the scene draws: the centre art or an Atlas tree's background, and the socketed jewels' icons. */
+export function imageUrls(scene: Scene, centreSprites: CentreSprites | undefined, atlasBackground?: string): Set<string> {
+  const urls = new Set<string>(scene.atlas && atlasBackground ? [atlasBackground] : []);
 
   for (const sprite of [centreSprites?.portrait, centreSprites?.ringStatic, centreSprites?.ringActive]) {
     if (sprite?.url) {
@@ -97,11 +97,11 @@ function atlasSourceMaker(atlas: string, image: CanvasImageSource | undefined, t
   return null;
 }
 
-/** A sprite cut from an atlas frame. Null when the manifest has no such frame or its atlas cannot be drawn. */
-export function atlasSprite(resources: RenderResources, key: string, x: number, y: number, size: number, tex: TextureContext): Sprite | null {
+/** A sprite cut from an atlas frame, square without a `height`. Null when the manifest has no such frame or its atlas cannot be drawn. */
+export function atlasSprite(resources: RenderResources, key: string, x: number, y: number, size: number, tex: TextureContext, height = size): Sprite | null {
   const texture = atlasTexture(resources, key, tex);
 
-  return texture ? placedSprite(texture, x, y, size) : null;
+  return texture ? placedSprite(texture, x, y, size, height) : null;
 }
 
 function atlasTexture(resources: RenderResources, key: string, tex: TextureContext): Texture | null {
@@ -174,11 +174,11 @@ export function urlSprite(url: string, x: number, y: number, size: number, tex: 
   return placedSprite(texture, x, y, size);
 }
 
-function placedSprite(texture: Texture, x: number, y: number, size: number): Sprite {
+function placedSprite(texture: Texture, x: number, y: number, size: number, height = size): Sprite {
   const sprite = new Sprite(texture);
   sprite.anchor.set(0.5);
   sprite.position.set(x, y);
-  sprite.setSize(size, size);
+  sprite.setSize(size, height);
 
   return sprite;
 }

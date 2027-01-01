@@ -22,6 +22,11 @@ export interface TreeViewProps {
   activeAscendancy?: string;
   /** Centre artwork (URL + source sub-rect each): `portrait` -> `ring.artRadius`, `ringStatic` -> `ring.frameRadius`, `ringActive` -> `ring.activeRadius`, rotated by the active class's `ringRotation`. */
   centreSprites?: CentreSprites;
+  /**
+   * URL of the background of the Atlas tree the scene shows (tree-scene's `buildAtlasScene`), tree-extractor's
+   * `backgrounds`. Drawn once it has loaded; a scene of the character's tree does not read it.
+   */
+  atlasBackground?: string;
   onNodeClick?: (skill: number, screen: { x: number; y: number }) => void;
   onNodeDoubleClick?: (skill: number) => void;
   onInteractStart?: () => void;
@@ -101,6 +106,7 @@ export function TreeView({
   activeClassId,
   activeAscendancy,
   centreSprites,
+  atlasBackground,
   onNodeClick,
   onNodeDoubleClick,
   onInteractStart,
@@ -262,13 +268,13 @@ export function TreeView({
 
     buildScene(
       stage.layers,
-      { scene, resources, centreSprites, activeClassId, activeAscendancy, debugIds: debugIds ?? false, colors: resolvedColors },
+      { scene, resources, centreSprites, atlasBackground, activeClassId, activeAscendancy, debugIds: debugIds ?? false, colors: resolvedColors },
       tex,
     );
     const container = containerRef.current!;
     view.frame(container.clientWidth, container.clientHeight);
     sync();
-  }, [view, tex, scene, resources, centreSprites, activeClassId, activeAscendancy, debugIds, resolvedColors, sync]);
+  }, [view, tex, scene, resources, centreSprites, atlasBackground, activeClassId, activeAscendancy, debugIds, resolvedColors, sync]);
   // For the Pixi init and the image loads, which outlive the render that started them.
   const rebuildRef = useRef(rebuild);
 
@@ -352,8 +358,8 @@ export function TreeView({
   }, [rebuild]);
 
   useEffect(() => {
-    loadImages(tex, imageUrls(scene, centreSprites), () => rebuildRef.current());
-  }, [tex, scene, centreSprites]);
+    loadImages(tex, imageUrls(scene, centreSprites, atlasBackground), () => rebuildRef.current());
+  }, [tex, scene, centreSprites, atlasBackground]);
 
   // The observer reports once on `observe`, so a new scene is clamped to as well.
   useEffect(() => {

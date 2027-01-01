@@ -24,7 +24,7 @@ function resourcesWith(...keys: string[]): SceneInput['resources'] {
 function build(input: Partial<SceneInput> & { scene: Scene }, tex: TextureContext = createTextureContext(), layers: SceneLayers = createLayers()): SceneLayers {
   buildScene(
     layers,
-    { resources: undefined, centreSprites: undefined, activeClassId: undefined, activeAscendancy: undefined, debugIds: false, colors: DEFAULT_TREE_COLORS, ...input },
+    { resources: undefined, centreSprites: undefined, atlasBackground: undefined, activeClassId: undefined, activeAscendancy: undefined, debugIds: false, colors: DEFAULT_TREE_COLORS, ...input },
     tex,
   );
 

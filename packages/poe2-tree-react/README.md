@@ -107,7 +107,7 @@ interface RenderResources {
 
 To draw a node, the renderer turns it into a sprite key with the helpers in
 [`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`, `jewelRadiusKeyFor`,
-`questRewardIconKeyFor`, `questRewardFrameKeyFor`, `questRewardNumberKeyFor`),
+`questRewardIconKeyFor`, `questRewardFrameKeyFor`, `questRewardNumberKeyFor`, `atlasRootKeyFor`, `ATLAS_COUNTER_KEY`),
 looks that key up in your `manifest`, and blits the rect from the
 matching atlas. The keys follow GGG's atlas naming, so pointing the renderer at a
 different atlas set comes down to swapping that one file. Leave `resources` out
@@ -240,6 +240,42 @@ const sprites = art && centreSprites(art, (name) => `/tree/centre/${name}.png`);
 Skip the prop and the hub falls back to a vector outline of the frame (its band
 and a socket at each class start, from `scene.centre.rim`).
 
+## The Atlas tree
+
+Give `TreeView` a scene of tree-scene's `buildAtlasScene` and it draws that tree of the Atlas: the background in place
+of the hub, the points counter with its numbers, and the lines in the Atlas' looks.
+
+```tsx
+import { toggleAtlasNode } from '@poe2-toolkit/tree-core';
+import type { AtlasAllocation, TreeData } from '@poe2-toolkit/tree-core';
+import { buildAtlasScene } from '@poe2-toolkit/tree-scene';
+import { TreeView } from '@poe2-toolkit/tree-react';
+import type { RenderResources } from '@poe2-toolkit/tree-react';
+import { useMemo, useState } from 'react';
+
+function AtlasTree({ atlas, tree, resources }: { atlas: TreeData; tree: string; resources: RenderResources }) {
+  const [allocation, setAllocation] = useState<AtlasAllocation>({ allocated: [] });
+  const scene = useMemo(() => buildAtlasScene(atlas, tree, { allocation }), [atlas, tree, allocation]);
+
+  return (
+    <TreeView
+      scene={scene}
+      resources={resources}
+      atlasBackground={`/atlas-tree/backgrounds/${tree}.png`}
+      onNodeClick={(skill) => setAllocation((current) => toggleAtlasNode(atlas, current, skill))}
+    />
+  );
+}
+```
+
+- **`resources`** are the three atlases of tree-extractor's `atlas-tree/` (`skills`, `frame`, `ui`), loaded as above. Their
+  frames have the keys of the character's tree, so give the two trees a `TreeView` each: one keeps the textures it made by key.
+- **`atlasBackground`** is the URL of the tree's background, drawn once it has loaded.
+- **Another tree** in the scene is framed anew; another allocation of the same one keeps the view.
+- The canvas is transparent where nothing is drawn. The stone the game has behind every tree is tree-extractor's `tile`:
+  set it as the CSS background of the wrapper through `style`.
+- The lines take their widths and colours from the game's line art. How a lit one looks in the game was not compared yet.
+
 ## Connections
 
 Edges are drawn as vector strokes, not sprites. Each `PlacedConnection` in the
@@ -263,6 +299,7 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
   activeClassId={classId}       // rotates the active ring onto the class
   activeAscendancy={ascId}      // relocates that ascendancy disc into the hub
   centreSprites={centreSprites} // optional portrait + ring artwork
+  atlasBackground={url}         // the background of an Atlas tree (a scene of buildAtlasScene)
   preview={preview}             // hover highlight: pending add (gold, or the set's tint) / remove (magenta, ringing each removed node)
   edgeOverlays={overlays}       // paint groups of edges, each in its own colour (a diff, a route, a plan)
   highlight={searchHits}        // skill ids of nodes and quest rewards to ring with a standing teal ring (e.g. search hits)

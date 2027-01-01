@@ -70,6 +70,8 @@ interface Press {
 export class ViewController {
   /** The world-to-screen transform; null until the host first has a size. */
   viewport: Viewport | null = null;
+  /** The Atlas tree the viewport was set for: another one lies elsewhere in the world, so it is framed anew. */
+  private framed: string | undefined;
   private hovered: Target | null = null;
   private options!: ViewOptions;
   // Last pan position of the held pointer; dropped when the button is up or capture is lost.
@@ -91,10 +93,13 @@ export class ViewController {
     this.options = options;
   }
 
-  /** Centres the whole tree, unless a viewport is already set or the host has no width yet. */
+  /** Centres the tree, unless a viewport is already set for it or the host has no width yet. */
   frame(width: number, height: number): void {
-    if (!this.viewport && width > 0) {
+    const tree = this.options.scene.atlas?.id;
+
+    if ((!this.viewport || this.framed !== tree) && width > 0) {
       this.viewport = centreViewport(this.options.scene, width, height);
+      this.framed = tree;
     }
   }
 
@@ -103,7 +108,7 @@ export class ViewController {
     if (this.viewport) {
       clampViewport(this.viewport, this.options.scene, width, height, this.options.limits);
     } else {
-      this.viewport = centreViewport(this.options.scene, width, height);
+      this.frame(width, height);
     }
 
     this.options.sync();
@@ -118,6 +123,7 @@ export class ViewController {
     }
 
     this.viewport = viewportForRect(rect, host.clientWidth, host.clientHeight);
+    this.framed = this.options.scene.atlas?.id;
     this.clamp(this.viewport);
     this.options.sync();
   }

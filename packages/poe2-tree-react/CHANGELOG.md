@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeView` draws a scene of `buildAtlasScene` (#188): the background given in the new `atlasBackground`, the points
+  counter, the root and the lines in the looks of the Atlas. Another tree in the scene is framed anew.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

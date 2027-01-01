@@ -49,7 +49,12 @@ export function fitScale(scene: Scene, width: number, height: number): number {
   return Math.min(width / worldWidth, height / worldHeight) * FIT_PADDING;
 }
 
+/** The first view: the hub, or the whole of an Atlas tree, which has none. */
 export function centreViewport(scene: Scene, width: number, height: number): Viewport {
+  if (scene.atlas) {
+    return viewportForRect(scene.mainBounds, width, height);
+  }
+
   const { centre, ring } = scene.centre;
   const windowRadius = Math.max(ring.artRadius * 1.6, 2000);
   const scale = Math.min(width, height) / (windowRadius * 2);
