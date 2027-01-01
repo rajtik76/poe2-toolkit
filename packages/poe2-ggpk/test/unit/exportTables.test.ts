@@ -8,12 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openBundles } from '../../src/cdnSource';
 import { exportTables } from '../../src/exportTables';
 import { packageVersion } from '../../src/packageVersion';
+import { shippedSchema } from '../../src/shippedSchema';
 
 // The real cache path, a stand-in for the bundles.
 vi.mock('../../src/cdnSource', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   openBundles: vi.fn(),
 }));
+vi.mock('../../src/shippedSchema', () => ({ shippedSchema: vi.fn() }));
 
 const PATCH = '1.0.0.4.3';
 
@@ -50,10 +52,8 @@ describe('exportTables', () => {
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'poe2-ggpk-tables-'));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ ok: true, text: async () => JSON.stringify(SCHEMA) }) as Response),
-    );
+    vi.mocked(shippedSchema).mockResolvedValue(JSON.stringify(SCHEMA));
+    vi.stubGlobal('fetch', vi.fn());
   });
 
   afterEach(() => {
@@ -85,58 +85,71 @@ describe('exportTables', () => {
     expect(JSON.parse(await readFile(join(tablesDir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, B: 4 }]);
   });
 
-  it('keeps the schema in the patch\'s cache and decodes with it later, unless asked to refresh', async () => {
+  /** SCHEMA as of another build, its columns A and B renamed. */
+  const renamed = (createdAt: number, suffix: string) => ({
+    ...SCHEMA, createdAt, tables: SCHEMA.tables.map((table) => ({ ...table, columns: table.columns.map((c) => ({ ...c, name: `${c.name}${suffix}` })) })),
+  });
+
+  it('decodes with the shipped schema, and with the latest on refresh, which the patch keeps until a newer one is shipped', async () => {
     const cacheDir = join(dir, 'cache');
     const kept = join(cacheDir, PATCH, 'schema.json');
+    const stats = async () => JSON.parse(await readFile(join(dir, 'Stats.json'), 'utf8'));
+    const options = { patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir };
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
 
-    await exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir });
+    await exportTables(options);
     expect(JSON.parse(await readFile(kept, 'utf8'))).toEqual(SCHEMA);
+    expect(await stats()).toEqual([{ _index: 0, A: 3, B: 4 }]);
+    expect(fetch).not.toHaveBeenCalled();
 
-    // The kept schema names the columns otherwise: a later export with a table to decode reads it, not the network, and
-    // as it is not the schema the folder was decoded with, starts the folder again with it.
-    const older = { ...SCHEMA, createdAt: 1_797_550_000, tables: [{ ...SCHEMA.tables[1]!, columns: SCHEMA.tables[1]!.columns.map((c, i) => ({ ...c, name: `Old${i}` })) }] };
-    await writeFile(kept, JSON.stringify(older));
+    const latest = renamed(1_797_700_000, 'Latest');
+    vi.mocked(fetch).mockResolvedValue({ ok: true, text: async () => JSON.stringify(latest) } as Response);
+
+    await expect(exportTables({ ...options, refreshSchema: true })).resolves.toMatchObject({ schemaCreatedAt: 1_797_700_000 });
+    expect(JSON.parse(await readFile(kept, 'utf8'))).toEqual(latest);
+
+    // A later export with a table to decode reads the one kept, not the network.
     await rm(join(dir, 'Stats.json'));
-
-    await expect(exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir })).resolves.toMatchObject({ schemaCreatedAt: 1_797_550_000 });
-    expect(JSON.parse(await readFile(join(dir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, Old0: 3, Old1: 4 }]);
+    await expect(exportTables(options)).resolves.toMatchObject({ schemaCreatedAt: 1_797_700_000 });
+    expect(await stats()).toEqual([{ _index: 0, ALatest: 3, BLatest: 4 }]);
     expect(fetch).toHaveBeenCalledOnce();
 
-    await expect(exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir, refreshSchema: true })).resolves.toMatchObject({
-      schemaCreatedAt: 1_797_600_000,
-    });
-    expect(JSON.parse(await readFile(join(dir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, A: 3, B: 4 }]);
-    expect(JSON.parse(await readFile(kept, 'utf8'))).toEqual(SCHEMA);
+    vi.mocked(shippedSchema).mockResolvedValue(JSON.stringify(renamed(1_797_800_000, 'Next')));
+    await rm(join(dir, 'Stats.json'));
+    await expect(exportTables(options)).resolves.toMatchObject({ schemaCreatedAt: 1_797_800_000 });
+    expect(await stats()).toEqual([{ _index: 0, ANext: 3, BNext: 4 }]);
   });
 
   it('keeps a schema fetched on refresh only once every table decodes with it', async () => {
     const cacheDir = join(dir, 'cache');
-    const kept = join(cacheDir, PATCH, 'schema.json');
-    const older = { ...SCHEMA, createdAt: 1_797_550_000 };
+    const options = { patch: PATCH, tables: [{ name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir };
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
-    await exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir });
-    await writeFile(kept, JSON.stringify(older));
+    await exportTables(options);
 
-    // The latest build does not name column A any more: the export fails and the patch keeps the build it had.
-    const renamed = { ...SCHEMA, createdAt: 1_800_000_000, tables: SCHEMA.tables.map((table) => ({ ...table, columns: table.columns.map((c) => ({ ...c, name: `${c.name}2` })) })) };
-    vi.mocked(fetch).mockResolvedValue({ ok: true, text: async () => JSON.stringify(renamed) } as Response);
+    // The latest build does not name column A any more: the export fails, with no refresh to suggest, and the patch keeps the build it had.
+    vi.mocked(fetch).mockResolvedValue({ ok: true, text: async () => JSON.stringify(renamed(1_800_000_000, '2')) } as Response);
 
-    await expect(exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir, refreshSchema: true })).rejects.toThrow(
-      'table "Stats": no column "A"',
-    );
-    expect(JSON.parse(await readFile(kept, 'utf8'))).toEqual(older);
+    await expect(exportTables({ ...options, refreshSchema: true })).rejects.toThrow(/^table "Stats": no column "A"$/);
+    expect(JSON.parse(await readFile(join(cacheDir, PATCH, 'schema.json'), 'utf8'))).toEqual(SCHEMA);
   });
 
-  it('says how to refresh when a table does not decode with the schema the patch keeps', async () => {
-    const cacheDir = join(dir, 'cache');
+  it('says how to get the latest schema when a table does not decode with the one at hand', async () => {
+    const options = { patch: PATCH, tablesDir: dir, cacheDir: join(dir, 'cache') };
+    const hint = "\nthe table schema is dat-schema's build of 2026-12-18T13:20:00.000Z: decode with refreshSchema (--refresh-schema) to use the latest";
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
-    await exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir });
+    await exportTables({ ...options, tables: ['Stats'] });
 
     // Stats is held whole, yet a column the schema does not name is decoded, and fails, rather than taken as held.
-    await expect(exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['C'] }], tablesDir: dir, cacheDir })).rejects.toThrow(
-      `table "Stats": no column "C"\nthe table schema kept for this patch (${join(cacheDir, PATCH, 'schema.json')}) is dat-schema's build of ` +
-        '2026-12-18T13:20:00.000Z: decode with refreshSchema (--refresh-schema) to use the latest',
+    await expect(exportTables({ ...options, tables: [{ name: 'Stats', columns: ['C'] }] })).rejects.toThrow(`table "Stats": no column "C"${hint}`);
+  });
+
+  it('fails on a patch that put a column into a table, rather than read the ones after it from the wrong place', async () => {
+    const grown = Buffer.alloc(4 + 12 + 8, 0xbb);
+    [1, 3, 99, 4].forEach((value, at) => grown.writeInt32LE(value, at * 4));
+    stubBundles({ 'Data/Balance/Stats.datc64': grown });
+
+    await expect(exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['B'] }], tablesDir: dir, cacheDir: dir })).rejects.toThrow(
+      /^table "Stats": the schema's columns take 8 bytes and a row has 12: the schema does not match the table\nthe table schema is .* refreshSchema/,
     );
   });
 
@@ -175,10 +188,9 @@ describe('exportTables', () => {
   it('drops, on decoding the folder again, a table the schema no longer has and the columns it leaves unnamed', async () => {
     const tablesDir = join(dir, 'tables');
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
-    // The patch keeps a schema that names only the first column of Stats, and has no table Gone.
-    const kept = { ...SCHEMA, tables: [{ ...SCHEMA.tables[1]!, columns: [SCHEMA.tables[1]!.columns[0]!, { name: null, type: 'i32', array: false, interval: false }] }] };
-    await mkdir(join(dir, PATCH), { recursive: true });
-    await writeFile(join(dir, PATCH, 'schema.json'), JSON.stringify(kept));
+    // The schema names only the first column of Stats, and has no table Gone.
+    const schema = { ...SCHEMA, tables: [{ ...SCHEMA.tables[1]!, columns: [SCHEMA.tables[1]!.columns[0]!, { name: null, type: 'i32', array: false, interval: false }] }] };
+    vi.mocked(shippedSchema).mockResolvedValue(JSON.stringify(schema));
     await mkdir(tablesDir);
     await writeFile(join(tablesDir, 'Gone.json'), '[]');
     await writeFile(join(tablesDir, 'Stats.json'), '[]');
@@ -194,13 +206,12 @@ describe('exportTables', () => {
   it('drops, on decoding the folder again, a recorded column past one of a width the reader does not know', async () => {
     const tablesDir = join(dir, 'tables');
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
-    // The kept schema puts a column of an unknown type before C: C is named, but the reader cannot place it.
-    const kept = {
+    // The schema puts a column of an unknown type before C: C is named, but the reader cannot place it.
+    const schema = {
       ...SCHEMA,
       tables: [{ ...SCHEMA.tables[1]!, columns: [SCHEMA.tables[1]!.columns[0]!, { name: 'X', type: 'newtype', array: false, interval: false }, { name: 'C', type: 'i32', array: false, interval: false }] }],
     };
-    await mkdir(join(dir, PATCH), { recursive: true });
-    await writeFile(join(dir, PATCH, 'schema.json'), JSON.stringify(kept));
+    vi.mocked(shippedSchema).mockResolvedValue(JSON.stringify(schema));
     await mkdir(tablesDir);
     await writeFile(join(tablesDir, 'Stats.json'), '[]');
     await writeFile(join(tablesDir, '_export.json'), JSON.stringify({ patch: PATCH, schemaCreatedAt: 1, version: '0.0.1', tables: [{ name: 'Stats', columns: ['A', 'C'] }] }));
@@ -304,19 +315,11 @@ describe('exportTables', () => {
     await expect(exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir: dir })).rejects.toThrow('patch 1.0.0.4.3 has no table "Stats"');
   });
 
-  it('names the table in a decoding error, with no refresh to suggest for a schema fetched just now', async () => {
-    stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(0, 0) });
-
-    await expect(exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['C'] }], tablesDir: dir, cacheDir: dir })).rejects.toThrow(
-      /^table "Stats": no column "C"$/,
-    );
-  });
-
   it('checks the columns one request names for a table another asks for whole', async () => {
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
 
     await expect(exportTables({ patch: PATCH, tables: ['Stats', { name: 'Stats', columns: ['C'] }], tablesDir: dir, cacheDir: dir })).rejects.toThrow(
-      /^table "Stats": no column "C"$/,
+      /^table "Stats": no column "C"\n/,
     );
     await expect(exportTables({ patch: PATCH, tables: ['Stats', { name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir: dir })).resolves.toMatchObject({
       decoded: ['Stats'],

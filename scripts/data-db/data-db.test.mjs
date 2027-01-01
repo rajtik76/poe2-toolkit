@@ -100,18 +100,17 @@ test('decodableTables leaves out a table its schema does not read or the patch d
   await assert.rejects(decodableTables(['Tags'], SCHEMA, () => Promise.reject(new Error('timed out'))), /timed out/);
 });
 
-test('exportSchema gives the schema kept, or the latest in place of one the export takes no more, and keeps it', async (t) => {
+test('exportSchema gives the schema ggpk ships, or a newer one kept, and keeps it', async (t) => {
   const { dir } = fixture(t);
   const path = join(dir, 'schema.json');
-  const current = { version: 7, ...SCHEMA };
-  const latest = { ...current, createdAt: SCHEMA.createdAt + 1 };
+  const shipped = JSON.parse(readFileSync(new URL('../../packages/poe2-ggpk/schema/schema.json', import.meta.url), 'utf8')).createdAt;
+  const newer = { version: 7, ...SCHEMA, createdAt: shipped + 1 };
 
-  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(JSON.stringify(latest))));
-  writeFileSync(path, JSON.stringify(current));
-  assert.equal((await exportSchema(dir)).createdAt, SCHEMA.createdAt);
-  writeFileSync(path, JSON.stringify({ ...current, createdAt: SCHEMA.createdAt - 1 }));
-  assert.equal((await exportSchema(dir)).createdAt, latest.createdAt);
-  assert.equal(JSON.parse(readFileSync(path, 'utf8')).createdAt, latest.createdAt);
+  writeFileSync(path, JSON.stringify(newer));
+  assert.deepEqual(await exportSchema(dir), newer);
+  writeFileSync(path, JSON.stringify({ ...newer, createdAt: shipped - 1 }));
+  assert.equal((await exportSchema(dir)).createdAt, shipped);
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).createdAt, shipped);
 });
 
 test('buildDatabase writes the rows, the columns and their keys, the enumerations, the text, the paths and the meta', (t) => {

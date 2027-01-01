@@ -215,7 +215,7 @@ resource side:
 | `CostAmounts` | the costs, one per entry of `GrantedEffects.CostTypes`, in the same order (Arc: 8 Mana at level 1, 494 at level 40) |
 | `CostMultiplier`, `ReservationMultiplier` | a support's multipliers in percent, 100 for none (Acceleration: cost 120) |
 | `AttackTime` | milliseconds. Nonzero for attack skills, 0 for spells |
-| `AdditionalAttackTime` | milliseconds an attack takes beyond its weapon's, 0 for none (Rolling Slam 1000). dat-schema leaves it unnamed; ggpk names it, after Path of Building |
+| `AdditionalAttackTime` | milliseconds an attack takes beyond its weapon's, 0 for none (Rolling Slam 1000). dat-schema has the name from Path of Building's spec |
 | `AttackSpeedMultiplier` | an attack's speed against its weapon, in percent over 100: -20 is 80% of base, 0 for none |
 | `Cooldown` | milliseconds, 0 for none |
 | `StoredUses` | how many uses of its cooldown a skill stores, 0 for none. 24 live gems store more than one (the grenades 3) |

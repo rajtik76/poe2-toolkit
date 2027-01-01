@@ -4,6 +4,29 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The package ships the dat-schema build its release was tested with, `schema/schema.json` (#187): the build of 2027-01-01
+  09:52 UTC.
+
+### Changed
+
+- `exportTables` decodes with the shipped schema, and fetches none unless asked to with `refreshSchema`. Until now the first
+  export of a patch fetched dat-schema's latest build, so a column renamed there broke every version already on npm. A build
+  kept in the patch's cache is used while it is newer than the shipped one.
+- `exportTables` fails when the schema is not exactly as wide as the rows of a table asked for with `columns`. A patch that
+  put a column into a table, or dropped one, had the columns after it read as wrong values. Every table the toolkit reads
+  matches. A table asked for by its name alone is read as before.
+- The hint to refresh the schema is in the error of every table that does not decode, not only under a kept schema, and it
+  no longer names the kept file.
+
+### Removed
+
+- The names this package gave four columns by their position: dat-schema names them all since poe-tool-dev/dat-schema#279.
+  `PassiveSkillQuestStaticRewards.Icon` is still read, as another name of `QuestIcon`.
+
 ## [6.0.2] - 2027-01-01
 
 ### Fixed

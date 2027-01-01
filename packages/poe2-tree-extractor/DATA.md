@@ -384,8 +384,8 @@ the tree still exist; skip them.
 | `QuestFlag1`, `QuestFlag2` | `QuestFlags` rows, such as `Act1BossCompleteOrInAct2Town` and `Visited-G_Endgame_Town`; not read |
 | index 5, a bool | not known, not read: false on the rewards with choices and on the choices of Clan Relics and Goddess of Justice, true on the rest |
 
-dat-schema leaves the columns 2, 4, 5 and 6 unnamed; `@poe2-toolkit/ggpk` names the three
-that are read, as Path of Building's spec does.
+dat-schema leaves column 5 unnamed and calls column 6 `QuestIcon`, which `@poe2-toolkit/ggpk`
+reads as `Icon` too.
 
 Their `PassiveSkills.Id` starts with `QuestFlagRewardPassive`. They are the free
 rows without an icon in that table (`IsFree`, no `Icon_DDSFile`), which is how the

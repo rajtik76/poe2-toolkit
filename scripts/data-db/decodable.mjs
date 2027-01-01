@@ -33,7 +33,7 @@ export async function decodableTables(tables, schema, readFile) {
   return { readable, skipped };
 }
 
-/** The schema `exportTables` decodes a patch's tables with, kept in the patch's cache folder: a kept one too old for it is replaced. */
+/** The schema `exportTables` decodes a patch's tables with, kept in the patch's cache folder in place of an older one. */
 export async function exportSchema(patchCache) {
   const { schema, keep } = await patchSchema(patchCache);
 

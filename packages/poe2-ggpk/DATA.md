@@ -97,36 +97,35 @@ Things that matter when reading them:
   many tables (`validFor`); pick the PoE2 one.
 - **Unnamed columns.** Some columns are known by position and type only, until
   someone works out what they are and dat-schema names them. Every column the
-  toolkit reads is named there since poe-tool-dev/dat-schema#273
-  (2026-12-17), but `GrantedEffectsPerLevel.AdditionalAttackTime` and
-  `PassiveSkillQuestStaticRewards.UnlockText`, `Description` and `Icon`, which
-  this package names by their position until the schema does; a patch whose kept schema is older is decoded with the
-  latest build in its place.
+  toolkit reads is named there since poe-tool-dev/dat-schema#279 (2027-01-01).
 - **Renamed columns.** dat-schema renames a column once someone works out what
   it is. A column list that still names the old column fails with `no column
   "..."`. 1.0 renamed `Mods.IsEssenceOnlyModifier` to
   `IsUnscalable` and `GrantedEffectsPerLevel.EffectOnPlayer` to
-  `ReservationMultiplier`. `PassiveSkillQuestStaticRewards.Icon`, this package's own name for a column the
-  schema left unnamed, is `QuestIcon` there since poe-tool-dev/dat-schema#278 (2026-12-31) and is read by either name.
+  `ReservationMultiplier`. `PassiveSkillQuestStaticRewards.Icon`, as this package
+  once named it, is `QuestIcon` there since poe-tool-dev/dat-schema#278
+  (2026-12-31) and is read by either name.
 - **Rows that grew.** After a patch, a table's real row width can exceed what
   the schema adds up to (six tables the toolkit reads did on 1.0.0.1, until
-  dat-schema caught up for 1.0.0.2; on 1.0.0.5.2 none does). Columns before
-  the new bytes still read correctly; check the row width against the schema
-  before trusting anything after them, and export again with `refreshSchema`
-  once dat-schema catches up. An `interval` column (`Mods.Stat1Value`) is a
-  min and a max, twice its type's width.
+  dat-schema caught up for 1.0.0.2; on 1.0.1.2.3 none does). Columns before
+  the new bytes still read correctly, the ones after them do not, and the file
+  does not say where the new bytes are. So `exportTables` fails on such a table
+  when its columns are asked for by name; export again with `refreshSchema` once
+  dat-schema catches up. An `interval` column (`Mods.Stat1Value`) is a min and a
+  max, twice its type's width.
 
 `exportTables` decodes tables into one JSON file per table (`<Name>.json`, an
 array of rows with an added `_index`), and `createCdnSource` serves them from
 that directory.
 
 dat-schema has no build per patch: its `latest` release changes whenever the
-community fixes a column. `exportTables` therefore keeps the build a patch was
-first decoded with beside that patch's bundles, as
-`<cacheDir>/<patch>/schema.json`, and reuses it. The file's `createdAt`
+community fixes a column. This package therefore ships a copy of one build,
+`schema/schema.json`, and `exportTables` decodes with it. The file's `createdAt`
 (seconds since 1970) says which build it is; `exportTables` returns it as
-`schemaCreatedAt`. A build fetched with `refreshSchema` replaces the kept one
-only after every table has decoded with it.
+`schemaCreatedAt`. The build a patch was decoded with is kept beside that patch's
+bundles, as `<cacheDir>/<patch>/schema.json`, once every table has decoded with
+it. One fetched with `refreshSchema` is used from there until this package ships
+a newer one.
 
 Beside the tables, `exportTables` records what the folder holds in
 `<tablesDir>/_export.json` (`TablesRecord`): the patch, the schema's

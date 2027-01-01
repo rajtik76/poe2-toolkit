@@ -90,7 +90,7 @@ export interface GrantedEffectPerLevelRow {
   Level?: number | null;
   CostAmounts?: number[];
   AttackTime?: number;
-  /** Milliseconds an attack takes beyond its weapon's; the schema leaves the column unnamed, ggpk names it. */
+  /** Milliseconds an attack takes beyond its weapon's. */
   AdditionalAttackTime?: number;
   AttackSpeedMultiplier?: number;
   Cooldown?: number;

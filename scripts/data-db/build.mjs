@@ -62,7 +62,7 @@ export async function buildDataDb({ extract, patch, force = false, log = console
   mkdirSync(tablesDir, { recursive: true });
 
   const source = await createCdnSource({ patch, tablesDir, cacheDir });
-  // What the export decodes with: the one kept, or the latest in place of one too old. The tables are sorted by the same.
+  // What the export decodes with: the one ggpk ships, or a newer one kept. The tables are sorted by the same.
   const schema = await exportSchema(patchCache);
   const { readable: tables, skipped } = await decodableTables(tablesInPatch(schema, paths), schema, (path) => source.file(path));
 

@@ -28,12 +28,15 @@ export interface ExportTablesOptions {
    * is recorded beside them, as `_export.json`, so a later export decodes only what is missing.
    */
   tablesDir: string;
-  /** The bundle cache. The table schema a patch is first decoded with is kept there too, as `<cacheDir>/<patch>/schema.json`. */
+  /** The bundle cache. The table schema a patch is decoded with is kept there too, as `<cacheDir>/<patch>/schema.json`. */
   cacheDir: string;
   cdnHost?: string;
   /** As for {@link createCdnSource}: how long a download may go without data. Default 30 000 ms. */
   fetchTimeoutMs?: number;
-  /** Fetch the latest table schema again and keep it in place of the patch's, for when dat-schema fixes one of its columns. */
+  /**
+   * Decode with dat-schema's latest build in place of the one this package ships, for a patch that changed a table since.
+   * The patch keeps it until a version of this package ships a newer one.
+   */
   refreshSchema?: boolean;
   /** Decode every table the folder holds again, with what is asked for: after a change to the decoder in a working copy. */
   redecode?: boolean;
@@ -54,16 +57,16 @@ const TABLES_PATH = 'Data/Balance';
 /** Where the tables are decoded before they move in: inside the folder, on its disk, and cleared at every start. */
 const STAGING_DIR = '.export-staging';
 
-/** What to do when a table does not decode with the schema a patch keeps: it may predate a fix in dat-schema. */
-function refreshHint({ schema, path }: PatchSchema): string {
+/** What to do when a table does not decode with a schema that is not the latest: dat-schema may have followed the patch since. */
+function refreshHint({ schema }: PatchSchema): string {
   const built = new Date(schema.createdAt * 1000).toISOString();
 
-  return `the table schema kept for this patch (${path}) is dat-schema's build of ${built}: decode with refreshSchema (--refresh-schema) to use the latest`;
+  return `the table schema is dat-schema's build of ${built}: decode with refreshSchema (--refresh-schema) to use the latest`;
 }
 
 /**
- * {@link readDatRows} with the schema's columns of the table, its error naming the table and, for a kept schema, the
- * refresh. A table read whole is checked for the columns some request named too (`named`): the reader checks only
+ * {@link readDatRows} with the schema's columns of the table, its error naming the table and, unless the schema is the
+ * latest, the refresh. A table read whole is checked for the columns some request named too (`named`): the reader checks only
  * columns it is given, so one the schema lacks would otherwise go missing from the file without a word.
  */
 function decode(name: string, bytes: Uint8Array, schema: PatchSchema, only: readonly string[] | undefined, named: readonly string[]): TableRow[] {
@@ -76,7 +79,7 @@ function decode(name: string, bytes: Uint8Array, schema: PatchSchema, only: read
 
     return readDatRows(bytes, columns, only);
   } catch (error) {
-    const hint = schema.kept ? `\n${refreshHint(schema)}` : '';
+    const hint = schema.latest ? '' : `\n${refreshHint(schema)}`;
 
     throw new Error(`table "${name}": ${(error as Error).message}${hint}`, { cause: error });
   }
@@ -126,8 +129,8 @@ async function decodeInto(
  * no bundle opened. Otherwise the folder is added to under its record's patch, schema and version of this package, decoded
  * again whole under another schema or version (or with `redecode`), and emptied of its recorded tables under another patch
  * (see {@link planExport}). The tables are decoded apart and moved in only once all of them have, so a failed export
- * leaves the folder as it was. The schema comes from the patch's cache, fetched
- * only the first time (or with `refreshSchema`), and one fetched is kept only once every table has decoded with it.
+ * leaves the folder as it was. The schema is the one this package ships, or a newer one the patch keeps, fetched only with
+ * `refreshSchema`; it is kept beside the patch only once every table has decoded with it.
  *
  * @throws If the patch has no such table, the schema has no such table or column, or the schema does not fit the table.
  */
@@ -156,7 +159,7 @@ export async function exportTables(options: ExportTablesOptions): Promise<Export
     return { schemaCreatedAt: record.schemaCreatedAt, decoded: [], removed: [] };
   }
 
-  // Before the bundle index: a schema that cannot be had fails the export at once, not after a download.
+  // Before the bundle index: a schema that cannot be fetched fails the export at once, not after a download.
   const schema = await patchSchema(patchCacheDir(cacheDir, patch), refreshSchema);
   const plan = planExport(record, requested, { ...state, schemaCreatedAt: schema.schema.createdAt, redecode, known: (name) => knownColumns(schema, name) });
 

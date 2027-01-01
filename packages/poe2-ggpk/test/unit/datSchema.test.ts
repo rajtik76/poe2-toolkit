@@ -1,4 +1,4 @@
-/** Offline unit test for the table schema: the fetch and the per-patch file, the Path of Exile 2 tables and the old names of columns. */
+/** Offline unit test for the table schema: the shipped build, the fetch and the per-patch file, the Path of Exile 2 tables and the old names of columns. */
 
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { patchSchema, schemaEnum, tableColumns } from '../../src/datSchema';
 import type { SchemaTable, TableSchema } from '../../src/datSchema';
 import type { DatColumn } from '../../src/datTable';
+import { shippedSchema } from '../../src/shippedSchema';
 
 const POE1 = 1;
 const POE2 = 2;
@@ -30,7 +31,9 @@ function stubFetch(schema: unknown, status?: number) {
 }
 
 const LATEST = schemaOf({ name: 'Characters', validFor: POE2, columns: [column('Id', 'string')] });
-const KEPT = { ...schemaOf({ name: 'Stats', validFor: POE2, columns: [column('Id', 'string')] }), createdAt: 1_797_503_541 };
+/** What the patch keeps, of any build. */
+const KEPT = schemaOf({ name: 'Stats', validFor: POE2, columns: [column('Id', 'string')] });
+const SHIPPED = JSON.parse(await shippedSchema()) as TableSchema;
 
 describe('schemaEnum', () => {
   it("names the values of Path of Exile 2's enumeration, from its first value, those without a name left out", () => {
@@ -59,88 +62,84 @@ describe('patchSchema', () => {
     vi.unstubAllGlobals();
   });
 
-  it('fetches the latest schema build the first time and keeps it beside the patch only when told to', async () => {
-    const fetchMock = stubFetch(LATEST);
-    const fetched = await patchSchema(dir);
+  const file = () => join(dir, 'schema.json');
+  const keptFile = async () => JSON.parse(await readFile(file(), 'utf8')) as TableSchema;
 
-    expect(fetched).toMatchObject({ schema: LATEST, path: join(dir, 'schema.json'), kept: false });
+  async function keepFile(schema: TableSchema) {
+    await mkdir(dir);
+    await writeFile(file(), JSON.stringify(schema));
+  }
+
+  it('gives the build the package ships, without the network, and keeps it beside the patch only when told to', async () => {
+    const fetchMock = stubFetch(LATEST);
+    const shipped = await patchSchema(dir);
+
+    expect(shipped.schema.createdAt).toBe(SHIPPED.createdAt);
+    expect(shipped.latest).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(readFile(file())).rejects.toThrow('ENOENT');
+
+    await shipped.keep();
+
+    expect((await keptFile()).createdAt).toBe(SHIPPED.createdAt);
+  });
+
+  it('gives the kept build where it is newer than the shipped one, and keeping it changes nothing', async () => {
+    const newer = { ...KEPT, createdAt: SHIPPED.createdAt + 1 };
+    await keepFile(newer);
+    const kept = await patchSchema(dir);
+
+    expect(kept).toMatchObject({ schema: newer, latest: false });
+    await kept.keep();
+    expect(await keptFile()).toEqual(newer);
+  });
+
+  it.each([
+    ['older', { ...KEPT, createdAt: SHIPPED.createdAt - 1 }],
+    ['of another format', { ...KEPT, version: 8, createdAt: SHIPPED.createdAt + 1 }],
+  ])('gives the shipped build in place of a kept one that is %s', async (_, kept) => {
+    await keepFile(kept);
+    const shipped = await patchSchema(dir);
+
+    expect(shipped.schema.createdAt).toBe(SHIPPED.createdAt);
+    expect(await keptFile()).toEqual(kept);
+    await shipped.keep();
+    expect((await keptFile()).createdAt).toBe(SHIPPED.createdAt);
+  });
+
+  it('fetches the latest build on refresh, the kept one replaced only when told to', async () => {
+    await keepFile(KEPT);
+    const fetchMock = stubFetch(LATEST);
+    const refreshed = await patchSchema(dir, true);
+
+    expect(refreshed).toMatchObject({ schema: LATEST, latest: true });
     expect(fetchMock).toHaveBeenCalledWith(
       'https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    await expect(readFile(join(dir, 'schema.json'))).rejects.toThrow('ENOENT');
-
-    await fetched.keep();
-
-    expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(LATEST);
-  });
-
-  it('reads the kept schema after that, without the network, and keeping it changes nothing', async () => {
-    await mkdir(dir);
-    await writeFile(join(dir, 'schema.json'), JSON.stringify(KEPT));
-    const fetchMock = stubFetch(LATEST);
-    const kept = await patchSchema(dir);
-
-    expect(kept).toMatchObject({ schema: KEPT, kept: true });
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    await kept.keep();
-
-    expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(KEPT);
-  });
-
-  it('fetches the latest in place of a kept build older than the toolkit reads, as on refresh', async () => {
-    await mkdir(dir);
-    await writeFile(join(dir, 'schema.json'), JSON.stringify({ ...KEPT, createdAt: 1_797_503_540 }));
-    stubFetch(LATEST);
-    const replaced = await patchSchema(dir);
-
-    expect(replaced).toMatchObject({ schema: LATEST, kept: false });
-    await replaced.keep();
-    expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(LATEST);
-  });
-
-  it('fetches again on refresh, the kept schema replaced only when told to', async () => {
-    await mkdir(dir);
-    await writeFile(join(dir, 'schema.json'), JSON.stringify(KEPT));
-    stubFetch(LATEST);
-    const refreshed = await patchSchema(dir, true);
-
-    expect(refreshed).toMatchObject({ schema: LATEST, kept: false });
-    expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(KEPT);
+    expect(await keptFile()).toEqual(KEPT);
 
     await refreshed.keep();
 
-    expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(LATEST);
+    expect(await keptFile()).toEqual(LATEST);
   });
 
   it('rejects an HTTP error', async () => {
     stubFetch(null, 503);
 
-    await expect(patchSchema(dir)).rejects.toThrow('table schema: HTTP 503');
+    await expect(patchSchema(dir, true)).rejects.toThrow('table schema: HTTP 503');
   });
 
   it('rejects a fetched schema of another format version', async () => {
     stubFetch({ version: 8, createdAt: 0, tables: [] });
 
-    await expect(patchSchema(dir)).rejects.toThrow('table schema is format 8, this package reads format 7: update @poe2-toolkit/ggpk');
-  });
-
-  it('rejects a kept schema of another format version, naming the way to replace it', async () => {
-    await mkdir(dir);
-    await writeFile(join(dir, 'schema.json'), JSON.stringify({ version: 6, createdAt: 0, tables: [] }));
-
-    await expect(patchSchema(dir)).rejects.toThrow(
-      `table schema is format 6, this package reads format 7: export again with refreshSchema to replace ${join(dir, 'schema.json')}`,
-    );
+    await expect(patchSchema(dir, true)).rejects.toThrow('table schema is format 8, this package reads format 7: update @poe2-toolkit/ggpk');
   });
 
   it('rejects a kept schema it cannot read, other than a missing one', async () => {
-    await mkdir(join(dir, 'schema.json'), { recursive: true });
-    const fetchMock = stubFetch(LATEST);
+    await mkdir(file(), { recursive: true });
 
     await expect(patchSchema(dir)).rejects.toThrow('EISDIR');
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -168,23 +167,6 @@ describe('tableColumns', () => {
 
   it('rejects a table the schema does not have', () => {
     expect(() => tableColumns(schemaOf(), 'Nope')).toThrow('the schema has no table "Nope"');
-  });
-
-  it('names a column the toolkit knows by position, only while the schema leaves it unnamed there and of that type', () => {
-    const at = (last: DatColumn) => tableColumns(schemaOf({ name: 'GrantedEffectsPerLevel', validFor: POE2, columns: [...Array.from({ length: 23 }, () => column(null, 'i32')), last] }), 'GrantedEffectsPerLevel');
-
-    expect(at(column(null, 'i32')).at(-1)).toEqual(column('AdditionalAttackTime', 'i32'));
-    expect(at(column(null, 'i32'))[22]).toEqual(column(null, 'i32'));
-    expect([column('Named', 'i32'), column(null, 'f32'), column(null, 'i32', true)].map((last) => at(last).at(-1))).toEqual([
-      column('Named', 'i32'), column(null, 'f32'), column(null, 'i32', true),
-    ]);
-  });
-
-  it("names the texts and the icon of a quest's passive", () => {
-    const types = ['foreignrow', 'foreignrow', 'string', 'foreignrow', 'string', 'bool', 'string'];
-    const columns = tableColumns(schemaOf({ name: 'PassiveSkillQuestStaticRewards', validFor: POE2, columns: types.map((type) => column(null, type)) }), 'PassiveSkillQuestStaticRewards');
-
-    expect(columns.map(({ name }) => name)).toEqual([null, null, 'UnlockText', null, 'Description', null, 'Icon']);
   });
 
   it("reads the icon of a quest's passive by the toolkit's name once the schema names it QuestIcon", () => {

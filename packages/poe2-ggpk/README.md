@@ -135,8 +135,8 @@ await exportTables({
 | `patch` | The patch to read, the same one you give `createCdnSource`. |
 | `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know and the columns after it (the schema has no such type today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. Asked for whole by one request and by columns by another, it is decoded whole and the named columns must be there; pass the requests as they come, as a list merged beforehand no longer says which columns were named. |
 | `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. What it holds is recorded there as `_export.json`. |
-| `cacheDir`, `cdnHost`, `fetchTimeoutMs` | As for `createCdnSource`. The table schema a patch is first decoded with is kept there too. |
-| `refreshSchema` | Fetch the latest table schema again and keep it in place of the patch's. Off by default. |
+| `cacheDir`, `cdnHost`, `fetchTimeoutMs` | As for `createCdnSource`. The table schema a patch is decoded with is kept there too. |
+| `refreshSchema` | Decode with dat-schema's latest build in place of the one this package ships. Off by default. |
 | `redecode` | Decode every table the folder holds again, as after a change to the decoder. Off by default. |
 
 It resolves to `{ schemaCreatedAt, decoded, removed }`: when dat-schema built
@@ -181,30 +181,33 @@ nothing the next one would take as current.
   schema order.
 - Only the English tables are read (`Data/Balance/<Name>.datc64`).
 - The column layout comes from
-  [dat-schema](https://github.com/poe-tool-dev/dat-schema). The first export
-  of a patch fetches its latest build from GitHub and keeps it as
-  `<cacheDir>/<patch>/schema.json`; later exports of that patch read it from
-  there, so they give the same tables and need no network. A new dat-schema
-  release does not change a patch you have already decoded. When dat-schema
-  fixes a column of that patch, or names one you start to read later, decode
-  again with `refreshSchema: true`. A schema fetched then takes the place of
-  the kept one only once every table has decoded with it, so a build that
-  does not fit the patch never replaces one that does. When a table fails to
-  decode with the kept schema, the error gives its date and says to refresh.
-  Every column the toolkit reads has its name in dat-schema (since
-  poe-tool-dev/dat-schema#273, 2026-12-17), but four it gets here while the schema leaves them unnamed:
-  `GrantedEffectsPerLevel.AdditionalAttackTime` and
-  `PassiveSkillQuestStaticRewards.UnlockText`, `Description` and `Icon`. A patch kept with a schema from
-  before that, which names some of them by position only, is decoded with the
-  latest build in its place, as with `refreshSchema`. A column renamed keeps its old name as an alias,
-  read by either: `PassiveSkills.ApplyToArmour`, the name tree-extractor 2.5
-  and before gave `HideConnection`, and `PassiveSkillQuestStaticRewards.Icon`, `QuestIcon` in dat-schema since
-  poe-tool-dev/dat-schema#278.
+  [dat-schema](https://github.com/poe-tool-dev/dat-schema), the community's
+  schema of the game's tables. This package ships a copy of one build of it
+  (`schema/schema.json`, MIT), the one its release was tested with, and decodes
+  with it: everybody on one version of the package decodes alike, with no
+  request to GitHub, and a column dat-schema renames breaks no version already
+  on npm.
+- When a patch changes a table before a release here follows, the export fails,
+  and its error gives the date of the schema. Decode then with
+  `refreshSchema: true`: it fetches dat-schema's latest build. Once every table
+  has decoded with it, it is kept as `<cacheDir>/<patch>/schema.json`, and later
+  exports of that patch use it without asking again. A build that does not fit
+  the patch is not kept.
+- Of the shipped build and the kept one, the newer is used: a later version of
+  this package takes its own again. A build is kept for every patch decoded, the
+  shipped one too, for `schemaEnum` and for you to read.
+- A column dat-schema renamed is read by the name the toolkit gave it before as
+  well: `PassiveSkills.ApplyToArmour`, which tree-extractor 2.5 and before reads,
+  is `HideConnection`, and `PassiveSkillQuestStaticRewards.Icon` is `QuestIcon`.
 - A file is moved in whole or not at all, so a reader never finds half a table.
 - Two exports into one folder at the same time are not supported.
 - It throws when the patch or the schema has no such table, when a listed
-  column is missing, and when a column lies outside the table's rows, which
-  means the schema is not yet updated for that patch.
+  column is missing, and when the schema does not match the table's rows:
+  a table asked for with `columns` must have rows exactly as wide as the
+  schema's columns together. A patch that puts a column into a table, or drops
+  one, moves every column after it, and they would be read as wrong values. A
+  table asked for by its name alone must only have rows wide enough: dat-schema
+  names just the beginning of a few.
 
 From the command line, `poe2-export-tables` does the same for the tables the
 named extractor packages read, for their CLIs' `--tables`:

@@ -190,6 +190,8 @@ interface Layout {
   placed: PlacedColumn[];
   /** The named columns from the first one of unknown width on, by name, with that column's type: where they lie is not known. */
   unplaced: Map<string, string>;
+  /** The width of all the columns, or null with one of unknown width among them. */
+  width: number | null;
 }
 
 /**
@@ -227,7 +229,7 @@ function placeColumns(columns: readonly DatColumn[]): Layout {
     offset += width;
   }
 
-  return { placed, unplaced };
+  return { placed, unplaced, width: offset };
 }
 
 /** The placed columns a table read whole gives: those of a type this reader reads. */
@@ -250,13 +252,16 @@ export function wholeTableColumns(columns: readonly DatColumn[]): string[] {
  * columns and leaves out the rest, so a column nobody asked for never fails the read. Without it, a column of a type
  * this reader does not know is left out, and so is every column after one whose width it does not know.
  *
+ * Columns asked for by name must be read from where they are, so the schema must then be as wide as the row: a patch that
+ * inserted or dropped a column moves the ones after it, and they would be read as wrong values.
+ *
  * @throws If the file is not a table, a column of `only` is not in `columns`, is of a type this reader does not know or
- * lies after a column of unknown width, or a column lies outside the row: the schema is then for another version of the
- * table.
+ * lies after a column of unknown width, a column lies outside the row, or `only` is given and the schema is not as wide as
+ * the row: the schema is then for another version of the table.
  */
 export function readDatRows(bytes: Uint8Array, columns: readonly DatColumn[], only?: readonly string[]): TableRow[] {
   const file = parseDat(bytes);
-  const { placed: named, unplaced } = placeColumns(columns);
+  const { placed: named, unplaced, width } = placeColumns(columns);
   const hidden = only?.find((name) => unplaced.has(name));
 
   if (hidden !== undefined) {
@@ -274,6 +279,10 @@ export function readDatRows(bytes: Uint8Array, columns: readonly DatColumn[], on
 
   if (overflowing) {
     throw new Error(`column "${overflowing.name}" lies outside the ${file.rowLength}-byte row: the schema does not match the table`);
+  }
+
+  if (only && file.rowCount > 0 && width !== null && width !== file.rowLength) {
+    throw new Error(`the schema's columns take ${width} bytes and a row has ${file.rowLength}: the schema does not match the table`);
   }
 
   return Array.from({ length: file.rowCount }, (_, index) => {

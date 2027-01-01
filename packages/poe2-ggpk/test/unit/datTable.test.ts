@@ -226,7 +226,15 @@ describe('readDatRows', () => {
     const columns = [column('A', 'i32'), column('B', 'i32')];
 
     expect(() => readDatRows(dat(1, i32(1)), columns)).toThrow('column "B" lies outside the 4-byte row: the schema does not match the table');
-    // A column the caller left out is not read, so it cannot overflow.
-    expect(readDatRows(dat(1, i32(1)), columns, ['A'])).toEqual([{ _index: 0, A: 1 }]);
+  });
+
+  it('rejects columns asked for by name under a schema that is not as wide as the row: they may lie elsewhere', () => {
+    const columns = [column('A', 'i32'), column('B', 'i32')];
+
+    expect(() => readDatRows(dat(1, i32(1)), columns, ['A'])).toThrow("the schema's columns take 8 bytes and a row has 4: the schema does not match the table");
+    expect(() => readDatRows(dat(1, i32(1, 2, 3)), columns, ['A'])).toThrow("the schema's columns take 8 bytes and a row has 12");
+    // Read whole, a table the schema names only the beginning of gives what is named; one without rows has no width.
+    expect(readDatRows(dat(1, i32(1, 2, 3)), columns)).toEqual([{ _index: 0, A: 1, B: 2 }]);
+    expect(readDatRows(dat(0, i32()), columns, ['A'])).toEqual([]);
   });
 });
