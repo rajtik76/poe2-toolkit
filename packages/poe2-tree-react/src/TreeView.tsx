@@ -272,6 +272,20 @@ export function TreeView({
   // For the Pixi init and the image loads, which outlive the render that started them.
   const rebuildRef = useRef(rebuild);
 
+  // Stable (reads refs). The renderer and the view always take one size: CSS stretches the canvas to the host, so a
+  // renderer of another size would draw the nodes away from where the hit test looks for them.
+  const fit = useCallback(() => {
+    const stage = stageRef.current;
+    const { clientWidth: width, clientHeight: height } = containerRef.current!;
+
+    if (!stage || width <= 0 || height <= 0) {
+      return;
+    }
+
+    stage.app.renderer.resize(width, height);
+    view.resize(width, height);
+  }, [view]);
+
   useEffect(() => {
     const container = containerRef.current!;
     let disposed = false;
@@ -312,6 +326,8 @@ export function TreeView({
           }
         });
 
+        // The host may have got another size since `init` was given one, and a resize without a stage is ignored.
+        fit();
         rebuildRef.current();
       });
 
@@ -323,7 +339,7 @@ export function TreeView({
       // TreeView (or the StrictMode remount) may still be rendering with.
       void ready.then(() => app.destroy({ removeView: true }, { children: true }));
     };
-  }, [view, paintRings, isPulsing]);
+  }, [view, paintRings, isPulsing, fit]);
 
   useEffect(() => {
     drawRef.current = draw;
@@ -341,23 +357,11 @@ export function TreeView({
 
   // The observer reports once on `observe`, so a new scene is clamped to as well.
   useEffect(() => {
-    const container = containerRef.current!;
-    const observer = new ResizeObserver(() => {
-      const stage = stageRef.current;
-      const width = container.clientWidth;
-      const height = container.clientHeight;
-
-      if (!stage || width <= 0 || height <= 0) {
-        return;
-      }
-
-      stage.app.renderer.resize(width, height);
-      view.resize(width, height);
-    });
-    observer.observe(container);
+    const observer = new ResizeObserver(fit);
+    observer.observe(containerRef.current!);
 
     return () => observer.disconnect();
-  }, [view, scene]);
+  }, [fit, scene]);
 
   useImperativeHandle(controls, () => ({ zoomIn: () => view.zoomBy(ZOOM_STEP), zoomOut: () => view.zoomBy(1 / ZOOM_STEP) }), [view]);
 

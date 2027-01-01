@@ -322,17 +322,31 @@ describe('TreeView view changes', () => {
     expect(latestApp()?.render).toHaveBeenCalled();
   });
 
-  it('ignores a resize before the application is ready, or to no size', async () => {
+  it('takes the size the host got while the application was starting, before the first frame', async () => {
     act(() => {
       root.render(<TreeView scene={makeScene()} />);
     });
+    const app = latestApp()!;
+    expect(app.initOptions).toMatchObject({ width: 800, height: 600 });
+
+    setHostSize(800, 1200);
     observers.at(-1)!.callback();
+    expect(app.renderer.resize).not.toHaveBeenCalled();
     await flush();
+
+    expect(app.renderer.resize).toHaveBeenCalledWith(800, 1200);
+    expect(app.renderer.resize.mock.invocationCallOrder[0]).toBeLessThan(app.render.mock.invocationCallOrder[0]!);
+  });
+
+  it('ignores a resize to no size', async () => {
+    await mount({ scene: makeScene() });
+    const { resize } = latestApp()!.renderer;
+    resize.mockClear();
 
     setHostSize(0, 0);
     observers.at(-1)!.callback();
 
-    expect(latestApp()?.renderer.resize).not.toHaveBeenCalled();
+    expect(resize).not.toHaveBeenCalled();
   });
 
   it('stops observing the host on unmount', async () => {
