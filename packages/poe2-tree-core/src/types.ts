@@ -28,6 +28,31 @@ export interface TreeData {
   bounds: WorldRect;
   /** Passive-point budget at the level cap, when the source carries it. Compare {@link pointUsage} against it. */
   points?: PointBudget;
+  /** The trees the Atlas' passive tree is made of, in the game's order. Absent on the character's tree. */
+  atlasTrees?: AtlasTree[];
+}
+
+/** One of the trees the Atlas Skills are made of. No edge leads from one to another, and each has points of its own. */
+export interface AtlasTree {
+  /** `Atlas`, the general tree, or the game's id of the mechanic's: `Breach`, `Incursion` (the game shows "Temple"). */
+  id: string;
+  /** Skill id of the node its paths start at. It costs no point. */
+  root: number;
+  /** The most points the tree takes: its nodes less the root and the free ones. */
+  maxPoints: number;
+  /** What the tree is drawn with. Places and sizes are in the units of the nodes' coordinates. */
+  art: {
+    /** UI sprite name of the root. */
+    root: string;
+    /** UI sprite name of the picture behind the tree. */
+    background: string;
+    /** The width and height `background` is drawn at. */
+    backgroundSize: number;
+    /** The centre of `background`, from the root. */
+    backgroundOffset: Point;
+    /** The centre of the points counter, from the root. */
+    counterOffset: Point;
+  };
 }
 
 /** A passive a jewel puts in place of one of the tree's: a notable Undying Hate names. It is not on the tree. */
@@ -232,6 +257,13 @@ export interface TreeNode {
   unlockNodes?: number[];
   /** Class-start nodes: names of the classes that start here. */
   classesStart?: string[];
+  /** On the Atlas tree: the one of its trees the node is on, {@link AtlasTree.id}. */
+  atlasTree?: string;
+  /**
+   * On the Atlas tree: what the game's data says the node requires ("Requires defeating Atziri in the Temple"). For
+   * information: whether the game refuses the node without it is not known, so allocating ignores it.
+   */
+  requirement?: string;
 }
 
 /** One selectable variant of an attribute or variant node. */
@@ -410,7 +442,7 @@ export interface PassiveNode {
    * variant pick. Its geometry, connections and flags are the base node's.
    */
   node: TreeNode;
-  /** The active ascendancy's start node counts as allocated. */
+  /** The active ascendancy's start node and the roots of the Atlas' trees count as allocated. */
   allocated: boolean;
   /**
    * The tree shows it to this build. False for a node without a group (nothing places it), a class start, a hidden

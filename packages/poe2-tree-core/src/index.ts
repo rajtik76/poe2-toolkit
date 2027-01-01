@@ -18,6 +18,7 @@ export type {
   ClassDef,
   CentreArt,
   AscendancyDef,
+  AtlasTree,
   Point,
   WorldRect,
   PointBudget,
@@ -87,6 +88,8 @@ export {
 } from './passives/variants.js';
 export type { VariantChoices } from './passives/variants.js';
 export type { AllocationOutcome, TreeGraph, WeaponSetAllocation } from './passives/allocate.js';
+export { atlasOutcome, atlasPoints, chooseAtlasOption, pruneAtlasAllocation, toggleAtlasNode } from './passives/atlas.js';
+export type { AtlasAllocation, AtlasPoints } from './passives/atlas.js';
 export { classifyNode } from './passives/nodeKind.js';
 export type { NodeKindFlags } from './passives/nodeKind.js';
 export { markedName, markedStats, plainText } from './markup.js';

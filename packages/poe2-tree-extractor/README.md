@@ -236,20 +236,19 @@ around the ascendancy:
 ### `atlasTree`: the Atlas tree (`AtlasTreeExport`)
 
 The passive tree of the Atlas ("Atlas Skills" in the game), apart from `data`, which it leaves as it is. It has the
-same shape, without classes and jewel sockets, so tree-core reads and allocates it the same way:
+same shape, without classes and jewel sockets, so tree-core reads it the same way and
+[allocates on it](../poe2-tree-core#the-atlas-tree):
 
 ```ts
 import type { AtlasTreeExport } from '@poe2-toolkit/tree-extractor';
-import { toggleAllocation } from '@poe2-toolkit/tree-core';
+import { toggleAtlasNode } from '@poe2-toolkit/tree-core';
+import type { AtlasAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 
-/** The nodes of one of the trees allocated after a click on `target`. */
-export function clickAtlasNode(atlasTree: AtlasTreeExport, id: string, allocated: number[], target: number): number[] {
-  const tree = normalizeGggTree(atlasTree as unknown as GggTreeJson, atlasTree.tree);
-  const { root } = atlasTree.atlasTrees.find((one) => one.id === id)!;
-
-  return toggleAllocation(tree, root, new Set(allocated), target);
+/** The Atlas after a click on `target`. */
+export function clickAtlasNode(atlasTree: AtlasTreeExport, allocation: AtlasAllocation, target: number): AtlasAllocation {
+  return toggleAtlasNode(normalizeGggTree(atlasTree as unknown as GggTreeJson, atlasTree.tree), allocation, target);
 }
 ```
 

@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The Atlas passive tree (#188). `normalizeGggTree` keeps `atlasTrees`, `TreeNode.atlasTree` and `TreeNode.requirement`
+  of tree-extractor's data. `toggleAtlasNode`, `atlasOutcome`, `chooseAtlasOption` and `pruneAtlasAllocation` change one
+  of its seven trees and leave the others, `atlasPoints` counts the points of each. The roots of its trees count as
+  allocated in `passiveNodes`.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

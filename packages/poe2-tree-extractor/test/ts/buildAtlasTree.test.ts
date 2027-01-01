@@ -2,7 +2,8 @@
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import type { CdnSource } from '@poe2-toolkit/ggpk';
-import { buildTreeGraph, pointUsage, toggleAllocation } from '@poe2-toolkit/tree-core';
+import { atlasPoints, toggleAtlasNode } from '@poe2-toolkit/tree-core';
+import type { AtlasAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -71,20 +72,17 @@ describe.skipIf(!inputsAvailable())('buildAtlasTree on the extract', () => {
     expect(silent).toEqual([]);
   });
 
-  it('can be allocated whole by tree-core, each tree from its root for its points', () => {
+  it('can be allocated whole by tree-core, each tree for its points', () => {
     const data = normalizeGggTree(tree as unknown as GggTreeJson, PATCH);
+    const roots = new Set(tree.atlasTrees.map(({ root }) => root));
+    let allocation: AtlasAllocation = { allocated: [] };
 
-    for (const { id, root, maxPoints } of tree.atlasTrees) {
-      const graph = buildTreeGraph(data, root);
-      let allocated: number[] = [];
-
-      for (const node of Object.values(tree.nodes).filter(({ atlasTree }) => atlasTree === id)) {
-        if (node.skill !== root && !allocated.includes(node.skill)) {
-          allocated = toggleAllocation(data, root, new Set(allocated), node.skill, graph);
-        }
+    for (const { skill } of Object.values(tree.nodes)) {
+      if (!roots.has(skill) && !allocation.allocated.includes(skill)) {
+        allocation = toggleAtlasNode(data, allocation, skill);
       }
-
-      expect([id, pointUsage(data, { allocated }).main]).toEqual([id, maxPoints]);
     }
+
+    expect(atlasPoints(data, allocation).map(({ id, used, max }) => [id, used, max])).toEqual(tree.atlasTrees.map(({ id, maxPoints }) => [id, maxPoints, maxPoints]));
   });
 });

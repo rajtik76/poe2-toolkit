@@ -37,6 +37,7 @@ not every field.
 - [Node kinds](#node-kinds)
 - [The circle a jewel draws](#the-circle-a-jewel-draws)
 - [Interactive editing](#interactive-editing)
+- [The Atlas tree](#the-atlas-tree)
 - [Class catalog](#class-catalog)
 - [Hub art](#hub-art)
 - [Upgrading from 3.x](#upgrading-from-3x)
@@ -98,6 +99,7 @@ interface TreeData {
   jewelPassives?: Record<number, JewelPassive>; // the passives Undying Hate puts in place of notables, off the tree
   bounds: WorldRect;               // world extent of the whole tree
   points?: PointBudget;            // passive points at the level cap: { basic, weaponSet }, when the source carries it
+  atlasTrees?: AtlasTree[];        // on the Atlas tree: the trees it is made of, with their roots, points and art
 }
 ```
 
@@ -691,6 +693,53 @@ import { buildScene } from '@poe2-toolkit/paperdoll-scene';
 
 const scene = buildScene(dollData, equipment, 1, equipmentOptions(data, allocation));
 ```
+
+## The Atlas tree
+
+The Atlas has a passive tree of its own ("Atlas Skills"). tree-extractor gives it in
+the same shape, so `normalizeGggTree` reads it into a `TreeData` without classes,
+and `passiveNodes`, `shownNode`, `searchNodes` and `treeStats` work on it as they are.
+
+It is seven trees in one: `atlasTrees` lists them in the game's order, each with its
+`root`, its `maxPoints` and what it is drawn with. A node says which it is on in
+`atlasTree`. Roots count as allocated, so a build does not list them. One allocation
+holds all seven:
+
+```ts
+import { atlasOutcome, atlasPoints, chooseAtlasOption, toggleAtlasNode } from '@poe2-toolkit/tree-core';
+import type { AtlasAllocation, TreeData } from '@poe2-toolkit/tree-core';
+
+declare const atlas: TreeData; // normalizeGggTree of tree-extractor's atlasTree
+
+let allocation: AtlasAllocation = { allocated: [] };
+
+// What a click would add and remove, for a hover preview; null when nothing.
+const preview = atlasOutcome(atlas, allocation, 35469);
+
+// The click: the path from the root of the node's tree, or its removal.
+allocation = toggleAtlasNode(atlas, allocation, 35469);
+
+// A node with a choice: one of its `options` by skill id.
+allocation = chooseAtlasOption(atlas, allocation, 35469, 4993);
+
+// [{ id: 'Atlas', used: 0, max: 75 }, { id: 'Breach', used: 0, max: 32 }, ...]
+const points = atlasPoints(atlas, allocation);
+```
+
+- **A click changes one tree**, the one the node is on, and leaves the rest. Take these
+  functions, not `toggleAllocation`: that one prunes whatever its start does not reach,
+  which is every node of the other trees.
+- **Inside a tree the rules are the character tree's**, see [Interactive editing](#interactive-editing):
+  the shortest path, and the removal of what is cut off from the root. They were not checked
+  on the Atlas in the game yet.
+- **Points:** a root and a free node (`isFreeAllocate`) cost none. `max` is the whole tree, so
+  no allocation goes over it. How many points a player has earned is the caller's to keep.
+- **A node with a choice** allocated without a pick counts as its first option, as on the
+  character's tree.
+- **`requirement`** of a node ("Requires defeating Atziri in the Temple") is for information.
+  Allocating ignores it: whether the game refuses the node is not known.
+- `pruneAtlasAllocation(atlas, allocation)` cuts an allocation from an older patch down to what
+  still hangs on the roots.
 
 ## Class catalog
 

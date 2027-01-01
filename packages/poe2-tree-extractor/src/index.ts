@@ -35,7 +35,7 @@ export type {
 } from './buildTree.js';
 
 export { buildAtlasTree } from './buildAtlasTree.js';
-export type { AtlasNode, AtlasSubTree, AtlasTreeExport } from './buildAtlasTree.js';
+export type { AtlasNode, AtlasTreeExport } from './buildAtlasTree.js';
 
 export { buildAtlasTreeGraphics } from './buildAtlasTreeGraphics.js';
 export type { AtlasTreeGraphics } from './buildAtlasTreeGraphics.js';

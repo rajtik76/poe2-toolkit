@@ -5,7 +5,7 @@ import { ascendancyStartNode, isUnlocked } from './allocate.js';
 import { withVariantPicks } from './variants.js';
 
 export interface NodeVisibility {
-  /** The allocated ids plus the active ascendancy's start node, which counts as allocated. */
+  /** The allocated ids plus the active ascendancy's start node and the roots of the Atlas' trees, which count as allocated. */
   allocated: Set<number>;
   /** False for nodes without a group (nothing to place them by), class starts, hidden sockets and conditional nodes still locked. */
   isVisible: (node: TreeNode) => boolean;
@@ -20,6 +20,11 @@ export function nodeVisibility(data: TreeData, allocation: BuildAllocation | und
 
   if (ascStart !== undefined) {
     allocated.add(ascStart);
+  }
+
+  // So are the roots of the Atlas' trees.
+  for (const { root } of data.atlasTrees ?? []) {
+    allocated.add(root);
   }
 
   // A conditional node (GGG `unlockConstraint`) shows only once ALL its unlock nodes are allocated (PoB's checkUnlockConstraints); one without unlock nodes stays hidden.

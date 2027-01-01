@@ -12,6 +12,7 @@
 import { markedName, markedStats, plainText } from '../markup.js';
 import type {
   AscendancyDef,
+  AtlasTree,
   ClassDef,
   ConditionalOption,
   Group,
@@ -45,6 +46,8 @@ export interface GggTreeJson {
   /** Not in GGG's own export; tree-extractor derives both from GGPK. */
   maxBasicPoints?: number;
   maxWeaponSetPoints?: number;
+  /** Not in GGG's own export; tree-extractor's Atlas tree has it. */
+  atlasTrees?: AtlasTree[];
 }
 
 interface GggEdge {
@@ -106,6 +109,9 @@ interface GggNode {
   flavourText?: string[] | string;
   recipe?: string[];
   unlockConstraint?: { ascendancy?: string; nodes?: number[] };
+  /** tree-extractor's Atlas tree. */
+  atlasTree?: string;
+  requirement?: string;
 }
 
 interface GggSkillOverride {
@@ -183,6 +189,7 @@ export function normalizeGggTree(raw: GggTreeJson, version: string): TreeData {
     ...(raw.jewelPassives ? { jewelPassives: raw.jewelPassives } : {}),
     bounds: { minX: raw.min_x, minY: raw.min_y, maxX: raw.max_x, maxY: raw.max_y },
     ...pointBudget(raw),
+    ...(raw.atlasTrees ? { atlasTrees: raw.atlasTrees } : {}),
   };
 }
 
@@ -324,6 +331,8 @@ function normalizeNode(
     ...(raw.classStartIndex && raw.classStartIndex.length > 0
       ? { classesStart: raw.classStartIndex.map((i) => classNames[i] ?? String(i)) }
       : {}),
+    ...(raw.atlasTree !== undefined ? { atlasTree: raw.atlasTree } : {}),
+    ...(raw.requirement !== undefined ? { requirement: raw.requirement } : {}),
   };
 }
 

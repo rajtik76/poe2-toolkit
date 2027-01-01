@@ -2,6 +2,7 @@
 
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 import { markedName, markedStats } from '@poe2-toolkit/tree-core';
+import type { AtlasTree } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
 import type { ExportEdge, ExportGroup, ExportNode, ExportRoot } from './buildTree.js';
@@ -53,7 +54,7 @@ interface VariantRow { Type: number | null; Variant: number | null }
 
 /** A node of the Atlas tree: the character tree's shape, less what only that tree has (ascendancies, sockets, masteries). */
 export interface AtlasNode extends ExportNode {
-  /** The tree the node is on, {@link AtlasSubTree.id}. */
+  /** The tree the node is on, {@link AtlasTree.id}. */
   atlasTree: string;
   /**
    * What the game's data says the node requires: "Requires defeating Atziri in the Temple". For information: whether the
@@ -62,34 +63,11 @@ export interface AtlasNode extends ExportNode {
   requirement?: string;
 }
 
-/** One of the trees the Atlas Skills are made of. No edge leads from one to another, and each has points of its own. */
-export interface AtlasSubTree {
-  /** `Atlas`, the general tree, or the game's id of the mechanic's: `Breach`, `Incursion` (the game shows "Temple"). */
-  id: string;
-  /** Skill id of the node its paths start at. It costs no point. */
-  root: number;
-  /** The most points the tree takes: its nodes less the root and the free ones. */
-  maxPoints: number;
-  /** What the tree is drawn with. Places and sizes are in the units of the nodes' coordinates. */
-  art: {
-    /** UI sprite name of the root. */
-    root: string;
-    /** UI sprite name of the picture behind the tree. */
-    background: string;
-    /** The width and height `background` is drawn at. */
-    backgroundSize: number;
-    /** The centre of `background`, from the root. */
-    backgroundOffset: { x: number; y: number };
-    /** The centre of the points counter, from the root. */
-    counterOffset: { x: number; y: number };
-  };
-}
-
 /** The Atlas tree, readable by tree-core's `normalizeGggTree` as the character's: it has no classes and no jewel sockets. */
 export interface AtlasTreeExport {
   tree: string;
   /** In the order the game lists them: the general tree, then the mechanics'. */
-  atlasTrees: AtlasSubTree[];
+  atlasTrees: AtlasTree[];
   classes: never[];
   groups: Record<number, ExportGroup>;
   nodes: Record<number, AtlasNode>;
@@ -188,7 +166,7 @@ export async function buildAtlasTree(source: GgpkSource): Promise<AtlasTreeExpor
   }
 
   /** A tree's root and points, from its nodes. */
-  const treeOf = (id: string, art: AtlasSubTree['art']): AtlasSubTree => {
+  const treeOf = (id: string, art: AtlasTree['art']): AtlasTree => {
     const own = Object.values(nodes).filter((node) => node.atlasTree === id);
     const roots = own.filter((node) => rowOf.get(node.skill)!.IsRootOfAtlasTree);
 
