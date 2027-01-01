@@ -4,8 +4,8 @@
  * error with every problem of the parts.
  */
 
-import { boneFits, canCorrupt, countedMod, enchantmentKind, fitsItemLevel, goesOn, isBloodforged, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixLimits, AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, canCorrupt, countedMod, enchantmentKind, fitsItemLevel, goesOn, isBloodforged, isDesecrated } from '@poe2-toolkit/mod-core';
+import type { AffixLimits, AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-core';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
@@ -29,7 +29,7 @@ export type AssembleMod = CoreMod & AffixMod;
 export interface AssembleData extends SocketData {
   mods: Readonly<Record<string, AssembleMod>>;
   /**
-   * The ways mods go on items their spawn weights keep them off, as an app supplies them (mod-extractor's `ModSource`:
+   * The ways mods go on items their spawn weights keep them off, as an app supplies them (mod-core's `ModSource`:
    * a mod seen on trade, the `HandWraps*` ones of a Martial Artist's Fists of Stone) and an essence's or the Genesis
    * Tree's or a Liquid Emotion's (its `essenceSources`, `genesisTreeSources`, `liquidEmotionSources`): an explicit one puts on the item is not `not-on-base`.
    */
@@ -174,11 +174,11 @@ export type ItemPartProblem =
   | 'family'
   /** A mod kept already. */
   | 'duplicate'
-  /** A mod that goes on from an item level above the item's (mod-extractor's `spawnLevel`), put on by no source and not fractured. */
+  /** A mod that goes on from an item level above the item's (mod-core's `spawnLevel`), put on by no source and not fractured. */
   | 'item-level'
   /** A mod marked fractured on a base none can be fractured on (its `canBeFractured`), or on a desecrated mod. */
   | 'not-fracturable'
-  /** A Bloodforged mod (mod-extractor's `isBloodforged`) not marked fractured: a Bloodmark makes a fractured one. */
+  /** A Bloodforged mod (mod-core's `isBloodforged`) not marked fractured: a Bloodmark makes a fractured one. */
   | 'not-fractured'
   /** An implicit or an enchantment marked fractured, crafted or desecrated: only an explicit mod is. */
   | 'not-explicit'
@@ -753,7 +753,7 @@ function withAssembledJewels(data: Assembly, item: ItemInstance, parts: ItemPart
  * The item the parts make, one the game can have, or an error that says why the parts make none. A unique comes from
  * its definition (`data.uniques`) at its picks, its mods at the values given (each one of its definition's lines,
  * within its range). A base takes the rarity given, else the one its explicits fit; its implicits are the base's own
- * within their rolls, its explicits go on in order, each after those before it by mod-extractor's rules (a prefix or a
+ * within their rolls, its explicits go on in order, each after those before it by mod-core's rules (a prefix or a
  * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
  * the rarity, its values within its rolls); its quality within `qualityLimit`, of a kind its class takes, `exceptional` where the base can be one,
  * `corrupted` where the base can be, `twiceCorrupted` where a corrupted one can be again, `sanctified` on a rare item; its enchantments a corruption's that rolls on the

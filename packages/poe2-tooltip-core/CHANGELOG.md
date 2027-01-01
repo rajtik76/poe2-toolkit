@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [6.1.0] - Unreleased
+
+### Changed
+
+- It depends on `@poe2-toolkit/mod-core` and `@poe2-toolkit/stat-descriptions` in place of `@poe2-toolkit/mod-extractor`,
+  `@poe2-toolkit/gem-extractor` and `@poe2-toolkit/ggpk` (#189). Installing it brings no reader of the game's files.
+
 ## [6.0.2] - 2027-01-01
 
 ### Changed

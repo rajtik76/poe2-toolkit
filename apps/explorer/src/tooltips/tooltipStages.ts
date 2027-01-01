@@ -1,4 +1,4 @@
-import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/stat-descriptions';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { AnointmentItem, Keyword, Line, SectionStyle, Tooltip, TooltipData, TooltipInput, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, shownNode } from '@poe2-toolkit/tree-core';

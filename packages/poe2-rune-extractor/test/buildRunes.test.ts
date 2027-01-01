@@ -1,7 +1,7 @@
 /** Self-contained unit tests: the rune build is exercised against a small in-memory {@link GgpkSource} - tables plus a minimal UTF-16 `.csd` - so the suite needs no network or local GGPK extract. */
 
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
-import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, statIndexOf } from '@poe2-toolkit/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
 import { buildRuneIcons, buildSocketArtIcons } from '../src/buildIcons';

@@ -1,6 +1,6 @@
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import type { Bone, ModData, ModLadders } from '@poe2-toolkit/mod-extractor';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 import type { ItemTooltipInput } from '@poe2-toolkit/tooltip-core';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';

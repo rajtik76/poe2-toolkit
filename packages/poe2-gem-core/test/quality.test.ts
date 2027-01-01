@@ -37,4 +37,20 @@ describe('qualityLines', () => {
     // At no quality the skill shows nothing of it.
     expect(qualityLines([qualityOnly], 1, 0)[0]).toMatchObject({ own: [], total: [] });
   });
+
+  it("words a bonus by its own value beside a stat quality does not change: Pinnacle of Power in the game, 1.0.1.2.3", () => {
+    const pinnacle: QualityBonus = {
+      set: 0,
+      stats: [{ id: 'damage_per_charge', permille: 100 }, { id: 'is_gem', permille: 0 }],
+      own: [{ level: 20, values: [15, 1] }],
+      descriptions: {
+        blocks: [{ stats: ['damage_per_charge', 'is_gem'], lines: ['1|# 0 "{0:+d}% more per Charge"', '1|# # "{0}% more per Charge, for all Ailments"'], order: 0 }],
+        stats: { damage_per_charge: 0, is_gem: 0 },
+      },
+    };
+
+    expect(qualityLines([pinnacle], 20, 0)).toEqual([
+      { set: 0, bonus: ['+0(0-2)% more per Charge'], own: ['15% more per Charge, for all Ailments'], total: ['15% more per Charge, for all Ailments'] },
+    ]);
+  });
 });

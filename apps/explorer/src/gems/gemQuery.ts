@@ -1,5 +1,5 @@
+import { canSupport } from '@poe2-toolkit/gem-core';
 import type { Gem, GemColor, GemRequirement, GemScaling, GemType, SupportRule } from '@poe2-toolkit/gem-extractor';
-import { canSupport } from '@poe2-toolkit/gem-extractor/skill-types';
 import { matchesId } from '../search/matchesId';
 
 /** A gem with the key the extractor files it under. */

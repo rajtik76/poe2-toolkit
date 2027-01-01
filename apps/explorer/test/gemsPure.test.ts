@@ -162,7 +162,7 @@ describe('gemCode', () => {
     expect(code).toContain('canSupport(other.supportRule, gem.skillTypes)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule!, other.skillTypes)');
     // The brackets with what they need: the import, and the sample character's socketed supports.
-    expect(code).toContain("import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';");
+    expect(code).toContain("import { supportBrackets } from '@poe2-toolkit/gem-core';");
     expect(code).toContain('const socketedSupports = ["Metadata/Items/Gems/SupportGemPersistenceTwo","Metadata/Items/Gems/SupportGemEternalMark","Metadata/Items/Gems/SupportGemLightningExposure","Metadata/Items/Gems/SupportGemChargedMark"]');
     expect(code).toContain('supportBrackets(gem, socketedSupports, { isSocketed: false })');
     expect(gemCode('Metadata/Items/Gems/SupportGemChargedMark', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('{ isSocketed: true }');

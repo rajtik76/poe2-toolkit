@@ -4,11 +4,11 @@
  * and tooltip (`Classes/GemTooltip.lua`) so the numbers match the game.
  */
 
+import { bonusLines, bonusRange, RANGE_QUALITY } from '@poe2-toolkit/gem-core';
+import type { QualityBonus, QualityStat } from '@poe2-toolkit/gem-core';
 import { blockStats, gameDecimals, pickStatDescriptions, renderRange } from '@poe2-toolkit/ggpk';
 
 import type { Descriptions, GemStatLine } from './descriptions.js';
-import { bonusLines, bonusRange, RANGE_QUALITY } from './quality.js';
-import type { QualityBonus, QualityStat } from './quality.js';
 import type {
   ActiveSkillRow, CostTypeRow, GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow,
   GrantedEffectRow, GrantedEffectStatSetPerLevelRow, GrantedEffectStatSetRow, StatRow,
@@ -154,7 +154,7 @@ export interface SkillScaling {
   /** `qualityRange` with the game's keyword links, only when a line carries one. */
   qualityRangeMarkup?: string[];
   /**
-   * The bonus as data, once for all levels and qualities: `qualityLines` (`@poe2-toolkit/gem-extractor/quality`) words it at
+   * The bonus as data, once for all levels and qualities: `qualityLines` (`@poe2-toolkit/gem-core`) words it at
    * the quality of the gem a player has. Absent for a skill with none.
    */
   qualityBonuses?: QualityBonus[];

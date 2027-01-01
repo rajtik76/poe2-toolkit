@@ -3,8 +3,8 @@
  * Exceptional base and corruption add, never more sockets than the cells it takes.
  */
 
-import { AFFIX_LIMITS } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixLimits, AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
+import { AFFIX_LIMITS } from '@poe2-toolkit/mod-core';
+import type { AffixLimits, AffixRarity } from '@poe2-toolkit/mod-core';
 
 import { itemBase } from './bases.js';
 import { JEWEL } from './jewels.js';
@@ -91,7 +91,7 @@ export function socketLimit(data: LimitData, item: ItemInstance): number {
 }
 
 /**
- * The most prefixes and suffixes the item may have at a rarity: mod-extractor's `AFFIX_LIMITS` (1 + 1 magic, 3 + 3
+ * The most prefixes and suffixes the item may have at a rarity: mod-core's `AFFIX_LIMITS` (1 + 1 magic, 3 + 3
  * rare), plus each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of its mods, its base's implicits
  * among them, and of the augments in its sockets: a rare Dusk Amulet (+1 prefix, -1 suffix) takes 4 prefixes and 2
  * suffixes, a rare bow with Serle's Triumph 3 and 4. A rare jewel takes 2 and 2, one more with a Liquid Emotion's "+1

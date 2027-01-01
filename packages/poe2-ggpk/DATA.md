@@ -190,7 +190,8 @@ supersede some tooltip blocks. A stat id may appear in the file with a `base_`
 prefix the data lacks (`curse_duration_+%` is described as
 `base_curse_duration_+%`).
 
-`buildStatIndex` and `renderBlock` in this package implement all of the above.
+`buildStatIndex` and `renderBlock` of [`@poe2-toolkit/stat-descriptions`](../poe2-stat-descriptions)
+implement all of the above.
 
 ## Images
 

@@ -2,7 +2,7 @@
 
 import { gemNameWithoutSlots } from '@poe2-toolkit/ggpk';
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
-import type { StatValueNames } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { StatValueNames } from '@poe2-toolkit/stat-descriptions';
 
 interface DisplayRow { DisplayText: string }
 /** `AffinityTier` indexes `AffinityTiers`; `Key` is the affinity's number in its tier, `Id` its name. */

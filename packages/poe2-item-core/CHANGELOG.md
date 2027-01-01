@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [6.1.0] - Unreleased
+
+### Changed
+
+- It depends on `@poe2-toolkit/mod-core` in place of `@poe2-toolkit/mod-extractor` (#189). Installing it brings no reader of
+  the game's files (`@poe2-toolkit/ggpk`, `pathofexile-dat`).
+
 ## [6.0.2] - 2027-01-01
 
 ### Changed

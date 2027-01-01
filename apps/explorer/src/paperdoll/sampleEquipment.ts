@@ -1,6 +1,6 @@
 import { affixLimits, newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, UniqueDefinition } from '@poe2-toolkit/item-core';
-import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
+import { rollMods } from '@poe2-toolkit/mod-core';
 import type { Equipment } from '@poe2-toolkit/paperdoll-scene';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
@@ -72,7 +72,7 @@ export function seededRandom(seed: number): () => number {
 
 /**
  * The sample as item-core's items: each of the highest rarity its base takes here (rare, a flask or a charm magic), its
- * mods rolled as the game rolls them (mod-extractor's `rollMods`, at the items sheet's item level), as many sockets as the base rolls with the augments where the game's rules let them in (`withAugments`), and
+ * mods rolled as the game rolls them (mod-core's `rollMods`, at the items sheet's item level), as many sockets as the base rolls with the augments where the game's rules let them in (`withAugments`), and
  * the jewels in the jewel sockets they go in (`withJewels`). A unique is made from its definition by `newUnique` (its
  * base, its mods, its jewel sockets); a definition `checkUniqueDefinitions` finds a problem in, and a base this extract
  * lacks, are left out.

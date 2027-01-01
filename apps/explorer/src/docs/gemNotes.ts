@@ -134,9 +134,9 @@ export const WEAPON_NOTE: HowItWorks = {
 
 export const SKILL_TYPES_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "Which skills a support supports comes from skill types (ActiveSkillType): a skill's ActiveSkills.ActiveSkillTypes against a support's GrantedEffects.AllowedActiveSkillTypes and ExcludedActiveSkillTypes, postfix expressions with AND, OR and NOT. canSupport reads them as Path of Building does; a skill the gem grants is checked on its own, as the game's Supportable Skills panel shows.",
+  text: "Which skills a support supports comes from skill types (ActiveSkillType): a skill's ActiveSkills.ActiveSkillTypes against a support's GrantedEffects.AllowedActiveSkillTypes and ExcludedActiveSkillTypes, postfix expressions with AND, OR and NOT. gem-core's canSupport reads them as Path of Building does; a skill the gem grants is checked on its own, as the game's Supportable Skills panel shows.",
   readme: 'data-the-gems-gemdata',
-  source: 'skillTypes.ts',
+  source: 'skillTypeRows.ts',
   also: [{ label: 'DATA.md: skill types and support rules', path: `${DATA}#skill-types-and-support-rules` }],
 };
 

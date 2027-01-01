@@ -39,9 +39,11 @@ jobs:
       # The docs against the code: public functions, tables read, names, links, the examples' types. Needs the build.
       - run: npm run check:docs
       - run: npm run check:versions
+      # No package an app runs depends on an extractor or ggpk.
+      - run: npm run check:layers
       # The packages the Explorer's image builds, against what they import: `npm run build` above builds them all.
       - run: npm run check:image
-      # The live patch decoded from nothing with the latest table schema, as the Explorer's deploy does it.
+      # The live patch decoded from nothing, as the Explorer's deploy does it.
       - run: npm run check:extract
       # Coverage thresholds live in each package's vitest.config.ts; a package
       # dropping below its floor fails this step.

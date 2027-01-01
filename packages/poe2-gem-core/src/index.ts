@@ -23,3 +23,42 @@ export type { PanelSkillsSource } from './skills.js';
 export { gemLimits } from './limits.js';
 export { grantedSkillLevel, grantedSocketCount } from './granted.js';
 export { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketedSkillProblem, supportCapacity, swapSocketedSkill } from './character.js';
+
+export {
+  RANGE_QUALITY,
+  bonusLines,
+  bonusRange,
+  qualityLines,
+} from './quality.js';
+export type {
+  QualityStat,
+  QualityBonus,
+  QualityLines,
+} from './quality.js';
+
+export {
+  typeExpressionMatches,
+  canSupport,
+  withSupportTypes,
+  supportPanel,
+  panelSkill,
+} from './skillTypes.js';
+export type {
+  SkillTypes,
+  SupportRule,
+  SupportOptions,
+  PanelSkill,
+  PanelRow,
+  SupportPanel,
+  PanelSkillSource,
+} from './skillTypes.js';
+
+export {
+  SUPPORT_ATTRIBUTE_POINTS,
+  supportRequirement,
+  supportBrackets,
+} from './supportRequirement.js';
+export type {
+  SupportRequirement,
+  SupportGemLike,
+} from './supportRequirement.js';

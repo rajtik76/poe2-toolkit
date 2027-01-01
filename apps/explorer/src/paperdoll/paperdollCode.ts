@@ -98,7 +98,7 @@ const data = { layout, items, augments, mods, descriptions: [descriptions, augme
 
 // item-core's items, as the sheet's example made them: newItem (newUnique for a unique, its jewel sockets with it),
 // withAugments and withJewels (each augment and jewel where the game's rules let it in), the mods rolled by
-// mod-extractor's rollMods (the slots of its rarity filled by spawn weight)
+// mod-core's rollMods (the slots of its rarity filled by spawn weight)
 const equipment: Equipment = {
 ${items}
 };

@@ -211,7 +211,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      jewel's turn to the advanced view; a click picks either, or an empty
      slot. The
      example's items are of the highest rarity their bases take, their mods
-     rolled by mod-extractor's `rollMods`, with the runes where the game's rules
+     rolled by mod-core's `rollMods`, with the runes where the game's rules
      let them in (`withAugments`), a belt that rolled two charm slots, one Transcendent arm.
    - Right, before a pick, a tour of the tabs and the panel's images; then the
      slot's tabs: Extractor (the slot in `paperdoll.json`, the item's entry in

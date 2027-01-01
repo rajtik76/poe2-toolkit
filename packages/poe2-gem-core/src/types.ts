@@ -1,7 +1,7 @@
 /** What gem-core reads of gem-extractor's data (a whole `GemData` fits, a test keeps it so), and a skill as a player has it. */
 
-import type { SkillTypes, SupportRule } from '@poe2-toolkit/gem-extractor/skill-types';
-import type { SupportRequirement } from '@poe2-toolkit/gem-extractor/support-requirement';
+import type { SkillTypes, SupportRule } from './skillTypes.js';
+import type { SupportRequirement } from './supportRequirement.js';
 
 /** A gem, as gem-extractor gives it under its key. */
 export interface CoreGem {

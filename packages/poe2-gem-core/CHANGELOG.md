@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/gem-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [6.1.0] - Unreleased
+
+### Added
+
+- The rules of gems, until now entries of `@poe2-toolkit/gem-extractor` (#189), unchanged and by the same names: which skills a
+  support supports (`canSupport`, `supportPanel`, `panelSkill`, `withSupportTypes`, `typeExpressionMatches`), what it takes of a
+  character (`supportRequirement`, `supportBrackets`, `SUPPORT_ATTRIBUTE_POINTS`) and a quality bonus at any quality
+  (`qualityLines`, `bonusLines`, `bonusRange`, `RANGE_QUALITY`), with their types.
+
+### Changed
+
+- It depends on `@poe2-toolkit/stat-descriptions` in place of `@poe2-toolkit/gem-extractor`, which now depends on it (#189).
+  Installing it brings no reader of the game's files (`@poe2-toolkit/ggpk`, `pathofexile-dat`).
+
 ## [6.0.2] - 2027-01-01
 
 ### Changed

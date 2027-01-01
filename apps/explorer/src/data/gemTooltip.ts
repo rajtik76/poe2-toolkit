@@ -1,5 +1,5 @@
-import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
-import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
+import { supportPanel } from '@poe2-toolkit/gem-core';
+import { supportBrackets } from '@poe2-toolkit/gem-core';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { GemLink, TooltipData, TooltipInput } from '@poe2-toolkit/tooltip-core';
 import type { GemPopup } from '@poe2-toolkit/tooltip-react';

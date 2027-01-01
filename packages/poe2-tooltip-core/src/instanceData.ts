@@ -4,10 +4,10 @@
  * shows, not the whole of item-extractor's, rune-extractor's and mod-extractor's data.
  */
 
-import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { itemBase } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
+import { enchantmentKind } from '@poe2-toolkit/mod-core';
+import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/stat-descriptions';
 
 import type { ItemInstanceData } from './instanceInput.js';
 import type { TooltipModRung } from './types.js';

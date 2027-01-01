@@ -4,6 +4,9 @@
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
+import { supportRequirement } from '@poe2-toolkit/gem-core';
+import type { SkillTypes, SupportRule } from '@poe2-toolkit/gem-core';
+import type { SupportRequirement } from '@poe2-toolkit/gem-core';
 import { gemNameWithoutSlots, gemProgressions, itemTemplateChain, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
@@ -22,9 +25,6 @@ import type {
 import { createSkillScaler } from './skillScaling.js';
 import type { SkillScaling } from './skillScaling.js';
 import { createSkillTypes } from './skillTypeRows.js';
-import type { SkillTypes, SupportRule } from './skillTypes.js';
-import { supportRequirement } from './supportRequirement.js';
-import type { SupportRequirement } from './supportRequirement.js';
 import { markedLines, markupOf, plainText, stripBbcode } from './text.js';
 import { createWeaponRequirements } from './weaponRequirement.js';
 import type { WeaponRequirement } from './weaponRequirement.js';
@@ -35,7 +35,7 @@ export type {
   GemCost, GemLevelScaling, GemRangeCost, GemRangeNumber, GemRangeStatSet, GemStatRange, GemStatSet, SkillScaling,
 } from './skillScaling.js';
 export type { WeaponRequirement } from './weaponRequirement.js';
-export type { SkillTypes, SupportRule } from './skillTypes.js';
+export type { SkillTypes, SupportRule } from '@poe2-toolkit/gem-core';
 
 export type GemKind = 'active' | 'support' | 'spirit';
 

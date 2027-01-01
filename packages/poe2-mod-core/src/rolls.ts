@@ -1,6 +1,6 @@
 /**
  * Where a mod can roll and the tier the game shows for it, from mod data and an item alone: nothing here reads a file,
- * so a browser imports it as `@poe2-toolkit/mod-extractor/rolls`.
+ * so a browser imports it as `@poe2-toolkit/mod-core`.
  */
 
 /** What {@link canRoll} reads of an item: item-extractor's `Item` fits. */

@@ -3,7 +3,7 @@
  * them, a support a rule over them. The match follows Path of Building's `calcLib.canGrantedEffectSupportActiveSkill`
  * and `calcLib.doesTypeExpressionMatch` (`src/Modules/CalcTools.lua`), and the panel the game's support tooltip shows
  * since 1.0.0.4 ("Supportable Skills" / "Unsupportable Skills") agrees with it. Nothing node-only: it is also exported
- * alone as `@poe2-toolkit/gem-extractor/skill-types`, for a page.
+ * alone as `@poe2-toolkit/gem-core`, for a page.
  */
 
 /** The skill types of a skill that is not a support. */

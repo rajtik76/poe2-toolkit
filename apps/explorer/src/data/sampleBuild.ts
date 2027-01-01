@@ -1,6 +1,6 @@
 import { panelSkills } from '@poe2-toolkit/gem-core';
+import type { PanelSkill } from '@poe2-toolkit/gem-core';
 import type { Gem } from '@poe2-toolkit/gem-extractor';
-import type { PanelSkill } from '@poe2-toolkit/gem-extractor/skill-types';
 import type { GemSource } from './gemBundle';
 
 /**
@@ -27,7 +27,7 @@ export const SAMPLE_SKILLS: readonly { gem: string; supports?: readonly string[]
   { gem: 'Metadata/Items/Gems/SkillGemContagion' },
 ];
 
-/** The sample skills as gem-extractor's `supportPanel` reads them, each read by gem-core's `panelSkills`, a skill in a meta gem on its own. A key the data does not have is left out. */
+/** The sample skills as gem-core's `supportPanel` reads them, each read by gem-core's `panelSkills`, a skill in a meta gem on its own. A key the data does not have is left out. */
 export function samplePanelSkills(source: GemSource, skills = SAMPLE_SKILLS): PanelSkill[] {
   return skills.flatMap(({ gem, supports = [] }) => panelSkills(source, { gem, supports }));
 }

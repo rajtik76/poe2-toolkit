@@ -201,7 +201,7 @@ name finds it but never stands for it. Each value is a `Rune` (here with one of 
   item it is socketed in, one entry per slot: `{ slot, tags }`, the slot keyed
   as in `slotClasses`. The six warping runes give one each: Medved's Tending's
   "Body Armour: Can roll Soul modifiers" gives a body armour `soul`, so the
-  mods whose spawn weights ask for `soul` roll on it (mod-extractor's
+  mods whose spawn weights ask for `soul` roll on it (mod-core's
   `canRoll` with the tag among the item's). From the `effectStats` that
   `Expedition2WarpingRuneStatToTag` maps to a tag
   (`warping_rune_add_item_tag_2` to `soul`).

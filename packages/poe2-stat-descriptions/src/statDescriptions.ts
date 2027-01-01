@@ -906,7 +906,7 @@ function eachBlock(index: StatIndex | StatIndex[], statIds: string[], vals: numb
  * Each stat's value as its line shows it, its handlers applied (`per_minute_to_per_second`, `divide_by_one_hundred`,
  * `negate`), parallel to `statIds`; `null` for a stat no line shows (no block describes it, or its values pick no
  * line). What a tooltip prints, as numbers: the way back from a shown number to the raw value searches a roll's range
- * for the value this shows as that number (mod-extractor's `rawModValues`).
+ * for the value this shows as that number (mod-core's `rawModValues`).
  */
 export function shownValues(index: StatIndex | StatIndex[], statIds: string[], vals: number[], options: Omit<RenderOptions, 'selectWith'> = {}): (number | null)[] {
   return shownWith(index, statIds, vals, options);

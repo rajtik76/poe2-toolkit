@@ -1,11 +1,11 @@
-import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemStats, itemTags, jewelProblem, newUnique, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, ItemStat, ItemStatSource, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
+import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-core';
+import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-core';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
+import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/stat-descriptions';
 import { instanceData, itemInstanceInput, jewelInfo } from '@poe2-toolkit/tooltip-core';
 import type { TooltipData, TooltipInput } from '@poe2-toolkit/tooltip-core';
 import { instillableNodes } from '@poe2-toolkit/tree-core';
@@ -58,7 +58,7 @@ export function notableOptions(passives: Passives): { value: string; label: stri
   return instillableNodes({ nodes: passives }).map(({ skill, name }) => ({ value: String(skill), label: name }));
 }
 
-/** The mods a corruption puts on the base, by mod-extractor's rules; those the data gives no weight, and so no item, left out. */
+/** The mods a corruption puts on the base, by mod-core's rules; those the data gives no weight, and so no item, left out. */
 export function corruptionOptions(source: ItemSource, item: Item): { value: string; label: string }[] {
   return Object.entries(source.mods).flatMap(([id, mod]) =>
     enchantmentKind(id, mod) === 'corruption' && mod.spawnWeights.some(({ weight }) => weight > 0) && canCorrupt(item, id, mod) ? [{ value: id, label: mod.stats.join(' / ') }] : [],
@@ -313,7 +313,7 @@ export function markOptions(source: ItemSource, pick: ItemsPick, at: number, run
   });
 }
 
-/** Whether a mod of the pick is marked desecrated: what mod-extractor's `addableMods` cannot tell from its id. */
+/** Whether a mod of the pick is marked desecrated: what mod-core's `addableMods` cannot tell from its id. */
 export function marksDesecrated({ mods }: ItemsPick): boolean {
   return mods.some(({ desecrated }) => desecrated === true);
 }
@@ -395,7 +395,7 @@ const SOURCES = new WeakMap<object, ModSource[]>();
 
 /**
  * The ways mods go on items their spawn weights keep them off that the explorer gives item-core and the mod rules:
- * the essences', the Genesis Tree's, the Liquid Emotions' and those of a Martial Artist's Fists of Stone (mod-extractor's
+ * the essences', the Genesis Tree's, the Liquid Emotions' and those of a Martial Artist's Fists of Stone (mod-core's
  * `essenceSources`, `genesisTreeSources`, `liquidEmotionSources` and `stonefistSources`, from the game's data). An app
  * adds its own (#12: mods seen on trade); the explorer has none of its own.
  */
@@ -439,7 +439,7 @@ export function pickLimits(source: ItemSource, pick: ItemsPick, runes: RuneData 
 }
 
 /**
- * The prefixes or suffixes that can still go on the item, by mod-extractor's `addableMods` (the game's rules), each
+ * The prefixes or suffixes that can still go on the item, by mod-core's `addableMods` (the game's rules), each
  * labelled with its tier (`gameTier`) and its lines, by group and best tier first. The item's tags are item-core's
  * `itemTags`: its base's, and once the augments load, those the augments in the item made (`instance`) give it (a warping
  * rune's `soul`).

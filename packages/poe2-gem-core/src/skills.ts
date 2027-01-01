@@ -1,9 +1,9 @@
 /** A skill and the supports in its sockets, by the game's data: which support goes in which socket of one skill. */
 
-import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
-import type { PanelSkill, SupportRule } from '@poe2-toolkit/gem-extractor/skill-types';
-
 import { own } from './own.js';
+import { panelSkill, supportPanel } from './skillTypes.js';
+import type { PanelSkill, SupportRule } from './skillTypes.js';
+
 import type { CoreGem, GemCoreData, SkillInstance, SupportProblem } from './types.js';
 
 /** The gem of a key, a skill's or a support's; `undefined` for one the data does not have. */
@@ -46,7 +46,7 @@ export interface PanelSkillsSource extends Pick<GemCoreData, 'scaling'> {
 }
 
 /**
- * The skill, then the skills socketed in it where it is a meta gem, as gem-extractor's `supportPanel` reads them for a
+ * The skill, then the skills socketed in it where it is a meta gem, as gem-core's `supportPanel` reads them for a
  * support's "Supportable Skills": each with the supports beside it, one in a meta gem with the types that gives it too.
  * A key the data lacks is left out.
  */

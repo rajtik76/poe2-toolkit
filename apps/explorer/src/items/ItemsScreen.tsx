@@ -1,4 +1,4 @@
-import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
+import { rollMods } from '@poe2-toolkit/mod-core';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
@@ -184,7 +184,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           passives={passives.source}
           problems={built.tooltip?.problems}
           onChange={select}
-          // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
+          // Rolled as the game rolls (mod-core's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>
             select({ ...pick, mods: rollMods(item, source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, pick, augments, instance), desecrated: !fresh && marksDesecrated(pick) }, random) })
           }

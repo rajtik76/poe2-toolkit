@@ -3,8 +3,8 @@
  * lines they make. No GGPK access: a page works the bonus out for the gem a player has.
  */
 
-import { mergeRangeLine, mergeRolledLine, renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { mergeRangeLine, mergeRolledLine, renderBlock, statIndexOf } from '@poe2-toolkit/stat-descriptions';
+import type { StatDescriptions, StatIndex } from '@poe2-toolkit/stat-descriptions';
 
 /** The quality the game writes a bonus's range to, "44(0-40)%": a gem's maximum, whatever a corrupted one has. */
 export const RANGE_QUALITY = 20;

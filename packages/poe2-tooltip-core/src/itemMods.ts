@@ -3,10 +3,10 @@
  * value summed by stat, as the game sums the stats of an item's mods before it writes or applies them.
  */
 
-import { inUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { ValueUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { modIncrease, modRaises, raisedValue } from '@poe2-toolkit/item-core';
-import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+import { isDesecrated } from '@poe2-toolkit/mod-core';
+import { inUnit } from '@poe2-toolkit/stat-descriptions';
+import type { ValueUnit } from '@poe2-toolkit/stat-descriptions';
 
 import { isText, modFault } from './itemCheck.js';
 import type { CheckedMod, CheckedText } from './itemCheck.js';

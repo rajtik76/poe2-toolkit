@@ -1,4 +1,4 @@
-import { inUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { inUnit } from '@poe2-toolkit/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
 import EXAMPLES from '../examples/raised-values.json' with { type: 'json' };

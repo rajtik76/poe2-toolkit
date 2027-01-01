@@ -6,13 +6,13 @@
 
 import type { DdsSource, GgpkSource, StatDescriptions } from '@poe2-toolkit/ggpk';
 
+import { modLadders } from '@poe2-toolkit/mod-core';
+import type { Bone, ModLadders } from '@poe2-toolkit/mod-core';
 import { buildBones } from './buildBones.js';
 import { buildModIcons } from './buildIcons.js';
 import type { ModIconsResult } from './buildIcons.js';
 import { buildModDescriptions, buildMods } from './buildMods.js';
 import type { ModData } from './buildMods.js';
-import { modLadders } from './rolls.js';
-import type { Bone, ModLadders } from './rolls.js';
 
 export { buildBones } from './buildBones.js';
 
@@ -25,13 +25,13 @@ export type { ModData, Mod, ModRaise, ModRoll, ModSpawnWeight, RadiusPassives } 
 export {
   addableMods, AFFIX_LIMITS, boneFits, canBloodforge, canDesecrate, canRoll, checkModSources, countedMod, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, MOD_COUNTS, modLadders, rollMods, rollValues, rollWeight, sourceFits,
   spawnLevel, spawnWeight, stonefistSources,
-} from './rolls.js';
+} from '@poe2-toolkit/mod-core';
 export type {
   AddableOptions, AffixLimits, AffixMod, AffixRarity, Bone, EssenceMod, LiquidEmotionMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod, RollOptions, TransformedMod,
-} from './rolls.js';
+} from '@poe2-toolkit/mod-core';
 
-export { rawModValues } from './values.js';
-export type { ValueMod } from './values.js';
+export { rawModValues } from '@poe2-toolkit/mod-core';
+export type { ValueMod } from '@poe2-toolkit/mod-core';
 
 export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 

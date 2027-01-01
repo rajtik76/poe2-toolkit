@@ -7,20 +7,22 @@ export const ROOT = new URL('../../', import.meta.url);
 // Dependency order: a package is published only after everything it depends on.
 export const ORDER = [
   'poe2-patch-version', // no internal deps
-  'poe2-ggpk', // -> patch-version
+  'poe2-stat-descriptions', // no internal deps
+  'poe2-ggpk', // -> patch-version, stat-descriptions
   'poe2-tree-core', // no internal deps
   'poe2-tree-scene', // -> tree-core
   'poe2-tree-react', // -> tree-scene
   'poe2-tree-extractor', // -> ggpk, tree-core
   'poe2-item-extractor', // -> ggpk
-  'poe2-gem-extractor', // -> ggpk
-  'poe2-gem-core', // -> gem-extractor
+  'poe2-gem-core', // -> stat-descriptions
+  'poe2-gem-extractor', // -> ggpk, gem-core
   'poe2-skillpanel-extractor', // -> ggpk
   'poe2-skillpanel-scene', // -> gem-core
   'poe2-rune-extractor', // -> ggpk
-  'poe2-mod-extractor', // -> ggpk
-  'poe2-item-core', // no internal deps
-  'poe2-tooltip-core', // -> tree-core, item-core, gem-core
+  'poe2-mod-core', // -> stat-descriptions
+  'poe2-mod-extractor', // -> ggpk, mod-core
+  'poe2-item-core', // -> mod-core
+  'poe2-tooltip-core', // -> stat-descriptions, tree-core, mod-core, item-core, gem-core
   'poe2-tooltip-extractor', // -> ggpk, tooltip-core
   'poe2-tooltip-react', // -> tooltip-core
   'poe2-paperdoll-extractor', // -> ggpk

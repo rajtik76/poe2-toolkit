@@ -8,10 +8,10 @@
  * and summed by stat, as the game writes an item's mods.
  */
 
-import { renderBlock, renderRange, renderRolled, statIndexOf, statOrder, statValueNames } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { enchantmentKind, gameTier, isVaalUnique } from '@poe2-toolkit/mod-extractor/rolls';
-import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
+import { enchantmentKind, gameTier, isVaalUnique } from '@poe2-toolkit/mod-core';
+import type { RollMod } from '@poe2-toolkit/mod-core';
+import { renderBlock, renderRange, renderRolled, statIndexOf, statOrder, statValueNames } from '@poe2-toolkit/stat-descriptions';
+import type { RenderedBlock, StatIndex } from '@poe2-toolkit/stat-descriptions';
 
 import { socketedLines, socketedStats } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';

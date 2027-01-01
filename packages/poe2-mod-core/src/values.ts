@@ -1,10 +1,10 @@
 /**
  * A mod's raw values from the numbers its lines show: the way back from a tooltip to the data. Nothing here reads a
- * file, so a browser imports it as `@poe2-toolkit/mod-extractor/values`.
+ * file, so a browser imports it as `@poe2-toolkit/mod-core`.
  */
 
-import { renderBlock, shownValues } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, shownValues } from '@poe2-toolkit/stat-descriptions';
+import type { StatIndex } from '@poe2-toolkit/stat-descriptions';
 
 /** What {@link rawModValues} reads of a mod: this package's `Mod` fits. */
 export interface ValueMod {
@@ -59,7 +59,7 @@ function same(a: number, b: number): boolean {
  * "reduced" line's 10 for a raw -10), one per roll, `null` for a roll whose number is not known.
  *
  * Each roll's range is searched for the values its line shows as that number (`shownValues` of
- * `@poe2-toolkit/ggpk/stat-descriptions`, the stat descriptions' own handlers: `per_minute_to_per_second`,
+ * `@poe2-toolkit/stat-descriptions`, the stat descriptions' own handlers: `per_minute_to_per_second`,
  * `divide_by_one_hundred`, `negate`), the other rolls at the values found for them, at the top of their range before.
  * Where several values show the same number, a value whose line reads as one of `lines` (the mod's lines as the
  * tooltip has them, "10% reduced Movement Speed") is taken: the words tell -10 ("reduced") from 10 ("increased"). Else,

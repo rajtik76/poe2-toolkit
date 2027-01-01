@@ -53,7 +53,7 @@ export interface Rune {
   bondedStats: RuneSlotStats[];
   /**
    * The tags the augment gives the item it is socketed in, one entry per slot: a warping rune's "Body Armour: Can roll
-   * Soul modifiers" gives a body armour `soul`, so mods of that spawn weight tag roll on it (mod-extractor's `canRoll`).
+   * Soul modifiers" gives a body armour `soul`, so mods of that spawn weight tag roll on it (mod-core's `canRoll`).
    * From the stats of `effectStats` that `Expedition2WarpingRuneStatToTag` maps to a tag (`warping_rune_add_item_tag_2`
    * to `soul`). Only on an augment that gives one.
    */

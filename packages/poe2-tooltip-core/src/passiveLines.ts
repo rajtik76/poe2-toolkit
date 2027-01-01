@@ -1,7 +1,7 @@
 /** The passives an item's lines name: the notables an amulet is instilled with, the keystone of a jewel's mod. */
 
-import { renderBlock } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock } from '@poe2-toolkit/stat-descriptions';
+import type { StatIndex } from '@poe2-toolkit/stat-descriptions';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import type { ItemMod } from './itemMods.js';

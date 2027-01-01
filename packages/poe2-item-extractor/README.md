@@ -483,7 +483,7 @@ and a **body armour** (`modDomain: "Item"`) draws only `Item`-domain mods - neve
 flask's pool, and never a Monster affix. A **waystone** (`modDomainId: 6`) draws
 the waystone mods (`domainId: 6`), and a Chaos Orb (`41`) draws none.
 
-mod-extractor's `canRoll` (`@poe2-toolkit/mod-extractor/rolls`) is this join, ready
+mod-core's `canRoll` (`@poe2-toolkit/mod-core`) is this join, ready
 made.
 
 ### The list of uniques (`uniqueList`)

@@ -3,7 +3,7 @@
  * Unique" (`CurrencyItems.Description`).
  */
 
-import { isVaalUnique } from '@poe2-toolkit/mod-extractor/rolls';
+import { isVaalUnique } from '@poe2-toolkit/mod-core';
 
 import { own } from './own.js';
 import { isTransformed, ofItsHands } from './stonefist.js';

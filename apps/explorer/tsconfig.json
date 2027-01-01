@@ -29,8 +29,8 @@
       "@poe2-toolkit/gem-core": ["../../packages/poe2-gem-core/src/index.ts"],
       "@poe2-toolkit/skillpanel-scene": ["../../packages/poe2-skillpanel-scene/src/index.ts"],
       "@poe2-toolkit/skillpanel-react": ["../../packages/poe2-skillpanel-react/src/index.ts"],
-      "@poe2-toolkit/gem-extractor/support-requirement": ["../../packages/poe2-gem-extractor/src/supportRequirement.ts"],
-      "@poe2-toolkit/gem-extractor/skill-types": ["../../packages/poe2-gem-extractor/src/skillTypes.ts"],
+      "@poe2-toolkit/mod-core": ["../../packages/poe2-mod-core/src/index.ts"],
+      "@poe2-toolkit/stat-descriptions": ["../../packages/poe2-stat-descriptions/src/index.ts"],
       "@poe2-toolkit/gem-extractor": ["../../packages/poe2-gem-extractor/src/index.ts"],
       "@poe2-toolkit/ggpk/icon-file": ["../../packages/poe2-ggpk/src/iconFile/index.ts"]
     }

@@ -4,13 +4,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { qualityLines } from '@poe2-toolkit/gem-core';
 import { buildStatIndex, createCdnSource, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
 import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildGems, GEM_COLOR, GEM_TOOLTIP_ART, GEM_TYPE, stripBbcode } from '../src/buildGems';
 import type { Gem, GemData, GemLevelScaling } from '../src/buildGems';
-import { qualityLines } from '../src/quality';
 import { plainText } from '../src/text';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));

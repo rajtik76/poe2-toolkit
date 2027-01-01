@@ -40,7 +40,7 @@ export {
   statOrder,
   statValueNames,
   unknownHandlers,
-} from './statDescriptions.js';
+} from '@poe2-toolkit/stat-descriptions';
 export type {
   RangeOptions,
   RenderedBlock,
@@ -51,7 +51,7 @@ export type {
   StatIndex,
   StatValueNames,
   ValueUnit,
-} from './statDescriptions.js';
+} from '@poe2-toolkit/stat-descriptions';
 
 export { decodeDdsIcons, iconsResult, mergeIcons } from './decodeDdsIcons.js';
 export type { DdsSource, DdsIconsResult, IconsReport } from './decodeDdsIcons.js';

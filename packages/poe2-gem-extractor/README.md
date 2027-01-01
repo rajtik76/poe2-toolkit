@@ -68,67 +68,17 @@ The two steps are exported separately too: `buildGems(source)` for the data and
 `buildGemIcons(source, data)` for the PNGs (data without `tooltipArt`, as from
 an older version's files, falls back to `GEM_TOOLTIP_ART`). The ported helpers
 `gemStatRequirement` and `stripBbcode` are exported for reuse, and so are
-`supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS`, which give
-`supportRequirement` (below) from a gem's weights, `GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
+`GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
 `skillDisplayOrder`, which resolves a gem's `GrantedEffectDisplayOrder` into
 `displayOrder`, and `flavourLines`, which turns the game's flavour text into
-`flavourText`. `canSupport`, `withSupportTypes` and `typeExpressionMatches`
-answer which skills a support can support, from `skillTypes` and `supportRule`
-(below).
+`flavourText`.
 
-```ts
-import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-extractor';
-
-const exposure = data.gems['Metadata/Items/Gem/SupportGemStripAway'].supportRule!;    // Potent Exposure
-const mark = data.gems['Metadata/Items/Gem/SkillGemFreezingMark'].skillTypes!;
-
-canSupport(exposure, mark);                                      // false
-// Charged Mark, socketed in Freezing Mark, grants a triggered Hit of its own:
-const trigger = data.scaling['Metadata/Items/Gems/SupportGemChargedMark'].grantedSkills.find((skill) => skill.skillTypes)!;
-canSupport(exposure, trigger.skillTypes!);                       // true
-
-// The types the skill's other supports add count too:
-canSupport(exposure, withSupportTypes(mark, socketedSupports.map((gem) => gem.supportRule!)));
-```
-
-`supportPanel(rule, skills)` splits a player's skills the way the game's
-support tooltip lists them since 1.0.0.4.3, "Supportable Skills" and
-"Unsupportable Skills": a skill is supportable when it, or a further skill it
-has (its gem's, or one a socketed support grants), passes `canSupport`, and
-only then are those further skills named under it. Its result is
-`@poe2-toolkit/tooltip-core`'s `supportPanel` input. `panelSkill(data, gemKey,
-supportKeys)` reads one of the player's skill gems, with the supports socketed in
-it, the way `supportPanel` takes it: its types, the further skills it and its
-supports grant (Charged Mark's trigger) and its supports' rules:
-
-```ts
-import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
-
-const skills = build.map(({ gem, supports }) => panelSkill(data, gem, supports)!);
-supportPanel(data.gems['Metadata/Items/Gem/SupportGemStripAway'].supportRule!, skills);
-```
-
-These functions are also
-exported alone from `@poe2-toolkit/gem-extractor/skill-types`, with nothing
-node-only behind them, for a page.
-
-`supportBrackets` gives the number the game prints in brackets after a
-support's requirement, "+5 Dex (10)": the points of that attribute every
-socketed support takes together, this one included; a gem that is not
-socketed (one in the inventory) counts as if it were. Checked in the game:
-with two Dex supports socketed both show 10 and one in the inventory 15; with
-a third socketed all show 15. The character's socketed supports are the app's
-to know, one entry per socket over all its skills:
-
-```ts
-import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
-
-const socketed = build.flatMap(({ supports }) => supports.map((key) => data.gems[key]!));
-supportBrackets(data.gems['Metadata/Items/Gems/SupportGemMomentum'], socketed, { isSocketed: false }); // { dex: 20 } with three Dex supports socketed, for tooltip-core
-```
-
-It, `supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS` are also exported
-alone from `@poe2-toolkit/gem-extractor/support-requirement`, for a page.
+The rules over this data are in [`@poe2-toolkit/gem-core`](../poe2-gem-core), which reads
+no game files: which skills a support can support (`canSupport`, `supportPanel`), what it
+takes of the character (`supportRequirement`, `supportBrackets`) and a quality bonus at any
+quality (`qualityLines`). The main entry of this package exports them too. Its entries
+`/skill-types`, `/support-requirement` and `/quality` give what they did and are deprecated:
+they go in the next major version.
 
 Field-level docs live on the exported types themselves - `Gem`, `GemReq`,
 `GemFamily`, `WeaponRequirement`, `SkillTypes`, `SupportRule`, `GemLevel`, `GemRequirement`, `GemScaling`,
@@ -299,7 +249,7 @@ The rules the shape alone doesn't tell you:
   skill gem and for a support that weighs no attribute (lineage supports such
   as Seraph's Heart, the Kalguuran ones), which shows no such row. The number
   the game prints in brackets after it, "+5 Int (10)", depends on the
-  character, so it is not on the gem: `supportBrackets` (below) gives it.
+  character, so it is not on the gem: gem-core's `supportBrackets` gives it.
 - **`origins` are the ways a player gets the gem**, in `GEM_ORIGINS` order:
   `uncut` (cut from an uncut gem), `lineage` (a dropped lineage support),
   `passive` (a passive grants it), `itemMod` (a mod grants it, a unique's
@@ -524,12 +474,12 @@ The rules the shape alone doesn't tell you:
   active with Gemling) is left out.
 - **The bonus at any other quality comes from `qualityBonuses`**, the same bonus as
   data, once per skill: the stats it adds, in thousandths per percent, the values the skill
-  has of them itself and the description block that words them. `qualityLines` works
-  it out, with no game files, so a page can:
+  has of them itself and the description block that words them. gem-core's `qualityLines`
+  works it out:
 
   ```ts
   import { readFileSync } from 'node:fs';
-  import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
+  import { qualityLines } from '@poe2-toolkit/gem-core';
 
   const scaling = JSON.parse(readFileSync('./public/gems/gem_scaling.json', 'utf8'));
 
@@ -537,9 +487,6 @@ The rules the shape alone doesn't tell you:
   qualityLines(scaling['Metadata/Items/Gems/SkillGemArc'].qualityBonuses, 17, 20);
   // [{ set: 0, bonus: ['Chains +2(0-2) times'], own: ['[Chain|Chains] 8 times'], total: ['[Chain|Chains] 10 times'] }]
   ```
-
-  `bonusLines` and `bonusRange` of the same entry word a bonus alone, at a quality and
-  from 0 to `RANGE_QUALITY` (20), the range the game writes whatever a corrupted gem has.
 
   `bonus` is what the game's advanced view (Alt) shows, its range always the one to 20
   quality; `total` is what the skill shows without it, in place of the lines in `own`, or

@@ -79,8 +79,10 @@ Worth knowing before you put code somewhere:
   belongs behind `GgpkSource`.
 - Extractors take a `GgpkSource` and return typed data. They do no I/O of their
   own and never write to disk; their CLIs do that.
-- `tree-core`, `item-core`, `gem-core` and `paperdoll-core` hold the game's rules, headless and with no
-  geometry.
+- `tree-core`, `mod-core`, `item-core`, `gem-core` and `paperdoll-core` hold the game's rules, headless and with no
+  geometry. They depend on no extractor and not on `ggpk` (`npm run check:layers`): a rule an extractor needs too
+  goes into a core package, which the extractor then depends on.
+- `stat-descriptions` writes a stat as the game does.
 - `tree-scene`, `paperdoll-scene` and `skillpanel-scene` place what the cores hold: a positioned scene
   out, no rendering concerns.
 - `tooltip-core` turns a node, a gem, an augment or an item into its tooltip as

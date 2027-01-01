@@ -1,7 +1,7 @@
 /**
  * What a support gem takes of the character's support gem capacity: one support per 5 points of an attribute, counted
  * over every socketed support. Nothing node-only: it is also exported alone as
- * `@poe2-toolkit/gem-extractor/support-requirement`, for a page.
+ * `@poe2-toolkit/gem-core`, for a page.
  */
 
 /**

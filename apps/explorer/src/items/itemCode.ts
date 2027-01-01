@@ -125,7 +125,7 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string, mark
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { addableMods, essenceSources, gameTier, genesisTreeSources, liquidEmotionSources, rollWeight, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, essenceSources, gameTier, genesisTreeSources, liquidEmotionSources, rollWeight, stonefistSources } from '@poe2-toolkit/mod-core';
 import { ${core.join(', ')} } from '@poe2-toolkit/item-core';${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip${jewel ? ', jewelInfo' : ''} } from '@poe2-toolkit/tooltip-core';

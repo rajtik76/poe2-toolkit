@@ -665,7 +665,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
 
 /**
  * The blocks of `stat_descriptions.csd` that render the stats of the mods' rolls, as `@poe2-toolkit/ggpk`'s
- * `pickStatDescriptions` gives them: `statIndexOf` from `@poe2-toolkit/ggpk/stat-descriptions` makes an index of them,
+ * `pickStatDescriptions` gives them: `statIndexOf` from `@poe2-toolkit/stat-descriptions` makes an index of them,
  * and `renderBlock` through it renders a mod at the values it rolled. With the names of the values its lines look up
  * (`names`): "Legacy of Jade" for 7.
  */

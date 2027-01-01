@@ -3,9 +3,9 @@
  * fails is taken out of the input, so the tooltip is drawn from what passed, and listed with the reason.
  */
 
-import { statIndexOf, statValueNames } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { qualityLimitOf, sanctifiedRange } from '@poe2-toolkit/item-core';
-import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
+import { enchantmentKind } from '@poe2-toolkit/mod-core';
+import { statIndexOf, statValueNames } from '@poe2-toolkit/stat-descriptions';
 
 import { slotStats } from './augmentTooltip.js';
 import { own } from './own.js';

@@ -3,9 +3,9 @@
  * in its sockets) as the `kind: 'item'` input of `buildTooltip`.
  */
 
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { isTransformed, itemBase, itemDefinition, socketedAugments, uniqueLines } from '@poe2-toolkit/item-core';
 import type { CoreAugment, CoreBase, CoreQualityType, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 
 import { baseSkills } from './itemSkillLines.js';
 import type {

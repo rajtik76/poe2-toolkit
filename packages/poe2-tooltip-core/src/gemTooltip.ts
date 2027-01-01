@@ -5,8 +5,8 @@
  * the game's order; the labels and value templates are the game's own (`ClientStrings`).
  */
 
-import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
-import { gameDecimals } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { qualityLines } from '@poe2-toolkit/gem-core';
+import { gameDecimals } from '@poe2-toolkit/stat-descriptions';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';

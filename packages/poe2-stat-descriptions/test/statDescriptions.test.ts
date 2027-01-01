@@ -22,7 +22,7 @@ import {
   statIndexOf,
   statOrder,
   statValueNames,
-} from '../../src/statDescriptions';
+} from '../src/statDescriptions';
 
 const SAMPLE = [
   'description',

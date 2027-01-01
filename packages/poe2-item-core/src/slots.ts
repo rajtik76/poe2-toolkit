@@ -186,7 +186,7 @@ function tagsOf(augments: Readonly<Record<string, CoreAugment>>, names: readonly
 }
 
 /**
- * The tags an item carries, which a mod's spawn weights read (mod-extractor's `canRoll`, `goesOn`): its base's
+ * The tags an item carries, which a mod's spawn weights read (mod-core's `canRoll`, `goesOn`): its base's
  * (item-extractor's `tags`, of the row it names) and those the augments in its sockets give it for its slots ({@link itemAugmentSlots}:
  * Medved's Tending gives a body armour `soul`, and the Soul mods roll on it). Empty for a base the data does not have.
  */

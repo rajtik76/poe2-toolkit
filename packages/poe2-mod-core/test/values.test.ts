@@ -1,4 +1,4 @@
-import { buildStatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { buildStatIndex } from '@poe2-toolkit/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
 import { rawModValues } from '../src/values';

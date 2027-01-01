@@ -234,20 +234,22 @@ and every extractor CLI takes `--patch latest`.
 | Package | What it does | Status |
 | --- | --- | --- |
 | [`@poe2-toolkit/patch-version`](./packages/poe2-patch-version) | Tells which patch the patch server serves right now. A function and a CLI, no dependencies. | Ready |
-| [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access, the table export and the format decoders (images, stat descriptions) every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
+| [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access, the table export and the image decoders every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
+| [`@poe2-toolkit/stat-descriptions`](./packages/poe2-stat-descriptions) | Writes a stat as the game does, by its stat description files: at a value, over a range, or as a roll with its range beside it. No dependencies, runs in a browser. | Ready |
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
 | [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | The passive tree as data and rules: its nodes, a build's allocation, what each node shows, what a click allocates or removes, points and weapon sets, the circle a socketed jewel draws, the stats it gives with their sources. | Ready |
 | [`@poe2-toolkit/tree-scene`](./packages/poe2-tree-scene) | Headless geometry engine: tree-core's data and an allocation in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws tree-scene's scene and owns pan/zoom/interaction. | Ready |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
-| [`@poe2-toolkit/gem-core`](./packages/poe2-gem-core) | A skill as a player has it: its support sockets, which support goes in which, the skills a meta gem takes, moving skills and supports between sockets and slots, the limits of a character's supports and the support gem capacity they take, how far a gem's level and quality go and what corruption changes of them, by the game's data. | Ready |
+| [`@poe2-toolkit/gem-core`](./packages/poe2-gem-core) | A skill as a player has it: its support sockets, which support goes in which, the skills a meta gem takes, moving skills and supports between sockets and slots, the limits of a character's supports and the support gem capacity they take, how far a gem's level and quality go and what corruption changes of them, a quality bonus at any quality, by the game's data. | Ready |
 | [`@poe2-toolkit/skillpanel-extractor`](./packages/poe2-skillpanel-extractor) | Builds the skills window and its art from a GGPK source: where each piece of a skill's row sits, its support sockets among them. | Ready |
 | [`@poe2-toolkit/skillpanel-scene`](./packages/poe2-skillpanel-scene) | The skills window as a scene any view draws: a character's skills in their rows, with their supports in their sockets and the support gem capacity. No DOM. | Ready |
 | [`@poe2-toolkit/skillpanel-react`](./packages/poe2-skillpanel-react) | React view of the skills window: draws skillpanel-scene's scene, its rows scrolled, skills and supports dragged between slots, sockets and meta gems, with a skill's and a support's tooltip through tooltip-react. | Ready |
 | [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality, the most of each by every route the game has, and a unique's own jewel sockets. | Ready |
 | [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it: which rune, soul core or idol goes in which socket, which jewel in which jewel socket, how many sockets and how much quality one item may have, a unique from an app's definition, the tags an item carries with its augments', an item put together from its parts and checked, and the stats it gives with their sources, by the game's data. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core / idol data and icons from a GGPK source, with the art a socket holding each shows and the tags a warping rune gives its item. | Ready |
-| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, the skills a mod grants, and the stat descriptions to write a mod at its roll - from a GGPK source (the granted skills' icons its only art). Its browser-safe `rolls` says where a mod rolls or desecration puts it (and by which Abyssal bone), the tier the game shows and which mods a magic or rare item can still take, with the ways an app knows mods go on items their spawn weights keep them off (`ModSource`); `values` reads a mod's raw values back from a tooltip. Each mod's tags as the game names them. | Ready |
+| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, the skills a mod grants, and the stat descriptions to write a mod at its roll - from a GGPK source (the granted skills' icons its only art). Each mod's tags as the game names them. | Ready |
+| [`@poe2-toolkit/mod-core`](./packages/poe2-mod-core) | The rules of modifiers over mod-extractor's data: where a mod rolls or desecration puts it (and by which Abyssal bone), the tier the game shows, which mods a magic or rare item can still take, the ways an app knows mods go on items their spawn weights keep them off (`ModSource`), and a mod's raw values back from a tooltip. | Ready |
 | [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups, tooltip art and UI texts. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. Reads an item's augments back from the "(rune)" lines of its copied text, and gives its "Grants Skill" lines, or one mod's, on their own. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover; and the game's text outside a tooltip (`TooltipText`), a list of mods. | Passive tree, gems, augments and items |
@@ -296,6 +298,11 @@ published to npm.
 The skills window follows the paper doll's way: `gem-extractor` -> `gem-core` (a
 skill with its supports, by the game's rules) -> `skillpanel-scene`, with
 `skillpanel-extractor`'s window, drawn by `skillpanel-react`.
+
+The rules are in the core packages, which read no file and depend on no extractor: `mod-core`
+for modifiers, which `item-core` and `tooltip-core` build on, `gem-core` for gems, and
+`stat-descriptions` for the words of a stat. An extractor may use a core package, never the
+other way round (`npm run check:layers`).
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
 source, so nothing is downloaded twice, and the extractors themselves stay

@@ -27,7 +27,7 @@ const { data: gemData, icons: gemIcons } = await extractGems(source); // its hov
 const tooltip = buildTooltip({ kind: 'gem', id: ${key}, gemData${options} }, tooltipData); // Tooltip; throws for an id the data lacks
 
 // A support gem's boxes under it ("Supportable Skills"): the player's skills, split by gem-extractor
-// import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+// import { panelSkill, supportPanel } from '@poe2-toolkit/gem-core';
 // const skills = build.map(({ gem, supports }) => panelSkill(gemData, gem, supports)!); // build: each skill gem's key and its supports' keys
 // buildTooltip({ kind: 'gem', id: ${key}, gemData, supportPanel: supportPanel(gemData.gems[${key}]!.supportRule!, skills) }, tooltipData);`;
     }

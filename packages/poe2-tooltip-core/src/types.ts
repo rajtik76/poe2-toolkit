@@ -1,11 +1,11 @@
-import type { QualityBonus } from '@poe2-toolkit/gem-extractor/quality';
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { QualityBonus } from '@poe2-toolkit/gem-core';
 import type { AugmentStat, ModRaise } from '@poe2-toolkit/item-core';
-import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
+import type { Bone } from '@poe2-toolkit/mod-core';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 import type { AscendancyDef, BuildAllocation, ClassDef, JewelPassive, NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 import type { TooltipProblem } from './problems.js';
 
-/** What a tier reads of an Abyssal bone: mod-extractor's `Bone` fits. */
+/** What a tier reads of an Abyssal bone: mod-core's `Bone` fits. */
 export type TooltipBone = Pick<Bone, 'itemClasses' | 'tag'>;
 
 /** What every tooltip is built from: the output of `@poe2-toolkit/tooltip-extractor`. */
@@ -444,7 +444,7 @@ export type TooltipInput =
     /**
      * For a support gem, the number the game prints in brackets after each attribute of its "Support Requirements" row,
      * "+5 Int (10)": the points of that attribute every socketed support takes together, this one included. It is the
-     * character's, not the gem's, so it is printed as given; gem-extractor's `supportBrackets` computes it. An attribute
+     * character's, not the gem's, so it is printed as given; gem-core's `supportBrackets` computes it. An attribute
      * without one shows no brackets.
      */
     supportBrackets?: Partial<TooltipSupportRequirement> | null;
@@ -694,7 +694,7 @@ export interface TooltipItemGrantedSkill {
   maxLevel?: number;
 }
 
-/** A rung of a tier ladder: mod-extractor's `ModLadders` entry, or its `Mod`. */
+/** A rung of a tier ladder: mod-core's `ModLadders` entry, or its `Mod`. */
 export interface TooltipModRung {
   domain: string;
   generationType: string;
@@ -863,14 +863,14 @@ export interface TooltipGem {
   supportRequirement?: TooltipSupportRequirement | null;
 }
 
-/** The attribute points a support takes: gem-extractor's `SupportRequirement`. */
+/** The attribute points a support takes: gem-core's `SupportRequirement`. */
 export interface TooltipSupportRequirement {
   str: number;
   dex: number;
   int: number;
 }
 
-/** A skill's types by `ActiveSkillType.Id`: gem-extractor's `SkillTypes` fits. */
+/** A skill's types by `ActiveSkillType.Id`: gem-core's `SkillTypes` fits. */
 export interface TooltipSkillTypes {
   types: readonly string[];
 }

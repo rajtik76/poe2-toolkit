@@ -5,7 +5,7 @@
 
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
-import type { Bone } from './rolls.js';
+import type { Bone } from '@poe2-toolkit/mod-core';
 
 /** `BaseItemType` indexes `BaseItemTypes`, `UsableOnItemClasses` `ItemClasses`, `Tag` `Tags`; a level of 0 sets none. */
 interface BoneRow {

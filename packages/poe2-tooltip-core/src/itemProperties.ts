@@ -5,7 +5,7 @@
  * tooltip-extractor).
  */
 
-import { gameDecimals } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { gameDecimals } from '@poe2-toolkit/stat-descriptions';
 
 import { socketedStats } from './augmentTooltip.js';
 import { flaskProperties } from './flaskProperties.js';

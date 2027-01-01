@@ -187,8 +187,7 @@ an em dash; the range starts at the gem's tier where gem-extractor gives
 
 The gem data is spelled out in this package's own types (`TooltipGemData`: `TooltipGem`,
 `TooltipGemScaling`, `TooltipGemRequirement`), which gem-extractor's output fits (a
-test keeps it so). Of gem-extractor the package uses only its `quality` module, which
-reads no game files.
+test keeps it so). The bonus is worked out by gem-core's `qualityLines`.
 
 #### A support's level and requirement
 
@@ -206,11 +205,11 @@ attribute with a number in brackets, "+5 Int (10)": the points of that
 attribute every socketed support takes together, this one included (one in the
 inventory counts as socketed). It belongs to the character, not to the gem, so
 it goes in as `supportBrackets`, per attribute, and the tooltip prints it as
-given; gem-extractor's `supportBrackets` computes it from the character's
+given; gem-core's `supportBrackets` computes it from the character's
 socketed supports:
 
 ```ts
-import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
+import { supportBrackets } from '@poe2-toolkit/gem-core';
 
 buildTooltip({ ...input, supportBrackets: supportBrackets(gem, socketed, { isSocketed: false }) }, tooltipData);
 ```
@@ -224,11 +223,11 @@ Without it (or with `null`) the row ends at "+5 Int". Gem data from before
 Since 1.0.0.4.3 the game's tooltip of a support gem ends in two boxes: the
 player's skills it supports ("Supportable Skills", with a tick) and the ones it
 does not ("Unsupportable Skills", with a cross). Which skills the player has is
-the app's to know; gem-extractor's `supportPanel` splits them, and the split
+the app's to know; gem-core's `supportPanel` splits them, and the split
 goes in as `supportPanel`:
 
 ```ts
-import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+import { panelSkill, supportPanel } from '@poe2-toolkit/gem-core';
 
 // The skills of the player's build: each skill gem with the supports socketed in it
 const skills = build.map(({ key, supports }) => panelSkill({ gems, scaling }, key, supports)!);
@@ -494,7 +493,7 @@ the item raises (below): nothing could write them.
 **Descriptions.** `descriptions` is mod-extractor's `descriptions`, or several
 sets: `[mods, runes]` with rune-extractor's for the socketed augments, a third
 of whose stats no mod rolls. The sets make one index (`statIndexOf` from
-`@poe2-toolkit/ggpk/stat-descriptions`), the lines in the file's order across
+`@poe2-toolkit/stat-descriptions`), the lines in the file's order across
 them; the index of each set is kept, so a tooltip built again costs no parse.
 
 **A Catalyst's quality.** `qualityType` is item-extractor's `qualityTypes` entry of
@@ -741,7 +740,7 @@ const explicits: ItemTooltipInput['explicits'] = [
   crafted one, without the green marks.
 
 **A Vaal unique modifier**, one a Vaal Cultivation Orb put on a corrupted Vaal unique, is told by its tag
-(mod-extractor's `isVaalUnique`, from `tagIds`). Its line is white, the lines of such modifiers together: before the unique's own where
+(mod-core's `isVaalUnique`, from `tagIds`). Its line is white, the lines of such modifiers together: before the unique's own where
 the item has a Vaal one first, else after them, so keep the item's modifiers in the order it has them. In the advanced
 view each stays where the item has it, in the place of the one it replaced, with a red "V" for the "U". Seen on two Soul Tethers, with one and with two of them
 (1.0.1.2.2); the game's market draws it otherwise, red and first. Not seen: one on Fists of Stone, drawn as white with its tier.
@@ -766,7 +765,7 @@ drawn: no data says which mods they are.
   corruption's and an instilled notable alike), "I" for an implicit, "U" for a
   unique's mod ("V" for a Vaal unique modifier), and a prefix's or a suffix's tier, "T1"
   the best, as the game counts it (`gameTier` of
-  `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
+  `@poe2-toolkit/mod-core`): among the tiers of its group that roll
   on this base, so "+11(10-14) to maximum Mana" is T11 on a wand, a desecrated
   mod's in its own ladder (one only a bone's tag lets on, a `GenesisTree*` mod on
   a ring, needs mod-extractor's `bones` in `bones` and the item's `itemClass`). It needs the item's `tags` (item-extractor's) and

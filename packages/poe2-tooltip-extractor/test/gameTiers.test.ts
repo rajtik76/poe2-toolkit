@@ -1,6 +1,6 @@
 /**
  * The tier of each mod as the game's market shows it ("P9", "S4"; 1.0.1.2.2, the league of that patch) against
- * mod-extractor's `gameTier`, through the ladders alone, from a real GGPK extract.
+ * mod-core's `gameTier`, through the ladders alone, from a real GGPK extract.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
+import type { ModLadders } from '@poe2-toolkit/mod-core';
 import { buildMods, gameTier, modLadders } from '@poe2-toolkit/mod-extractor';
-import type { ModLadders } from '@poe2-toolkit/mod-extractor/rolls';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { baseId } from './named';

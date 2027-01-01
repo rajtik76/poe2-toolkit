@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [6.1.0] - Unreleased
+
+### Deprecated
+
+- The entries `/rolls` and `/values` (#189): import from `@poe2-toolkit/mod-core`, where the code now is, by the same names.
+  They still give what they did and go in the next major version. The main entry is unchanged.
+
 ## [6.0.2] - 2027-01-01
 
 ### Changed

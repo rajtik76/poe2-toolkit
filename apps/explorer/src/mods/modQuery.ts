@@ -1,5 +1,5 @@
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Mod, ModData } from '@poe2-toolkit/mod-extractor';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 import { modLines } from '@poe2-toolkit/tooltip-core';
 import type { Line, TooltipData } from '@poe2-toolkit/tooltip-core';
 

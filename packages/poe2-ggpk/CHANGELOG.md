@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.1.0] - Unreleased
 
 ### Added
 
@@ -21,6 +21,11 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   matches. A table asked for by its name alone is read as before.
 - The hint to refresh the schema is in the error of every table that does not decode, not only under a kept schema, and it
   no longer names the kept file.
+
+### Deprecated
+
+- The entry `/stat-descriptions` (#189): import from `@poe2-toolkit/stat-descriptions`, where the code now is, by the same
+  names. It still gives what it did and goes in the next major version. The main entry is unchanged.
 
 ### Removed
 

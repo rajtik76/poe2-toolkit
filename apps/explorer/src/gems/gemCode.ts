@@ -25,11 +25,11 @@ function artLine(field: 'icon' | 'hoverImage' | 'itemArt', reference: string | n
 /** How the gem's skill types or support rule are read: which skills a support supports, or which supports take a skill. */
 function skillTypesCode(gem: Gem): string {
   const call = gem.supportRule
-    ? `// The skill gems it supports, as its tooltip's "Supportable Skills" lists them (a page imports the subpath)
-import { canSupport } from '@poe2-toolkit/gem-extractor/skill-types';
+    ? `// The skill gems it supports, as its tooltip's "Supportable Skills" lists them
+import { canSupport } from '@poe2-toolkit/gem-core';
 Object.values(data.gems).filter((other) => other.skillTypes && canSupport(gem.supportRule!, other.skillTypes));`
     : `// The supports it takes; withSupportTypes adds the types the skill's other supports give it
-import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-extractor/skill-types';
+import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-core';
 Object.values(data.gems).filter((other) => other.supportRule && gem.skillTypes && canSupport(other.supportRule, gem.skillTypes));`;
 
   return `gem.skillTypes; // SkillTypes | null: a skill's types, null for a support
@@ -69,8 +69,8 @@ const at = requirement?.levels[${level}]; // GemLevel, if the curve has this lev
 scaling?.levels.find((l) => l.level === ${level}); // GemLevelScaling, if the scaling has it
 scaling?.levels.find((l) => l.level === ${level})?.qualityStats; // GemStatLine[]: the quality bonus at 20 quality, at this level
 scaling?.levels.find((l) => l.level === ${level})?.qualityRange; // string[]: the same from 0 to 20 quality, "(0-x)"
-// The bonus at any other quality, its range beside it, and the skill's own lines it adds to (a page imports the subpath)
-import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
+// The bonus at any other quality, its range beside it, and the skill's own lines it adds to
+import { qualityLines } from '@poe2-toolkit/gem-core';
 qualityLines(scaling?.qualityBonuses ?? [], ${level}, 23); // { set, bonus: "+2(0-2)", own, total }[]
 gem.maxQuality; // number: the most quality it takes uncorrupted, 0 for a support
 scaling?.levels.find((l) => l.level === ${level})?.costs; // GemCost[]: what the level costs, resource by resource
@@ -90,7 +90,7 @@ gem.supportRequirement; // SupportRequirement | null: what a support takes of th
 
 // The "(10)" after it: what the character's socketed supports take together, one entry per socket. The sheet's
 // character has these socketed; a support it has not counts as one in its inventory.
-import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
+import { supportBrackets } from '@poe2-toolkit/gem-core';
 const socketedSupports = ${JSON.stringify(SAMPLE_SUPPORTS)}.map((key) => data.gems[key]!);
 supportBrackets(gem, socketedSupports, { isSocketed: ${sampleSocketed(key)} }); // { str?, dex?, int? }, for tooltip-core
 scaling?.levels.find((l) => l.level === ${level})?.storedUses; // number | null: the cooldown's stored uses

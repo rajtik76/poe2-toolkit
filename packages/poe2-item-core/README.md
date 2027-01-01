@@ -13,8 +13,8 @@ with the jewels in them (Tabula Rasa's six). And which augment or jewel goes in
 which item, by the game's data, not by a hand list. And what the item gives, stat
 by stat, each value with its source.
 Framework-agnostic, no DOM. Its one dependency is
-[`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor)'s `rolls`, the game's
-rules of mods (pure code, no file read), which `assembleItem` checks mods by.
+[`@poe2-toolkit/mod-core`](../poe2-mod-core), the game's rules of mods (pure code,
+no file read), which `assembleItem` checks mods by.
 
 **Code only.** This package contains no game data. The bases come from
 [`@poe2-toolkit/item-extractor`](../poe2-item-extractor), the augments from
@@ -175,7 +175,7 @@ Path of Building's exports have them; [`itemStats`](#what-an-item-gives-its-stat
 gives them raised, and tooltip-core shows them so.
 
 **Enchantments are apart from the other mods** (`enchants`), as the game shows
-them. There are two kinds (mod-extractor's `enchantmentKind`): the mods a
+them. There are two kinds (mod-core's `enchantmentKind`): the mods a
 corruption puts on an item (`CorruptionIncreasedSpirit1`, the stronger
 `CorruptionUpgrade...` and Headhunter's own `HeadhunterCorruption...`), and the notables an amulet is instilled with. A notable is
 the mod `GrantedPassive` (`GrantedPassive2` to `4` for a second to a fourth) with
@@ -221,7 +221,7 @@ Crafted Modifier") of the item's mods and of the augments in its sockets. That r
 has the stat (1.0.1.2.2), and no augment replaces it: it is socket-bound.
 
 **So do prefixes and suffixes.** `affixLimits(data, item, rarity)` is
-mod-extractor's `AFFIX_LIMITS` for the rarity (1 + 1 magic, 3 + 3 rare), plus
+mod-core's `AFFIX_LIMITS` for the rarity (1 + 1 magic, 3 + 3 rare), plus
 each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of the item's
 mods (`local_maximum_prefixes_allowed_+`, `local_maximum_suffixes_allowed_+`),
 its base's implicits among them: a rare Dusk Amulet (+1 prefix, -1 suffix) takes
@@ -236,11 +236,11 @@ No table or item template says the jewels' limits: they are the game's, by the
 jewels players have (1.0.1.2.2). Of 98 uncorrupted rare jewels in players' builds
 none has more than 2 of a kind; on the game's market no corrupted one has 4 of a
 kind, or 3 of each, without the Liquid Emotion's mod. A jewel from before 1.0 can
-have more. Give it to mod-extractor's `addableMods` and `rollMods` as
+have more. Give it to mod-core's `addableMods` and `rollMods` as
 `limits`.
 
 **Mods are data.** The rules of which mod rolls on an item are
-mod-extractor's (`addableMods`, `spawnWeight`, `gameTier`). item-core keeps the
+mod-core's (`addableMods`, `spawnWeight`, `gameTier`). item-core keeps the
 item's mods and does not repeat those rules.
 
 ## Which augment goes where
@@ -353,7 +353,7 @@ rarity?)` makes one with its base's sockets, all empty.
 
 ### The tags an item carries
 
-A mod's spawn weights read the item's tags (mod-extractor's `canRoll`). Those
+A mod's spawn weights read the item's tags (mod-core's `canRoll`). Those
 are its base's and the ones its socketed augments give it: a warping rune's
 effect ("Body Armour: Can roll Soul modifiers", rune-extractor's `itemTags`)
 gives a body armour `soul`, and the Soul mods roll on it. `itemTags(data, item)`
@@ -390,7 +390,7 @@ for the paper doll and the tooltip, or throws `ItemPartsError` with every
 problem of the parts (`problems`, each an `ItemProblem`): it never gives an
 item the game cannot have, and never leaves a part out. A mod whose spawn
 weights keep it off the base goes on where a source in `data.modSources` puts
-it there (mod-extractor's `ModSource`: an app's own, a mod seen on trade; an essence's, `essenceSources`; the Genesis Tree's,
+it there (mod-core's `ModSource`: an app's own, a mod seen on trade; an essence's, `essenceSources`; the Genesis Tree's,
 `genesisTreeSources`; a Liquid Emotion's, `liquidEmotionSources`; those of a
 Martial Artist's Fists of Stone, `stonefistSources`).
 
@@ -432,7 +432,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   values given (the top of the line's range where none is), each one of its
   lines (`not-in-definition`) within its range; a `base` other than its
   definition's is `unique-base`, a rarity other than `unique` `not-on-base`.
-- **A Vaal unique modifier** (mod-extractor's `isVaalUnique`) is one a Vaal Cultivation Orb puts on a unique:
+- **A Vaal unique modifier** (mod-core's `isVaalUnique`) is one a Vaal Cultivation Orb puts on a unique:
   "Replaces up to 2 modifiers on a Corrupted Vaal Unique". It goes on a unique of the `Vaal` (the `id` of
   item-extractor's `origin`; `not-in-definition` on another), `corrupted` (`not-corrupted`), two at most
   (`limit`), none twice (`duplicate`), each within its roll, and takes the place of one of the unique's own the parts
@@ -448,12 +448,12 @@ Every part is read before it throws, so `problems` names them all, in order:
   normal, within a magic item's `affixLimits` magic, else rare); one the base does
   not have (a rare flask) is `not-on-base`. Its implicits are the base's own
   (`not-implicit`) within their rolls. Its explicits go on in order, each after
-  those before it, by mod-extractor's rules: a prefix or a suffix
+  those before it, by mod-core's rules: a prefix or a suffix
   (`not-affix`), not there already (`duplicate`), in the base's mods domain and
   spawn weights against the item's tags, the base's and those the augments
   in the item made add (`itemTags`: not a rune its socket does not let in, nor
   one Cadigan's Epiphany destroys), or desecrated on a rare item where those
-  spawn weights let it on, or Bloodforged (mod-extractor's `goesOn`; with `data.bones`, its
+  spawn weights let it on, or Bloodforged (mod-core's `goesOn`; with `data.bones`, its
   `bones`, where one of them puts it: the `GenesisTree*` mods on jewellery only so)
   (`not-on-base`), one
   desecrated mod at most unless the item is corrupted (`limit`: a bone
@@ -481,7 +481,7 @@ Every part is read before it throws, so `problems` names them all, in order:
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`) and as many as the item holds of its kind (`limit`:
   `enchantLimits`). A corruption's needs a `corrupted` item
-  (`not-corrupted`), goes on by its spawn weights (mod-extractor's `canCorrupt`, `not-on-base`; one that weighs
+  (`not-corrupted`), goes on by its spawn weights (mod-core's `canCorrupt`, `not-on-base`; one that weighs
   nothing anywhere, as half the upgraded ones, on what its tags name, and with none
   on any item of its domain; Headhunter's own only on an item that steals modifiers, Glimpse of Chaos's on one that can be modified while corrupted)
   and has its values within its rolls. A notable goes on

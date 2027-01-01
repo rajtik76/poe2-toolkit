@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { createSkillTypes } from '../src/skillTypeRows';
 import { canSupport, panelSkill, supportPanel, typeExpressionMatches, withSupportTypes } from '../src/skillTypes';
 import type { SkillTypes, SupportRule } from '../src/skillTypes';
 
@@ -183,20 +182,5 @@ describe('panelSkill', () => {
     expect(panelSkill(DATA, 'Metadata/Items/Gems/SkillGemSpark', ['constructor'])?.supports).toEqual([]);
     // A skill gem socketed as a support brings no rule, and an entry the scaling holds empty no skills.
     expect(panelSkill({ ...DATA, scaling: { 'Metadata/Items/Gems/SkillGemSpark': undefined } }, 'Metadata/Items/Gem/SkillGemFreezingMark', ['Metadata/Items/Gems/SkillGemSpark'])).toMatchObject({ grantedSkills: [], supports: [] });
-  });
-});
-
-describe('createSkillTypes', () => {
-  const { skillTypes, supportRule } = createSkillTypes([{ Id: 'Spell' }, {}]);
-
-  it('gives a missing row neither types nor a rule', () => {
-    expect([skillTypes(undefined, undefined), supportRule(undefined)]).toEqual([null, null]);
-  });
-
-  it('gives a skill with no active skill row no types, and keeps a type with no id in its place', () => {
-    expect(skillTypes({}, undefined)).toEqual(skill([]));
-    expect(skillTypes({}, { ActiveSkillTypes: [0, 1, 9] })).toEqual(skill(['Spell', '#1', '#9']));
-    // Kept, the operator still pairs the values it was written for, and the rule never empties into "any skill".
-    expect(supportRule({ IsSupport: true, AllowedActiveSkillTypes: [1, 0, 1] })?.requires).toEqual(['#1', 'Spell', '#1']);
   });
 });

@@ -1,6 +1,6 @@
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item, ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import type { Bone, Mod, ModData } from '@poe2-toolkit/mod-extractor';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 /** The ids of the fixture's bases a test names, not their names: the game's for the ones the explorer's own samples are on. */

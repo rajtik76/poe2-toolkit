@@ -18,11 +18,11 @@ const weight = spawnWeight(item, mod);
 const tier = gameTier(item, ladders, ${key}); // null for a mod without a ladder`;
 
   return `import { createCdnSource, exportTables, iconFile } from '@poe2-toolkit/ggpk';
-import { renderBlock, renderRange, shownValues, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, renderRange, shownValues, statIndexOf } from '@poe2-toolkit/stat-descriptions';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { canRoll, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
-import { rawModValues } from '@poe2-toolkit/mod-extractor/values';
+import { canRoll, gameTier, spawnWeight } from '@poe2-toolkit/mod-core';
+import { rawModValues } from '@poe2-toolkit/mod-core';
 import { markupLines, modLines, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { TooltipText } from '@poe2-toolkit/tooltip-react';

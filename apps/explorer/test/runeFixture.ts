@@ -1,5 +1,5 @@
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 
 /** The ids the fixtures key their augments by, the game's. */
 export const RUNE = {

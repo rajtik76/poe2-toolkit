@@ -1,9 +1,9 @@
-import { renderBlock, renderRange, shownValues, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item } from '@poe2-toolkit/item-extractor';
+import { canRoll, gameTier, spawnWeight } from '@poe2-toolkit/mod-core';
+import { rawModValues } from '@poe2-toolkit/mod-core';
 import type { Mod, ModLadders } from '@poe2-toolkit/mod-extractor';
-import { canRoll, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
-import { rawModValues } from '@poe2-toolkit/mod-extractor/values';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
+import { renderBlock, renderRange, shownValues, statIndexOf } from '@poe2-toolkit/stat-descriptions';
 import type { ItemSource } from '../data/itemBundle';
 import { baseLabel } from '../items/itemQuery';
 
@@ -56,7 +56,7 @@ export function modLines(descriptions: StatDescriptions, mod: Mod, values: reado
   };
 }
 
-/** The bases the mod rolls on (mod-extractor's canRoll: its domain, its first matching spawn weight), by id, as options by name. */
+/** The bases the mod rolls on (mod-core's canRoll: its domain, its first matching spawn weight), by id, as options by name. */
 export function fittingBases(source: Pick<ItemSource, 'items' | 'mods'>, mod: Mod): { value: string; label: string }[] {
   return Object.keys(source.items)
     .filter((id) => canRoll(source.items[id]!, mod))

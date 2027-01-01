@@ -1,7 +1,7 @@
 /** Reads skill types and support rules from the GGPK rows. Internal: not exported from the package. */
 
+import type { SkillTypes, SupportRule } from '@poe2-toolkit/gem-core';
 import type { ActiveSkillRow, ActiveSkillTypeRow, GrantedEffectRow } from './rows.js';
-import type { SkillTypes, SupportRule } from './skillTypes.js';
 
 /** Builds the skill types and support rules of `GrantedEffects` rows, naming each type by its `ActiveSkillType.Id`. A missing row has neither. */
 export function createSkillTypes(ActiveSkillType: readonly ActiveSkillTypeRow[]): {

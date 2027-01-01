@@ -1,8 +1,8 @@
 /** All of a character's skills together: the limits its supports share, and the capacity they take. */
 
-import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
-
 import { gemOf, newSkill, socketSupport, supportProblem } from './skills.js';
+import { SUPPORT_ATTRIBUTE_POINTS } from './supportRequirement.js';
+
 import type { CapacityUse, CoreGem, GemCoreData, SkillMoveOptions, SkillMoveProblem, SkillInstance, SkillSlot, SocketedSkillProblem, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
 
 /** A Kalguuran support is one crafted from Remnants: no other column of the game's says so. */

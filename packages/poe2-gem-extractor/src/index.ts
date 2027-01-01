@@ -16,17 +16,17 @@ export type {
   GrantedSkill, SkillScaling, WeaponRequirement, GemRangeNumber, GemRangeCost, GemRangeStatSet,
 } from './buildGems.js';
 
-export { qualityLines } from './quality.js';
-export type { QualityBonus, QualityLines, QualityStat } from './quality.js';
+export { qualityLines } from '@poe2-toolkit/gem-core';
+export type { QualityBonus, QualityLines, QualityStat } from '@poe2-toolkit/gem-core';
 
 export { GEM_ORIGINS } from './origins.js';
 export type { GemAscendancy, GemOrigin, WeaponPair } from './origins.js';
 
-export { SUPPORT_ATTRIBUTE_POINTS, supportBrackets, supportRequirement } from './supportRequirement.js';
-export type { SupportGemLike, SupportRequirement } from './supportRequirement.js';
+export { SUPPORT_ATTRIBUTE_POINTS, supportBrackets, supportRequirement } from '@poe2-toolkit/gem-core';
+export type { SupportGemLike, SupportRequirement } from '@poe2-toolkit/gem-core';
 
-export { canSupport, panelSkill, supportPanel, typeExpressionMatches, withSupportTypes } from './skillTypes.js';
-export type { PanelRow, PanelSkill, PanelSkillSource, SkillTypes, SupportOptions, SupportPanel, SupportRule } from './skillTypes.js';
+export { canSupport, panelSkill, supportPanel, typeExpressionMatches, withSupportTypes } from '@poe2-toolkit/gem-core';
+export type { PanelRow, PanelSkill, PanelSkillSource, SkillTypes, SupportOptions, SupportPanel, SupportRule } from '@poe2-toolkit/gem-core';
 
 export { buildGemIcons } from './buildIcons.js';
 export type { GemIconInput, GemIconsResult, GemIconSource } from './buildIcons.js';

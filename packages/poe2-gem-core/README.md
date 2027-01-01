@@ -14,9 +14,8 @@ game's data and its own words. Framework-agnostic, no DOM.
 
 What [`@poe2-toolkit/item-core`](../poe2-item-core) is for an item, this is for a
 skill. Its one dependency is
-[`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor)'s `skill-types` and
-`support-requirement`, the rules of which support supports which skill and what it
-takes (pure code, no file read).
+[`@poe2-toolkit/stat-descriptions`](../poe2-stat-descriptions), which words a quality
+bonus (pure code, no file read).
 
 **Code only.** This package contains no game data. It comes from
 [`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor).
@@ -158,7 +157,7 @@ why not:
 | `unknown` | the data has no such skill or support |
 | `not-support` | the gem is no support, and the skill no meta gem |
 | `no-socket` | the skill has no such socket, or its gem may not have that many |
-| `unsupported` | it supports neither the skill nor a further skill the gem or its other supports grant (gem-extractor's `supportPanel`, the types the other supports add counted in); in a meta gem, nor a skill socketed in it. Or the meta gem does not take the skill |
+| `unsupported` | it supports neither the skill nor a further skill the gem or its other supports grant (gem-core's `supportPanel`, the types the other supports add counted in); in a meta gem, nor a skill socketed in it. Or the meta gem does not take the skill |
 | `category` | the skill has a support of one of its categories (`Gem.families`), or the same gem |
 
 A **meta gem** (`Gem.type` is `meta`: Blasphemy, Cast on Critical, Spell Totem) takes
@@ -170,7 +169,7 @@ skill only an item, a passive or a weapon grants, which is no gem. A
 socketed skill is its key alone, with no level of its own.
 
 `panelSkills(data, skill)` lists a skill and the skills in its sockets for
-gem-extractor's `supportPanel`, the boxes of a support's tooltip.
+gem-core's `supportPanel`, the boxes of a support's tooltip.
 
 What the other sockets hold counts, so check a skill read back from a link or a
 store once it has all its supports: `supportProblem(data, skill, index,
@@ -209,6 +208,81 @@ says why not, in the words above, or `taken` where a support is in the socket.
 A Kalguuran support is one crafted from Remnants (`origins` has `remnant`): no
 column of the game's says so.
 
+## Which skills a support supports
+
+`canSupport(rule, skill)` answers it from a support's `supportRule` and a skill's
+`skillTypes`, `withSupportTypes` counts in the types the skill's other supports add, and
+`typeExpressionMatches` reads one expression of types.
+
+```ts
+import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-core';
+
+const exposure = data.gems['Metadata/Items/Gem/SupportGemStripAway'].supportRule!;    // Potent Exposure
+const mark = data.gems['Metadata/Items/Gem/SkillGemFreezingMark'].skillTypes!;
+
+canSupport(exposure, mark);                                      // false
+// Charged Mark, socketed in Freezing Mark, grants a triggered Hit of its own:
+const trigger = data.scaling['Metadata/Items/Gems/SupportGemChargedMark'].grantedSkills.find((skill) => skill.skillTypes)!;
+canSupport(exposure, trigger.skillTypes!);                       // true
+
+// The types the skill's other supports add count too:
+canSupport(exposure, withSupportTypes(mark, socketedSupports.map((gem) => gem.supportRule!)));
+```
+
+`supportPanel(rule, skills)` splits a player's skills the way the game's
+support tooltip lists them since 1.0.0.4.3, "Supportable Skills" and
+"Unsupportable Skills": a skill is supportable when it, or a further skill it
+has (its gem's, or one a socketed support grants), passes `canSupport`, and
+only then are those further skills named under it. Its result is
+`@poe2-toolkit/tooltip-core`'s `supportPanel` input. `panelSkill(data, gemKey,
+supportKeys)` reads one of the player's skill gems, with the supports socketed in
+it, the way `supportPanel` takes it: its types, the further skills it and its
+supports grant (Charged Mark's trigger) and its supports' rules:
+
+```ts
+import { panelSkill, supportPanel } from '@poe2-toolkit/gem-core';
+
+const skills = build.map(({ gem, supports }) => panelSkill(data, gem, supports)!);
+supportPanel(data.gems['Metadata/Items/Gem/SupportGemStripAway'].supportRule!, skills);
+```
+
+`supportBrackets` gives the number the game prints in brackets after a
+support's requirement, "+5 Dex (10)": the points of that attribute every
+socketed support takes together, this one included; a gem that is not
+socketed (one in the inventory) counts as if it were. Checked in the game:
+with two Dex supports socketed both show 10 and one in the inventory 15; with
+a third socketed all show 15. The character's socketed supports are the app's
+to know, one entry per socket over all its skills:
+
+```ts
+import { supportBrackets } from '@poe2-toolkit/gem-core';
+
+const socketed = build.flatMap(({ supports }) => supports.map((key) => data.gems[key]!));
+supportBrackets(data.gems['Metadata/Items/Gems/SupportGemMomentum'], socketed, { isSocketed: false }); // { dex: 20 } with three Dex supports socketed, for tooltip-core
+```
+
+`supportRequirement(req, isSupport)` gives what one support takes, from its attribute weights:
+`SUPPORT_ATTRIBUTE_POINTS` (5) of each it weighs. gem-extractor puts it on the gem.
+
+## A quality bonus
+
+`qualityLines(bonuses, level, quality)` words a skill's quality bonus at any quality, from
+gem-extractor's `qualityBonuses`: the bonus with its range, the skill's own lines it adds to, and
+the two together. What each holds is in
+[gem-extractor's README](../poe2-gem-extractor/README.md#data-the-gems-gemdata).
+
+```ts
+import { readFileSync } from 'node:fs';
+import { qualityLines } from '@poe2-toolkit/gem-core';
+
+const scaling = JSON.parse(readFileSync('./public/gems/gem_scaling.json', 'utf8'));
+
+console.log(qualityLines(scaling['Metadata/Items/Gems/SkillGemArc'].qualityBonuses, 17, 20)[0]?.bonus); // [ 'Chains +2(0-2) times' ]
+```
+
+`bonusLines` and `bonusRange` word a bonus alone, at a quality and from 0 to
+`RANGE_QUALITY` (20), the range the game writes whatever a corrupted gem has.
+
 ## Support gem capacity
 
 `supportCapacity(data, character, skills)` gives the line the skills window shows,
@@ -216,7 +290,7 @@ column of the game's says so.
 that attribute are in all the skills together, `used`, of how many the character
 may have, `limit`, one per 5 points of the attribute, and `over` when there are
 more, which the game shows in red. (A support's own tooltip counts the same in
-points, "+5 Int (20)": gem-extractor's `supportBrackets`.) `kalguuran` counts the
+points, "+5 Int (20)": gem-core's `supportBrackets`.) `kalguuran` counts the
 Kalguuran supports the same way, against their own limit.
 
 Too little of an attribute is not a problem of a socket: an attribute can drop

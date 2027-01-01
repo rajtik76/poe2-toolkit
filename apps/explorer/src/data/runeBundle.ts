@@ -1,5 +1,5 @@
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
+import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
 

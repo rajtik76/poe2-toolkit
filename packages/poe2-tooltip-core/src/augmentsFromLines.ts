@@ -5,10 +5,10 @@
  * the tooltip sums them, are those lines.
  */
 
-import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { heldProblem, socketedAugments } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
+import { renderBlock, statIndexOf } from '@poe2-toolkit/stat-descriptions';
+import type { StatIndex } from '@poe2-toolkit/stat-descriptions';
 
 import { socketedStats } from './augmentTooltip.js';
 import { itemInstanceInput } from './instanceInput.js';

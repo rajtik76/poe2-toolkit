@@ -7,13 +7,13 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { buildStatIndex, createCdnSource, inUnit, MOD_DOMAINS, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
 import type { TableSchema } from '@poe2-toolkit/ggpk';
+import { addableMods, AFFIX_LIMITS, checkModSources, gameTier, MOD_COUNTS, modLadders, stonefistSources } from '@poe2-toolkit/mod-core';
+import type { AffixRarity, Bone } from '@poe2-toolkit/mod-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildBones } from '../src/buildBones';
 import { buildMods, MOD_GENERATION_TYPES } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
-import { addableMods, AFFIX_LIMITS, checkModSources, gameTier, MOD_COUNTS, modLadders, stonefistSources } from '../src/rolls';
-import type { AffixRarity, Bone } from '../src/rolls';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
