@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/mod-core",
-  "version": "6.1.0",
+  "version": "6.2.0",
   "description": "The rules of Path of Exile 2's modifiers, by the game's data: what can roll on an item and how often, tiers, essences, desecration and corruption, and the raw values behind the lines of an item. Framework-agnostic.",
   "keywords": [
     "path-of-exile",
@@ -40,7 +40,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/stat-descriptions": "^6.1.0"
+    "@poe2-toolkit/stat-descriptions": "^6.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

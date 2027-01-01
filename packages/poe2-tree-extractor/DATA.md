@@ -416,7 +416,7 @@ Path of Building exports the ones a character has among its nodes, by
 ## The Atlas tree
 
 The Atlas has a passive tree of its own ("Atlas Skills"). Checked on patch 1.0.1.2.3 against the game's screens of
-all its trees, with nothing allocated.
+all its trees with nothing allocated, and on pictures of a player's general tree and of the first node of Breach.
 
 - **Graph.** `PassiveSkillTrees`, row `Atlas`, names it in `PassiveSkillGraph`, without the `.psg` and not in lower
   case: `metadata/atlasskillgraphs/atlasskillgraph.psg`. It has the layout of the character's. Its nodes are rows of

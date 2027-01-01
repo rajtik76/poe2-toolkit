@@ -4,13 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.2.0] - 2027-01-01
 
 ### Added
 
 - `strings` has the line over the options of an Atlas passive, `PassiveSkillMultiSelectionReallocatableNodePopupDescription` (#188).
-- `keywordItems`, `buildKeywordItems`: the items a word of a text names, with their icons (#188), and the text `PassiveNodeUnallocated`. Decode the tables again: it reads `KeywordPopupItemReference`,
-  `Words` and `KeywordPopups.ItemReference`.
+- `keywordItems`, `buildKeywordItems`: the items a word of a text names, with their icons (#188), and the text
+  `PassiveNodeUnallocated`. Decode the tables again: it reads `KeywordPopupItemReference`, `Words` and
+  `KeywordPopups.ItemReference`.
 - The numbers of options go up to 15 (`art.options`), as many as the game has: an Atlas passive has up to eight options.
 
 ## [6.1.0] - 2027-01-01

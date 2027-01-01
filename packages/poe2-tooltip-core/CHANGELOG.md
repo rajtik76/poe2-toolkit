@@ -4,15 +4,16 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.2.0] - 2027-01-01
 
 ### Added
 
 - A passive of the Atlas tree with a choice (`kind: 'node'`, its `atlasTree` set) lists its options under its own lines, as
-  the game shows it (#188). An allocated one is named by its option.
+  the game shows it (#188). An allocated one is named by its option. Extract the tooltip data again for the texts and icons of
+  these three.
 - `Span.item` is the item a word of a text names, with the icon the game draws before it (`KeywordItem`, from the new
   `keywordItems` of the tooltip data), in every tooltip (#188).
-- `Tooltip.foot` says "Unallocated" on a passive of the Atlas (#188). Extract the tooltip data again for the line over them.
+- `Tooltip.foot` says "Unallocated" on a passive of the Atlas (#188).
 
 ## [6.1.0] - 2027-01-01
 
