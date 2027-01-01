@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anchorsOf, brokenLinks, exampleErrors, examplesOf, unknownNames, unnamed } from './lib/docs.mjs';
+import { anchorsOf, brokenLinks, exampleErrors, examplesOf, ownNames, unknownNames, unnamed } from './lib/docs.mjs';
 import { ROOT } from './lib/release-packages.mjs';
 
 test('a name is in a text as a whole word alone', () => {
   assert.deepEqual(unnamed(['canRoll', 'rollWeight', 'Mods'], 'See `canRoll(item)` and `rollWeights`; `Mods.Id`.'), ['rollWeight']);
+});
+
+test('a name handed on from a dependency is not a package\'s own, another thing by that name is', () => {
+  const rule = () => {};
+
+  assert.deepEqual(ownNames({ rule, build: () => {}, LIMIT: 2 }, [{ rule, LIMIT: 1 }]), ['build', 'LIMIT']);
 });
 
 test('a name of code no source has is found: in backticks in a doc, anywhere in a plain text', () => {

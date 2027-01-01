@@ -5,7 +5,7 @@
 // Needs the packages built.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { brokenLinks, exampleErrors, examplesOf, unknownNames, unnamed } from './lib/docs.mjs';
+import { brokenLinks, exampleErrors, examplesOf, ownNames, unknownNames, unnamed } from './lib/docs.mjs';
 import { ORDER, ROOT } from './lib/release-packages.mjs';
 
 /** Names the docs give of other projects and of the browser. */
@@ -31,14 +31,20 @@ const docs = [
 const problems = [];
 const add = (file, names, what) => names.length > 0 && problems.push(`${file}: ${what}: ${names.join(', ')}`);
 
+/** What each package exports so far, by its name: ORDER lists a package after everything it depends on. */
+const exportsOf = new Map();
+
 for (const name of ORDER) {
   const folder = `packages/${name}`;
   const readme = textOf(`${folder}/README.md`);
   const entries = Object.values(JSON.parse(textOf(`${folder}/package.json`)).exports).map(entry => entry.default ?? entry).filter(path => path.endsWith('.js'));
   const modules = await Promise.all(entries.map(path => import(new URL(`${folder}/${path}`, ROOT))));
   const { GGPK_TABLES = [] } = modules[0];
+  const exported = Object.assign({}, ...modules);
+  const { name: pkg, dependencies = {} } = JSON.parse(textOf(`${folder}/package.json`));
 
-  add(`${folder}/README.md`, unnamed([...new Set(modules.flatMap(module => Object.keys(module)))], readme), 'exported and not named');
+  exportsOf.set(pkg, exported);
+  add(`${folder}/README.md`, unnamed(ownNames(exported, Object.keys(dependencies).flatMap(dependency => exportsOf.get(dependency) ?? [])), readme), 'exported and not named');
   add(`${folder}/README.md`, unnamed(GGPK_TABLES, readme), 'read and not named, tables');
 
   if (GGPK_TABLES.length > 0) {

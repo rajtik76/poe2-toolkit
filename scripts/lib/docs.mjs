@@ -8,6 +8,11 @@ export function unnamed(names, text) {
   return names.filter(name => !words.has(name));
 }
 
+/** The names a package exports of its own: one it only hands on from a package it depends on is for that one's README. */
+export function ownNames(exported, dependencies) {
+  return Object.keys(exported).filter(name => !dependencies.some(dependency => name in dependency && dependency[name] === exported[name]));
+}
+
 /**
  * The names of code a doc gives that no source has: a renamed or a removed function, field or option. A name is told by its
  * camel case, in a doc only within backticks (`plain`: anywhere, for a text without markup). The start of several
