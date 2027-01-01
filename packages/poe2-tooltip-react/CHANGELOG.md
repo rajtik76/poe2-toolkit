@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The icon of an item before its name in a line (`Span.item`), and the last lines of a tooltip (`Tooltip.foot`) (#188).
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

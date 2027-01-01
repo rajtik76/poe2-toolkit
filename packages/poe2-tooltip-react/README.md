@@ -351,7 +351,7 @@ with the game's colour behind it, for text an app draws itself.
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, `item`),
 so a stylesheet can size a notable's title as the game does. The parts have class
-names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
+names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__item`, `__foot`, `__anointment`,
 `__pin`, `__cap` and `__symbol` (a header's cap with a symbol over it, and the symbol), `__body`, `__section`, `__line`, `__block` (the lines a band or a mark is for together), `__band` (one end of a band), `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line), `__unrecognised` (the "(?)" after a line that is no known modifier),
 `__keyword`, `__edge` (a label at a line's edge, `__edge--left` or `__edge--right`), `__popup`, `__anointment-name`, `__panels`, `__panel`,

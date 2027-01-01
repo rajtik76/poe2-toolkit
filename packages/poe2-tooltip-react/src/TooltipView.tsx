@@ -119,10 +119,15 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
         <Header tooltip={tooltip} data={data} artUrl={artUrl} />
       )}
       {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} header={tooltip.symbol === undefined ? null : tooltip.subtitle ? DOUBLE_HEADER_HEIGHT : HEADER_HEIGHT} art={data.art.pin} artUrl={artUrl} />}
-      {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || tooltip.options || children) && (
+      {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || tooltip.options || tooltip.foot || children) && (
         <div className="poe2-tooltip__body" style={{ ...BODY, paddingTop: bodyTopOf(tooltip), textAlign: tooltip.align }}>
           {sections}
           {tooltip.options && <Options options={tooltip.options} data={data} artUrl={artUrl} />}
+          {tooltip.foot && (
+            <div className="poe2-tooltip__foot" style={tooltip.options ? FOOT_UNDER_OPTIONS : FOOT}>
+              {tooltip.foot.map((line, index) => <LineView key={index} line={line} data={data} artUrl={artUrl} />)}
+            </div>
+          )}
           {children}
         </div>
       )}
@@ -701,7 +706,9 @@ function LineView({
   const base = own ? { ...LINE, ...own } : LINE;
   const style = { ...base, ...(isStat && STAT_LINE), ...(band && { ...BAND, backgroundImage: `url("${band}")` }) };
   const text = line.filter((span) => !edges.includes(span)).map((span, index) =>
-    span.image ? (
+    span.item ? (
+      <ItemName key={index} span={span} icon={artUrl(span.item.icon)} data={data} />
+    ) : span.image ? (
       <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={span.imageHeight === undefined ? INLINE_IMAGE : { ...INLINE_IMAGE, height: `${span.imageHeight}em` }} />
     ) : span.keyword ? (
       <PopupLink
@@ -734,6 +741,22 @@ function LineView({
       <LineEdges spans={edges} banded={onBand} data={data} artUrl={artUrl} />
       {onBand ? <span style={OVER_BAND}>{text}{mark}</span> : <>{text}{mark}</>}
     </div>
+  );
+}
+
+/** An item's name with its icon before it. A line may break inside the name, but not between the icon and its first word. */
+function ItemName({ span, icon, data }: { span: Span; icon: string; data: TooltipData }) {
+  const first = /^\S*/.exec(span.text)![0];
+  const style = spanStyle(span, data);
+
+  return (
+    <>
+      <span style={NO_BREAK}>
+        <img aria-hidden alt="" className="poe2-tooltip__item" src={icon} style={ITEM_ICON} />
+        <span style={style}>{first}</span>
+      </span>
+      <span style={style}>{span.text.slice(first.length)}</span>
+    </>
   );
 }
 
@@ -1153,6 +1176,14 @@ const BORDER: CSSProperties = {
 /** An image in a line of text: inline even under a page's reset that makes every image a block (Tailwind's preflight). */
 const INLINE_IMAGE: CSSProperties = { display: 'inline', height: '1em', width: 'auto', verticalAlign: '-0.1em' };
 
+/**
+ * The icon of an item before its name: larger than the line, which it leaves as tall as it is. Measured on a picture of the
+ * game, like the text it stands by.
+ */
+const ITEM_ICON: CSSProperties = { display: 'inline', height: '1.36em', width: 'auto', marginBlock: '-0.2em', verticalAlign: '-0.17em' };
+
+const NO_BREAK: CSSProperties = { whiteSpace: 'nowrap' };
+
 /** A line keeps a line break in its text: a stat the game words over two lines. */
 /** A line keeps its own breaks; `--poe2-tooltip-line-white-space: nowrap` keeps each on one line (a list of mods). */
 const LINE: CSSProperties = { whiteSpace: 'var(--poe2-tooltip-line-white-space, pre-line)' as CSSProperties['whiteSpace'] };
@@ -1307,6 +1338,10 @@ const SEPARATOR: CSSProperties = {
 
 /** On a gem the lines come almost as close as in a section, the art between them over their own space. */
 const GEM_SEPARATOR: CSSProperties = { margin: '-0.17em 0' };
+
+/** The foot is a line apart from what is over it, measured on the game's. */
+const FOOT: CSSProperties = { marginTop: '1.08em' };
+const FOOT_UNDER_OPTIONS: CSSProperties = { marginTop: '1.37em' };
 
 const GAP: CSSProperties = { height: '0.6em' };
 

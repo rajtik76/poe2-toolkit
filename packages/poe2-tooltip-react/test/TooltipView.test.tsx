@@ -207,6 +207,28 @@ describe('TooltipView for a gem', () => {
     expect(q('.poe2-tooltip__body .poe2-tooltip__line').textContent).toBe('Growth ()');
   });
 
+  it('draws the foot under the options', () => {
+    render({ ...GEM, sections: [], options: { items: [{ number: 1, picked: false, lines: [[{ text: 'Strength', colour: 'magic' }]] }] }, foot: [[{ text: 'Unallocated', colour: 'default' }]] });
+
+    expect(q('.poe2-tooltip__options').nextElementSibling!.className).toBe('poe2-tooltip__foot');
+    expect(q('.poe2-tooltip__foot').textContent).toBe('Unallocated');
+  });
+
+  it('draws the foot of a tooltip with nothing else', () => {
+    render({ ...GEM, sections: [], foot: [[{ text: 'Unallocated', colour: 'default' }]] });
+
+    expect(q('.poe2-tooltip__foot').style.marginTop).toBe('1.08em');
+  });
+
+  it('draws the icon of an item before its name, kept on one line with the first word', () => {
+    render({ ...GEM, sections: [[[{ text: 'Perfect Essence', colour: 'magic', underline: true, item: { item: 'Metadata/E', icon: 'Art/Essence.dds' } }]]] });
+
+    expect(q('.poe2-tooltip__item').getAttribute('src')).toBe('/art/Art/Essence.dds.png');
+    expect(q('.poe2-tooltip__item').parentElement!.textContent).toBe('Perfect');
+    expect(q('.poe2-tooltip__item').parentElement!.style.whiteSpace).toBe('nowrap');
+    expect(q('.poe2-tooltip__body .poe2-tooltip__line').textContent).toBe('Perfect Essence');
+  });
+
   it("draws a line's edge labels at its edges, apart from its text", () => {
     render({
       ...GEM,
