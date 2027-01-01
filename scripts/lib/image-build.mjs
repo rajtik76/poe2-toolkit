@@ -18,3 +18,21 @@ export function imageBuildProblems(built, imports) {
       .filter(needed => needed !== name && !built.slice(0, at).includes(needed))
       .map(needed => `${name} imports ${needed}, which is ${built.includes(needed) ? 'built after it' : 'not built'}`));
 }
+
+const CACHE_MOUNT = /--mount=type=cache,\S*target=([^\s,]+)\S*/g;
+
+/**
+ * The Dockerfile with its build caches empty at every build. `--no-cache` leaves what a cache mount holds, such as the
+ * table schema an earlier build fetched, and a server without that cache would build from another one.
+ *
+ * @throws If the Dockerfile has no cache mount this finds: one written another way would be kept without a word.
+ */
+export function withoutBuildCaches(dockerfile) {
+  const fresh = dockerfile.replace(CACHE_MOUNT, '--mount=type=tmpfs,target=$1');
+
+  if (fresh === dockerfile || fresh.includes('type=cache')) {
+    throw new Error('a cache mount of the Dockerfile was not found: see withoutBuildCaches');
+  }
+
+  return fresh;
+}

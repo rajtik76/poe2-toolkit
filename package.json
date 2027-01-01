@@ -16,6 +16,7 @@
     "check:versions": "node scripts/check-versions.mjs",
     "check:image": "node scripts/check-image-build.mjs",
     "check:extract": "node scripts/check-extract.mjs",
+    "check:image:fresh": "node scripts/build-image-fresh.mjs",
     "test": "node --test 'scripts/*.test.mjs' 'scripts/data-db/*.test.mjs' && npm run test --workspaces --if-present",
     "test:coverage": "node --test 'scripts/*.test.mjs' 'scripts/data-db/*.test.mjs' && npm run test --workspaces --if-present -- --coverage --coverage.reporter=text --coverage.reporter=json-summary",
     "coverage:report": "node scripts/coverage-report.mjs",

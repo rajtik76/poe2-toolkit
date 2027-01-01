@@ -17,17 +17,23 @@ set -euo pipefail
 # test reads those files. A push that touches only apps/explorer/ runs the
 # explorer's own checks: it reads the packages from their source, so nothing
 # else can break from it. Anything else runs the full gate.
+#
+# Both of the latter build the Explorer's image first, from the pushed commit and
+# with nothing cached: the push deploys it, and the deploy has failed on what no
+# other check showed. It needs Docker running and takes about a minute and a half.
 
 zero=0000000000000000000000000000000000000000
 changed=""
 full=false
 pushed=false
+commit=""
 
 # stdin: one "<local ref> <local sha> <remote ref> <remote sha>" line per ref.
 while read -r _ local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue   # deleting a ref: nothing to check
   [ "$remote_ref" != refs/heads/main ] && continue
   pushed=true
+  commit=$local_sha
 
   if [ "$remote_sha" = "$zero" ]; then
     full=true
@@ -51,9 +57,11 @@ if only '^\.github/workflows/'; then
   fi
 elif only '^apps/explorer/'; then
   echo "pre-push: only apps/explorer/ changed, running the explorer's checks"
+  npm run check:image:fresh -- "$commit"
   npm run typecheck -w @poe2-toolkit/explorer
   npx eslint apps/explorer
   npm run test -w @poe2-toolkit/explorer -- --coverage
 else
+  npm run check:image:fresh -- "$commit"
   npm run ci
 fi

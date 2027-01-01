@@ -17,9 +17,11 @@ All packages share one version and are released together, unchanged ones too:
    `npm test`. It
    shows before the release what step 6 would show after it: a suite that reads only the
    last release's data, its keys or its fields. Fix the suite in the same release.
-   Then build the Explorer's image from nothing, as the deploy does:
-   `docker build --no-cache -f apps/explorer/Dockerfile .`. `npm run check:extract`, which the
-   push and CI run, does only the extract of it, with the latest table schema.
+   Two checks start from nothing, as the deploy and a new user do, since a working copy keeps
+   the table schema it once fetched: `npm run check:extract` decodes the live patch with the
+   latest schema (the push, CI, the release and a daily workflow run it), and
+   `npm run check:image:fresh` builds the Explorer's image from the commit (the push runs it,
+   with Docker running).
 5. Commit it all and push `main` once. Do not tag by hand: the workflow creates the
    tags.
 6. Once npm has every package at the new version, bless the golden data with it and run
