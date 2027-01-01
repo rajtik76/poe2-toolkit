@@ -65,7 +65,7 @@ interface Tooltip {
   tabsAt?: number;
   tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string }; // the game's tab corners, strip and line
   panels?: TooltipPanel[];   // a support's "Supportable Skills" and "Unsupportable Skills" boxes, given the player's skills
-  options?: TooltipOptions;  // a quest reward's numbered choices, under the sections: { items: { number, picked, lines }[], art? }
+  options?: TooltipOptions;  // numbered choices of a quest reward or an Atlas passive, under the sections: { items: { number, picked, lines }[], art? }
 }
 
 interface TooltipTab {
@@ -113,6 +113,21 @@ one ("Venom Draught of the Veil"), or by itself without a pick, says "Select one
 to allocate" and lists every choice in `options`, numbered as the game numbers them, the
 picked one lit and the others in a dimmed colour. The game shows "???" for a reward the
 character has not found; a build does not say which those are, so the whole tooltip shows.
+
+### A passive of the Atlas
+
+`kind: 'node'` with the Atlas tree (tree-core's [Atlas tree](../poe2-tree-core#the-atlas-tree)) and its allocation:
+
+```ts
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+
+const tooltip = buildTooltip({ kind: 'node', id: skill, tree: atlas, allocation }, tooltipData);
+```
+
+One with a choice has its own lines, then "Selected option can be reallocated at any time" and every option in `options`,
+numbered in the game's order. The option of an allocated passive is lit, the first one without a pick; how the game
+marks it was not seen. Not shown yet, which the game has: the line "Applies to Level 75+ Areas", the icon of an item
+before its name in a line, and "Unallocated" at the foot.
 
 ### A gem
 

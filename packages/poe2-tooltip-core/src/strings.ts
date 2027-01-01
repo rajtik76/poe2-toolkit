@@ -117,6 +117,7 @@ export const TOOLTIP_STRINGS = {
   implicit: 'UnifiedCraftingCategoryImplicit',
   unique: 'ItemDisplayStringUnique',
   selectOption: 'PassiveSkillMultiSelectionNodePopupDescription',
+  reselectOption: 'PassiveSkillMultiSelectionReallocatableNodePopupDescription',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;

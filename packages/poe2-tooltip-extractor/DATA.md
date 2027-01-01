@@ -127,7 +127,9 @@ Art/2DArt/UIImages/Common/4K/FourButtonCloseFlat  the cross at 4K, outlined
 
 The numbered options of a quest reward ("Select one option to allocate",
 `ClientStrings` `PassiveSkillMultiSelectionNodePopupDescription`). No table names their
-art; it is the atlas tree's, found by its look on the game's tooltips of 1.0.1.2.2:
+art; it is the atlas tree's, found by its look on the game's tooltips of 1.0.1.2.2. An Atlas
+passive with a choice has the same rows under another text,
+`PassiveSkillMultiSelectionReallocatableNodePopupDescription`:
 
 ```
 Art/2DArt/UIImages/InGame/AtlasScreen/AtlasMultinodeButton             an option's row

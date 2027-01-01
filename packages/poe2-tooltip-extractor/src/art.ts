@@ -39,8 +39,8 @@ const SUPPORT_BOX: SupportBoxArt = {
   lastBranch: `${SMART_HOVER}/SupportableSubSkillIconBot`,
 };
 
-/** As many as a quest reward has choices at most (Venom Draught); the game has them up to 15. */
-const OPTION_NUMBERS = [1, 2, 3];
+/** As many as the game has. A quest reward has three choices at most, an Atlas passive eight on patch 1.0.1.2.3. */
+const OPTION_NUMBERS = Array.from({ length: 15 }, (_, index) => index + 1);
 
 /** The game's own names: sprites of the UI image index, each a rectangle of a texture. */
 export const TOOLTIP_ART: TooltipArt = {

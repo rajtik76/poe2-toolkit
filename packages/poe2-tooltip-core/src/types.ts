@@ -298,7 +298,7 @@ export interface Tooltip {
   panels?: TooltipPanel[];
   /** The frame round the whole tooltip, drawn in nine slices: a gem's `GemArt.border`. */
   border?: string;
-  /** The numbered options the player picks one of, under the sections: a quest reward's with a choice. */
+  /** The numbered options the player picks one of, under the sections: a quest reward's with a choice, an Atlas passive's. */
   options?: TooltipOptions;
   /** What was left out of the tooltip, and what of it is not certain, with the reasons; empty where all is well. An item's, a gem's and an augment's have it. */
   problems?: TooltipProblem[];
@@ -366,7 +366,7 @@ export interface TooltipTab {
 
 /** What a passive's tooltip reads of a tree's node: a whole `TreeNode` of tree-core fits. */
 export type TooltipNode = NodeKindFlags &
-  Pick<TreeNode, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'flavourText' | 'recipe' | 'isMultipleChoiceVariant' | 'options' | 'conditionalOptions'>;
+  Pick<TreeNode, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'flavourText' | 'recipe' | 'isMultipleChoiceVariant' | 'options' | 'conditionalOptions' | 'atlasTree'>;
 
 /** What a quest reward's tooltip reads of the reward and of each choice: a `QuestReward` of tree-core fits. */
 export type TooltipQuestReward = Pick<QuestReward, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'choiceOf'>;

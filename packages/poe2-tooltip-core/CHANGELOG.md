@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A passive of the Atlas tree with a choice (`kind: 'node'`, its `atlasTree` set) lists its options under its own lines, as
+  the game shows it (#188). Extract the tooltip data again for the line over them.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

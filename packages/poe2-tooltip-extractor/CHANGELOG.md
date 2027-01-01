@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `strings` has the line over the options of an Atlas passive, `PassiveSkillMultiSelectionReallocatableNodePopupDescription` (#188).
+- The numbers of options go up to 15 (`art.options`), as many as the game has: an Atlas passive has up to eight options.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

@@ -3,16 +3,17 @@
  * colour each part is in. The game's client decides these, not its data, so they are set here and checked against the game.
  */
 
-import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { NodeKind, QuestPassive, QuestReward } from '@poe2-toolkit/tree-core';
+import { chosenVariantOption, classifyNode } from '@poe2-toolkit/tree-core';
+import type { NodeKind, QuestPassive, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupLines } from './markup.js';
+import { own } from './own.js';
 import { checkNode, checkQuestReward } from './passiveCheck.js';
 import type { CheckedPassive } from './passiveCheck.js';
 import { withProblems } from './problems.js';
-import { clientString } from './strings.js';
-import type { Line, PassiveFrame, PassiveTooltipInput, Tooltip, TooltipData, TooltipNode, TooltipOption } from './types.js';
+import { clientString, hasClientString } from './strings.js';
+import type { Line, PassiveFrame, PassiveTooltipInput, Tooltip, TooltipData, TooltipNode, TooltipOption, TooltipOptions } from './types.js';
 
 /**
  * The header each node kind draws, as `PassiveSkillTreeNodeFrameArt.Header` has it for the kind's frame: normal, notable,
@@ -36,6 +37,36 @@ function statLines(node: Pick<QuestReward, 'stats' | 'statsMarkup'>, colour: str
   return (node.statsMarkup ?? node.stats).flatMap((stat) => markupLines(stat, colour, data));
 }
 
+/** Numbered options to pick one of, the picked one lit. */
+function optionRows(choices: readonly Pick<QuestReward, 'stats' | 'statsMarkup'>[], picked: number, data: TooltipData): TooltipOptions {
+  const items = choices.map((choice, index): TooltipOption => ({
+    number: index + 1,
+    picked: index === picked,
+    lines: statLines(choice, index === picked ? TOOLTIP_COLOURS.nodeStats : TOOLTIP_COLOURS.optionUnpicked, data),
+  }));
+
+  return { items, ...(data.art.options ? { art: data.art.options } : {}) };
+}
+
+/**
+ * An Atlas passive's with a choice: its own lines, then all its options, as the game shows it. The option of an allocated
+ * one is lit; how the game marks it was not seen.
+ */
+function drawnAtlasChoice(node: TooltipNode, { allocation }: PassiveTooltipInput, data: TooltipData): Tooltip {
+  const isAllocated = allocation?.allocated.includes(node.skill) ?? false;
+  const picked = isAllocated ? chosenVariantOption(node as TreeNode, allocation!.variantChoices, true) : undefined;
+  const tooltip = drawnNode(node, data);
+  // Tooltip data from before the Atlas lacks the text: the options are then listed without it.
+  const hint = hasClientString('reselectOption', data) ? [markupLines(clientString('reselectOption', data), TOOLTIP_COLOURS.optionsHint, data, { italic: true })] : [];
+
+  return {
+    ...tooltip,
+    sections: [...tooltip.sections, ...hint],
+    sectionStyles: [...tooltip.sections.map(() => ({ align: 'left' as const })), ...hint.map(() => ({ align: 'center' as const }))],
+    options: optionRows(node.options!, node.options!.findIndex((option) => option === picked), data),
+  };
+}
+
 /**
  * A quest reward's: that of a small passive, and one with choices has them all as numbered options, named by the picked
  * one ("Venom Draught of the Veil"), as in the game. The game has "???" for one not found yet, which a build does not tell.
@@ -45,17 +76,11 @@ function drawnReward({ reward, choices, picked }: QuestPassive, data: TooltipDat
     return drawnNode(reward, data);
   }
 
-  const item = (choice: QuestReward, index: number): TooltipOption => {
-    const isPicked = choice.skill === picked?.skill;
-
-    return { number: index + 1, picked: isPicked, lines: statLines(choice, isPicked ? TOOLTIP_COLOURS.nodeStats : TOOLTIP_COLOURS.optionUnpicked, data) };
-  };
-
   return {
     ...drawnNode({ ...(picked ?? reward), stats: [], statsMarkup: [] }, data),
     sections: [markupLines(clientString('selectOption', data), TOOLTIP_COLOURS.optionsHint, data, { italic: true })],
     sectionStyles: [{ align: 'center' }],
-    options: { items: choices.map(item), ...(data.art.options ? { art: data.art.options } : {}) },
+    options: optionRows(choices, choices.findIndex(({ skill }) => skill === picked?.skill), data),
   };
 }
 
@@ -93,7 +118,15 @@ const drawn = <T>({ shown, problems, placeholders }: CheckedPassive<T>, draw: (s
 
 /** @throws {TooltipInputError} for an id the tree does not have. */
 export function nodeTooltip(input: PassiveTooltipInput, data: TooltipData): Tooltip {
-  return drawn(checkNode(input), drawnNode, data);
+  const passed = checkNode(input);
+  const node = own(input.tree.nodes, String(input.id));
+
+  // On the character's tree a passive with a choice shows its pick alone, as an importer names it.
+  if (node?.atlasTree !== undefined && node.isMultipleChoiceVariant) {
+    return drawn({ ...passed, shown: node }, (shown) => drawnAtlasChoice(shown, input, data), data);
+  }
+
+  return drawn(passed, drawnNode, data);
 }
 
 /** @throws {TooltipInputError} for an id that is no quest reward of the tree, and without a game text its choices need. */

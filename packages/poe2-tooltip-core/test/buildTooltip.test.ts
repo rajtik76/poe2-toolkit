@@ -1,3 +1,4 @@
+import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, NODE_FRAMES } from '../src/index.js';
@@ -130,6 +131,53 @@ describe('buildTooltip for a keyword popup', () => {
     expect(() => buildTooltip({ kind: 'keyword', id: 'Nope' }, DATA)).toThrow('no keyword popup "Nope"');
     expect(() => buildTooltip({ kind: 'keyword', id: 'constructor' }, DATA)).toThrow('no keyword popup "constructor"');
     expect(buildTooltip(nodeInput({ recipe: ['toString'] }), DATA).anointment).toEqual([]);
+  });
+});
+
+describe('buildTooltip for an Atlas passive with a choice', () => {
+  const option = (id: number, line: string) => ({ id, name: `Creed: ${line}`, icon: '', stats: [line] });
+  const creed = {
+    skill: 7, name: "Craftsman's Creed", stats: ['20% increased Quantity'], isKeystone: true, isMultipleChoiceVariant: true,
+    options: [option(70, 'Strength'), option(71, 'Dexterity')],
+  };
+  const atlas = { nodes: { 7: { ...creed, atlasTree: 'Atlas' } } };
+  const picks = (allocation?: BuildAllocation): boolean[] =>
+    buildTooltip({ kind: 'node', id: 7, tree: atlas, ...(allocation && { allocation }) }, DATA).options!.items.map(({ picked }) => picked);
+
+  it('shows its own lines and all its options, numbered', () => {
+    const tooltip = buildTooltip({ kind: 'node', id: 7, tree: atlas }, DATA);
+
+    expect(tooltip).toMatchObject({
+      frame: 'keystone',
+      title: [{ text: "Craftsman's Creed" }],
+      sections: [[[{ text: '20% increased Quantity' }]], [[{ text: 'Selected option can be reallocated at any time', italic: true }]]],
+      sectionStyles: [{ align: 'left' }, { align: 'center' }],
+    });
+    expect(tooltip.options!.items).toEqual([
+      { number: 1, picked: false, lines: [[{ text: 'Strength', colour: '#7474ae' }]] },
+      { number: 2, picked: false, lines: [[{ text: 'Dexterity', colour: '#7474ae' }]] },
+    ]);
+  });
+
+  it('lights the option of an allocated one, the first without a pick, and none before', () => {
+    expect(picks({ allocated: [7], variantChoices: { 7: 71 } })).toEqual([false, true]);
+    expect(picks({ allocated: [7] })).toEqual([true, false]);
+    expect(picks({ allocated: [], variantChoices: { 7: 71 } })).toEqual([false, false]);
+  });
+
+  it('lists the options without the hint in tooltip data from before it', () => {
+    const strings = { ...DATA.strings };
+    delete strings['PassiveSkillMultiSelectionReallocatableNodePopupDescription'];
+    const tooltip = buildTooltip({ kind: 'node', id: 7, tree: atlas }, { ...DATA, strings });
+
+    expect([tooltip.sections.length, tooltip.options!.items.length]).toEqual([1, 2]);
+  });
+
+  it('leaves one of the character tree with its pick alone', () => {
+    const tooltip = buildTooltip({ kind: 'node', id: 7, tree: { nodes: { 7: creed } }, allocation: { allocated: [7] } }, DATA);
+
+    expect(tooltip.title).toMatchObject([{ text: 'Creed: Strength' }]);
+    expect(tooltip).not.toHaveProperty('options');
   });
 });
 
