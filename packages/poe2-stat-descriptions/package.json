@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/stat-descriptions",
-  "version": "6.2.0",
+  "version": "6.2.1",
   "description": "Path of Exile 2's stat description files: parsed, and a stat written as the game writes it, at a value, over a range or as a roll within one. No dependencies, runs in a browser.",
   "keywords": [
     "path-of-exile",
