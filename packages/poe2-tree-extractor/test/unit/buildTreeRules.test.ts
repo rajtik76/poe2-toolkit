@@ -3,7 +3,8 @@
 import type { GgpkSource, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
-import { arcCentre, buildTree, grantedSkillOf, grantedStats, orbitPosition } from '../../src/buildTree';
+import { buildTree, grantedSkillOf, grantedStats } from '../../src/buildTree';
+import { arcCentre, orbitPosition } from '../../src/graph';
 import type { Psg } from '../../src/psg';
 
 import { JEWEL_RADII_TABLES } from './jewelRadiiTables';

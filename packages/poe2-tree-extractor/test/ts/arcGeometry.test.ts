@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { arcCentre, edgeArcCentre, grantedStats } from '../../src/buildTree';
+import { grantedStats } from '../../src/buildTree';
+import { arcCentre, edgeArcCentre } from '../../src/graph';
 import type { Psg, PsgNode } from '../../src/psg';
 
 const LINE_SENTINEL = 2147483647;

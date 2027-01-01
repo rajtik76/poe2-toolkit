@@ -1,87 +1,14 @@
 /** Builds the passive-tree `data.json` from GGPK tables + the `.psg` graph, in the shape `normalizeGggTree` expects. */
 
-import { buildStatIndex, renderBlock   } from '@poe2-toolkit/ggpk';
-import type {GgpkSource, StatIndex} from '@poe2-toolkit/ggpk';
+import type { GgpkSource } from '@poe2-toolkit/ggpk';
 import { markedName, markedStats } from '@poe2-toolkit/tree-core';
 import type { JewelPassive, JewelRadii, QuestReward } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
 import { buildJewelRadii } from './buildJewelRadii.js';
-import { parsePsg } from './psg.js';
-import type { Psg, PsgNode } from './psg.js';
-
-// Orbit radii derived from the live tree (zero spread per orbit; angle formula
-// matched 5150/5150 baked positions). Index = orbit.
-const ORBIT_RADII = [0, 82, 164, 334, 488, 657, 839, 250, 1076, 1320];
-
-/** The int32 the `.psg` writes as a per-edge orbit when the edge is a straight line. */
-const LINE_SENTINEL = 2147483647;
-
-export function orbitPosition(psg: Psg, node: { group: number; orbit: number; orbitIndex: number }): { x: number; y: number } {
-  const group = psg.groups[node.group];
-
-  if (!group) {
-    return { x: 0, y: 0 };
-  }
-
-  const radius = ORBIT_RADII[node.orbit] ?? 0;
-  const segments = psg.passivesPerOrbit[node.orbit] || 1;
-  const angle = (2 * Math.PI * node.orbitIndex) / segments;
-
-  return { x: group.x + radius * Math.sin(angle), y: group.y - radius * Math.cos(angle) };
-}
-
-/** Centre of the radius-`R` circle through `a` and `b` on the side picked by `side`; null when none exists (then it's a line). */
-export function arcCentre(
-  a: { x: number; y: number },
-  b: { x: number; y: number },
-  radius: number,
-  side: number,
-): { x: number; y: number } | null {
-  if (radius <= 0) {
-    return null;
-  }
-
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const dist = Math.hypot(dx, dy);
-
-  if (dist === 0 || dist > 2 * radius) {
-    return null;
-  }
-
-  const half = Math.sqrt(radius * radius - (dist / 2) ** 2);
-  const sign = side < 0 ? -1 : 1;
-
-  // Handedness matches PoB's `BuildConnector`; the mirror bows every arc the wrong way.
-  return { x: (a.x + b.x) / 2 + (sign * half * dy) / dist, y: (a.y + b.y) / 2 - (sign * half * dx) / dist };
-}
-
-/**
- * Arc centre for one directed `.psg` edge, or null for a straight line (as PoB's `BuildConnector`):
- *  - sentinel orbit -> line;
- *  - `0` -> ring arc for a same-group same-orbit pair (centred on the group), else a spoke (line);
- *  - `±N` -> curved connector between ANY two nodes, radius `ORBIT_RADII[N]`, the sign picks the bow side.
- */
-export function edgeArcCentre(psg: Psg, owner: PsgNode, other: PsgNode | undefined, orbit: number): { x: number; y: number } | null {
-  const group = psg.groups[owner.group];
-
-  if (!group || !other || orbit === LINE_SENTINEL) {
-    return null;
-  }
-
-  if (orbit === 0) {
-    if (other.group === owner.group && other.orbit === owner.orbit && owner.orbit > 0) {
-      return { x: group.x, y: group.y };
-    }
-
-    return null;
-  }
-
-  const radius = ORBIT_RADII[Math.abs(orbit)] ?? 0;
-
-  return arcCentre(orbitPosition(psg, owner), orbitPosition(psg, other), radius, Math.sign(orbit));
-}
+import { extentOf, groupsOf, linkNodes, placeOf, readPsg } from './graph.js';
+import { BASE_STATS_PATH, flavourOf, passiveText, readStatIndex } from './passiveText.js';
+import type { PassiveSkillRow, StatRow } from './passiveText.js';
 
 const ASC_RADIUS = 1332;
 
@@ -93,47 +20,7 @@ const EXTRA_ATTRIBUTE_OPTIONS_STAT = 'display_travellers_wisdom_extra_attribute_
 const EXTRA_ATTRIBUTE_OPTION_ID = 'pathfinder_alternate_generic_attribute';
 
 const PSG_PATH = 'metadata/passiveskillgraph.psg';
-const BASE_STATS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 const PASSIVE_STATS_PATH = 'data/statdescriptions/passive_skill_stat_descriptions.csd';
-
-interface PassiveSkillRow {
-  Id?: string;
-  PassiveSkillGraphId?: number | null;
-  Name?: string;
-  Icon_DDSFile?: string;
-  Stats?: number[];
-  Stat1Value?: number;
-  Stat2Value?: number;
-  Stat3Value?: number;
-  Stat4Value?: number;
-  Stat5Value?: number;
-  Stat6Value?: number;
-  Stat7Value?: number;
-  IsNotable?: boolean;
-  IsKeystone?: boolean;
-  IsJewelSocket?: boolean;
-  IsAttribute?: boolean;
-  IsAscendancyStartingNode?: boolean;
-  MasteryGroup?: number | null;
-  Ascendancy?: number | null;
-  Characters?: number[];
-  FlavourText?: unknown;
-  UnlockedBy?: number[];
-  VisibleForAscendancy?: number | null;
-  GrantedSkill?: number | null;
-  SkillPointsGranted?: number;
-  WeaponPointsGranted?: number;
-  IsMultipleChoice?: boolean;
-  IsMultipleChoiceOption?: boolean;
-  IsAnointmentOnly?: boolean;
-  IsFree?: boolean;
-  /** The game draws no line to the node. */
-  HideConnection?: boolean;
-  /** Key into `BaseItemTypes`: an item the node grants (1.0's "Maligaro's Perfection"). */
-  GrantedItem?: number | null;
-  /** Key into `PassiveSkillVariantTypes`: the node is a pick among that type's `PassiveSkillVariants`. */
-  VariantType?: number | null;
-}
 
 interface SkillGemRow { BaseItemType?: number | null }
 interface BaseItemTypeRow { Id?: string; Name?: string }
@@ -189,7 +76,6 @@ export function grantedStats(row: PassiveSkillRow, skillGems: SkillGemRow[], bas
   return lines;
 }
 
-interface StatRow { Id?: string }
 interface MasteryGroupRow { Art?: number | null }
 interface MasteryArtRow { ActiveEffectImage?: string }
 interface CharacterRow { Name: string; IntegerId: number; BaseStrength: number; BaseDexterity: number; BaseIntelligence: number }
@@ -362,16 +248,6 @@ export interface TreeExport {
   maxWeaponSetPoints: number;
 }
 
-async function readCsd(source: GgpkSource, path: string): Promise<string> {
-  const bytes = await source.file(path);
-
-  if (!bytes) {
-    throw new Error(`stat descriptions not found: ${path}`);
-  }
-
-  return Buffer.from(bytes).toString('utf16le');
-}
-
 export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   const PassiveSkills = (await source.table('PassiveSkills')) as PassiveSkillRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
@@ -413,17 +289,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
 
   // The passive file `include`s the base one but the parser doesn't follow includes: index base text then
   // passive text, so passive blocks supersede base ones and keep their position (orders a node's stat lines).
-  const statIdx: StatIndex = buildStatIndex(
-    `${await readCsd(source, BASE_STATS_PATH)}\n${await readCsd(source, PASSIVE_STATS_PATH)}`,
-  );
+  const { statFieldsOf, renderStats } = passiveText(Stats, await readStatIndex(source, [BASE_STATS_PATH, PASSIVE_STATS_PATH]));
 
-  const psgBytes = await source.file(PSG_PATH);
-
-  if (!psgBytes) {
-    throw new Error(`passive skill graph not found: ${PSG_PATH}`);
-  }
-
-  const psg = parsePsg(psgBytes);
+  const psg = await readPsg(source, PSG_PATH);
 
   const byGraphId = new Map<number, PassiveSkillRow>();
 
@@ -433,48 +301,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     }
   }
 
-  /** The flavour text, if any. GGG writes line breaks as CRLF; keep plain newlines like PoB does. */
-  /** The row's lore as the export's `flavourText`, or nothing when it has none. */
-  function flavourOf(row: PassiveSkillRow): { flavourText?: string } {
-    return typeof row.FlavourText === 'string' && row.FlavourText ? { flavourText: row.FlavourText.replace(/\r/g, '') } : {};
-  }
-
-  /**
-   * The row's stats, each with its value, in order. Paired before a stat the table lacks is dropped, so a gap never shifts
-   * the values onto the wrong stats.
-   */
-  function statsOf(row: PassiveSkillRow): { id: string; value: number }[] {
-    const values = [
-      row.Stat1Value, row.Stat2Value, row.Stat3Value, row.Stat4Value, row.Stat5Value, row.Stat6Value, row.Stat7Value,
-    ];
-
-    return (row.Stats ?? [])
-      .map((index, slot) => ({ id: Stats[index]?.Id, value: values[slot] ?? 0 }))
-      .filter((pair): pair is { id: string; value: number } => Boolean(pair.id));
-  }
-
-  /** The row's stats as `statIds` and `statValues` carry them, one value per id: neither for a row of none. */
-  function statFieldsOf(row: PassiveSkillRow): Pick<ExportNode, 'statIds' | 'statValues'> {
-    const stats = statsOf(row);
-
-    return stats.length > 0 ? { statIds: stats.map(({ id }) => id), statValues: stats.map(({ value }) => value) } : {};
-  }
-
   /** Stat lines, then what the node grants (a skill, an item, passive points) as PoB's export words it. */
   function allStats(row: PassiveSkillRow): string[] {
     return [...renderStats(row), ...grantedStats(row, SkillGems, BaseItemTypes)];
-  }
-
-  function renderStats(row: PassiveSkillRow): string[] {
-    const pairs = statsOf(row);
-
-    if (!pairs.length) {
-      return [];
-    }
-
-    // GGG templates carry literal "\n" for multi-line stats; make it a real newline.
-    return renderBlock(statIdx, pairs.map((pair) => pair.id), pairs.map((pair) => pair.value), { descriptionOrder: true, markup: true })
-      .lines.map((line) => line.replace(/\\n/g, '\n'));
   }
 
   // Released content only, as PoB's passivetree export keeps it: nodes with a name
@@ -540,75 +369,8 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     return art?.ActiveEffectImage || undefined;
   }
 
-  // Bidirectional adjacency (the `.psg` stores each edge once, directed, so
-  // mirror it). `incoming` keeps the raw direction: the nodes that point INTO a
-  // given node - that's what activates a mastery.
-  const adjacency = new Map<number, Set<number>>();
-  const incoming = new Map<number, Set<number>>();
-  const addEdge = (a: number, b: number): void => {
-    if (!adjacency.has(a)) {
-      adjacency.set(a, new Set());
-    }
-
-    adjacency.get(a)!.add(b);
-  };
-
+  const { adjacency, incoming, edges } = linkNodes(psg, released);
   const psgById = new Map(psg.nodes.map((node) => [node.skillId, node]));
-
-  // Arc geometry from the `.psg` per-edge orbit word: sentinel -> line; `0` -> ring arc (same group + orbit only,
-  // else a spoke); `±N` -> curved connector between ANY two nodes, radius `ORBIT_RADII[N]`, sign picks the bow.
-  // The centre is resolved here so the renderer just sweeps the short way A->B.
-  const edges: ExportEdge[] = [];
-
-  for (const node of psg.nodes) {
-    if (!released.has(node.skillId)) {
-      continue;
-    }
-
-    for (const target of node.connections) {
-      if (!released.has(target.id)) {
-        continue;
-      }
-
-      addEdge(node.skillId, target.id);
-      addEdge(target.id, node.skillId);
-
-      if (!incoming.has(target.id)) {
-        incoming.set(target.id, new Set());
-      }
-
-      incoming.get(target.id)!.add(node.skillId);
-
-      const other = psgById.get(target.id);
-      const centre = edgeArcCentre(psg, node, other, target.orbit);
-
-      if (centre) {
-        edges.push({
-          from: node.skillId,
-          to: target.id,
-          orbit: Math.abs(target.orbit),
-          orbitX: Number(centre.x.toFixed(3)),
-          orbitY: Number(centre.y.toFixed(3)),
-        });
-      }
-    }
-  }
-
-  function position(node: { group: number; orbit: number; orbitIndex: number }): { x: number; y: number } {
-    const group = psg.groups[node.group]!;
-    const radius = ORBIT_RADII[node.orbit] ?? 0;
-    const segments = psg.passivesPerOrbit[node.orbit] || 1;
-    const angle = (2 * Math.PI * node.orbitIndex) / segments;
-
-    return { x: group.x + radius * Math.sin(angle), y: group.y - radius * Math.cos(angle) };
-  }
-
-  /** {@link position} as the export writes it, to three decimals. */
-  function placeOf(node: PsgNode): { x: number; y: number } {
-    const { x, y } = position(node);
-
-    return { x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) };
-  }
 
   // Real PoE2 classes only: GGPK still carries PoE1 placeholder classes whose
   // ascendancies are all [DNT-UNUSED]. Keep classes with a released ascendancy;
@@ -665,7 +427,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       group: pnode.group,
       orbit: pnode.orbit,
       orbitIndex: pnode.orbitIndex,
-      ...placeOf(pnode),
+      ...placeOf(psg, pnode),
       out: connections,
       in: [],
       ...(row.Id ? { stringId: row.Id } : {}),
@@ -696,27 +458,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     };
   }
 
-  // A group lists only its exported nodes; one left with none (an unreleased
-  // ascendancy's cluster) is dropped, so every group key is backed by a node.
-  const groups: Record<number, ExportGroup> = {};
-  psg.groups.forEach((group, index) => {
-    const members = group.nodes.filter((id) => nodes[id]);
-
-    if (!members.length) {
-      return;
-    }
-
-    const orbits = new Set<number>(members.map((id) => nodes[id]!.orbit!));
-
-    groups[index] = {
-      x: Number(group.x.toFixed(3)),
-      y: Number(group.y.toFixed(3)),
-      orbits: [...orbits].sort((a, b) => a - b),
-      nodes: members,
-      flag: group.flag,
-      unknown1: group.unknown1,
-    };
-  });
+  const groups = groupsOf(psg, nodes);
 
   // Hub centre = centroid of the class-start nodes; ascendancy discs sit 1332u
   // out along each class's axis (derived from GGPK geometry, matches GGG layout).
@@ -919,7 +661,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...markedStats(allStats(row)),
       ...statFieldsOf(row),
       // The .psg places every reward, and no choice: it takes its reward's place.
-      ...(reward.PassiveSkill2 !== null ? { choiceOf: graphIdAt(reward.PassiveSkill2) } : placeOf(psgById.get(skill)!)),
+      ...(reward.PassiveSkill2 !== null ? { choiceOf: graphIdAt(reward.PassiveSkill2) } : placeOf(psg, psgById.get(skill)!)),
       icon: reward.Icon,
       unlockText: reward.UnlockText,
       description: reward.Description,
@@ -938,17 +680,6 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   const jewelSlots = JewelSlots
     .map((s) => (s.Slot != null ? PassiveSkills[s.Slot]?.PassiveSkillGraphId : undefined))
     .filter((v): v is number => v != null);
-
-  // Of the nodes on the tree: the override nodes appended above have no place.
-  const placed = Object.values(nodes).filter((n): n is ExportNode & { x: number; y: number } => n.x !== undefined && n.y !== undefined);
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-
-  for (const n of placed) {
-    minX = Math.min(minX, n.x);
-    minY = Math.min(minY, n.y);
-    maxX = Math.max(maxX, n.x);
-    maxY = Math.max(maxY, n.y);
-  }
 
   // Level points: (maxLevel - 1) from ExperienceLevels. Weapon-set quest points: every campaign grant from
   // QuestStaticRewards; grants from optional content (fishing, logbook runes) are filtered out by id, as PoB does.
@@ -974,10 +705,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     jewelRadii: await buildJewelRadii(source),
     questRewards,
     jewelPassives,
-    min_x: Math.round(minX),
-    min_y: Math.round(minY),
-    max_x: Math.round(maxX),
-    max_y: Math.round(maxY),
+    ...extentOf(Object.values(nodes)),
     maxBasicPoints,
     maxWeaponSetPoints,
   };
