@@ -9,7 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `buildAtlasScene(data, id, { allocation })`: the scene of one of the Atlas' seven trees (#188), with its background and
-  points counter in `Scene.atlas`. `PlacedNode.atlasRoot` marks its root, which `nodeAt` does not hit.
+  points counter in `Scene.atlas`. `PlacedNode.atlasRoot` marks its root, which `nodeAt` does not hit, `PlacedNode.option` the
+  number of a picked option.
+- The type `AllocationOutcome` of tree-core is handed on.
 
 ## [6.1.0] - 2027-01-01
 

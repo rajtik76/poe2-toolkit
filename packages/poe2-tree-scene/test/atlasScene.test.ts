@@ -15,8 +15,9 @@ const data = normalizeGggTree({
     10: { skill: 10, group: 0, x: 1000, y: 1000, out: [11], icon: 'Art/Blank.dds', atlasTree: 'Breach' },
     11: { skill: 11, group: 0, x: 1000, y: 700, out: [12, 13], atlasTree: 'Breach' },
     12: { skill: 12, group: 0, x: 600, y: 500, isNotable: true, atlasTree: 'Breach' },
-    13: { skill: 13, group: 0, x: 1400, y: 500, isKeystone: true, atlasTree: 'Breach' },
+    13: { skill: 13, group: 0, x: 1400, y: 500, isKeystone: true, icon: 'Art/K.dds', isMultipleChoiceVariant: true, variantEffects: [{ effect: 30 }, { effect: 31 }], atlasTree: 'Breach' },
   },
+  skillOverrides: { 30: { skill: 30, name: 'K: A', icon: 'Art/A.dds' }, 31: { skill: 31, name: 'K: B', icon: 'Art/B.dds' } },
   atlasTrees: [{ id: 'Atlas', root: 1, maxPoints: 1, art }, { id: 'Breach', root: 10, maxPoints: 3, art }],
   min_x: 0, min_y: 0, max_x: 0, max_y: 0,
 } satisfies GggTreeJson, 'Atlas');
@@ -51,6 +52,20 @@ describe('buildAtlasScene', () => {
 
     expect(scene.mainBounds).toEqual({ minX: 524.5, minY: 390, maxX: 1510, maxY: 1313.5 });
     expect(scene.bounds).toEqual(scene.mainBounds);
+  });
+
+  it('numbers the option of an allocated node, the first one without a pick, over the icon of the option', () => {
+    const keystone = (allocated: number[], variantChoices = {}) => {
+      const scene = buildAtlasScene(data, 'Breach', { allocation: { allocated, variantChoices } });
+      const { icon, option } = scene.nodes.find(({ skill }) => skill === 13)!;
+      const projected = project(scene, { tx: 0, ty: 0, scale: 0.5 }, { width: 2000, height: 2000 }).nodes.find(({ skill }) => skill === 13)!;
+
+      return [icon, option, projected.option];
+    };
+
+    expect(keystone([11, 13])).toEqual(['Art/A.dds', { number: 1, size: 100 }, { number: 1, size: 50 }]);
+    expect(keystone([11, 13], { 13: 31 })).toEqual(['Art/B.dds', { number: 2, size: 100 }, { number: 2, size: 50 }]);
+    expect(keystone([11])).toEqual(['Art/K.dds', undefined, undefined]);
   });
 
   it('takes no hit on the root, nor counts it as allocated in a frame', () => {

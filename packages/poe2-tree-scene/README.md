@@ -360,6 +360,8 @@ It is a `Scene` as any other, so `project`, `nodeAt` and the framing take it. Wh
   numbers it shows). There is no hub to draw: `centre` is empty.
 - **Sizes** are the Atlas' own. Frames, roots and the counter are a unit to a pixel of their sprites; the icons
   inside (146, 100 and 54 for a keystone, a notable and a small node) were measured on the game's screen.
+- **`option`** of an allocated node with a choice: the `number` of its option, from 1, and the `size` the game draws it at,
+  over the icon. `icon` is then the option's.
 - **The root** has `atlasRoot`, the tree's id: it is one sprite of its own, always allocated, and `nodeAt` does not hit it.
 - **`bounds` and `mainBounds`** are the nodes and the counter. The background reaches past them.
 

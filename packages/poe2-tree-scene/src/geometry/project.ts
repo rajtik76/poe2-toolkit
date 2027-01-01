@@ -49,6 +49,7 @@ export function project(scene: Scene, viewport: Viewport, size: Size): ScreenSce
       allocated: node.allocated,
       ...(node.weaponSet !== undefined ? { weaponSet: node.weaponSet } : {}),
       ...(node.jewel ? { jewel: node.jewel } : {}),
+      ...(node.option ? { option: { number: node.option.number, size: node.option.size * scale } } : {}),
       ...(node.atlasRoot !== undefined ? { atlasRoot: node.atlasRoot } : {}),
     });
   }

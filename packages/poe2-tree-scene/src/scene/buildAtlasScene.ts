@@ -1,7 +1,7 @@
 /** Places one of the Atlas' trees: its nodes and lines as {@link buildScene} does, and the background, root and points counter of its screen. */
 
-import { atlasPoints } from '@poe2-toolkit/tree-core';
-import type { AtlasAllocation, NodeKind, Point, TreeData, WorldRect } from '@poe2-toolkit/tree-core';
+import { allocatedVariantOption, atlasPoints } from '@poe2-toolkit/tree-core';
+import type { AtlasAllocation, NodeKind, Point, TreeData, TreeNode, WorldRect } from '@poe2-toolkit/tree-core';
 
 import type { PlacedNode, Scene } from '../types.js';
 import { buildScene } from './buildScene.js';
@@ -16,6 +16,8 @@ const SIZES: Partial<Record<NodeKind, { icon: number; frame: number }>> = {
 };
 const SMALL = { icon: 54, frame: 83 };
 const ROOT = { icon: 0, frame: 122 };
+/** The number of a picked option, its sprite a unit to a pixel: measured on a picture of the game. */
+const NUMBER_SIZE = 100;
 /** The counter's sprite, a unit to a pixel. */
 const COUNTER = { width: 498, height: 127 };
 
@@ -41,9 +43,10 @@ export function buildAtlasScene(data: TreeData, id: string, { allocation = { all
   const scene = buildScene({ ...data, nodes: own, atlasTrees: [tree] }, { allocation });
   const nodes = scene.nodes.map((node): PlacedNode => {
     const isRoot = node.skill === tree.root;
+    const number = optionNumber(own[node.skill]!, allocation);
     const { icon, frame } = isRoot ? ROOT : SIZES[node.kind] ?? SMALL;
 
-    return { ...node, iconSize: icon, frameSize: frame, radius: frame / 2, ...(isRoot ? { atlasRoot: id } : {}) };
+    return { ...node, iconSize: icon, frameSize: frame, radius: frame / 2, ...(number ? { option: { number, size: NUMBER_SIZE } } : {}), ...(isRoot ? { atlasRoot: id } : {}) };
   });
   const root = own[tree.root]!;
   const at = ({ x, y }: Point): Point => ({ x: root.x + x, y: root.y + y });
@@ -61,6 +64,13 @@ export function buildAtlasScene(data: TreeData, id: string, { allocation = { all
     mainBounds: bounds,
     atlas: { id, background: { ...at(tree.art.backgroundOffset), size: tree.art.backgroundSize }, counter: { ...counter, used, max } },
   };
+}
+
+/** The number of the option an allocated node has, its first one without a pick; 0 for any other node. */
+function optionNumber(node: TreeNode, allocation: AtlasAllocation): number {
+  const option = allocatedVariantOption(node, allocation);
+
+  return option ? node.options!.indexOf(option) + 1 : 0;
 }
 
 /** The extent of boxes given by their centres. */

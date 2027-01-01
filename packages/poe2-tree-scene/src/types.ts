@@ -70,6 +70,11 @@ export interface PlacedNode {
   ascendancy?: string;
   /** Jewel socketed into this node (sockets only). */
   jewel?: JewelInfo;
+  /**
+   * On an allocated node of the Atlas with a choice: the number of its option, from 1, which the game draws over the
+   * icon, and the world diameter of the number's sprite.
+   */
+  option?: { number: number; size: number };
   /** On the root of one of the Atlas' trees: the tree's id, by which it has a sprite of its own. {@link nodeAt} does not hit it. */
   atlasRoot?: string;
 }
@@ -236,6 +241,7 @@ export interface ScreenNode {
   allocated: boolean;
   weaponSet?: WeaponSet;
   jewel?: JewelInfo;
+  option?: { number: number; size: number };
   atlasRoot?: string;
 }
 
