@@ -1,7 +1,8 @@
 name: Extract
 
-# Decodes the live patch from nothing every day, with the latest table schema. dat-schema renames columns whenever it likes,
-# and a renamed one breaks the packages on npm for everybody who extracts afresh, whether or not anything was pushed here.
+# Decodes the live patch from nothing every day, with the table schema ggpk ships and then with dat-schema's latest build.
+# The first fails when a patch changed a table: the packages on npm then fail for everybody until a release follows. The
+# second fails when dat-schema renamed a column we read, which has to be known before `npm run schema:update`.
 # A failed run is mailed by GitHub. Game data stays on the runner, which is thrown away after the run.
 on:
   schedule:
@@ -27,4 +28,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run check:extract
+      - run: npm run check:extract -- --latest

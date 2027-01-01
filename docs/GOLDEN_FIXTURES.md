@@ -84,14 +84,14 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    tables) for the suites and the explorer.
 3. The bundle cache (`.ggpk-extract/.cache/`) is filled on the way; raw files
    and sprites are fetched into it on demand. It keeps one folder per patch,
-   with the table schema the patch was first decoded with (`schema.json`), so
-   decoding it again gives the same tables. `--prune-cache` removes the
-   folders of every other patch (the package's `pruneCache`).
-   `--refresh-schema` fetches the latest schema in its place, for when
-   dat-schema fixes a column of that patch, or names one an extractor starts
-   to read only after the patch was first decoded (the error of a table that
-   fails with the kept schema says so); a newer build decodes the extract
-   again, and is kept only once every table of it decodes.
+   with the table schema the patch was decoded with (`schema.json`).
+   `--prune-cache` removes the folders of every other patch (the package's
+   `pruneCache`). The schema is the one `@poe2-toolkit/ggpk` ships
+   (`packages/poe2-ggpk/schema/`), or a newer one kept there.
+   `--refresh-schema` fetches dat-schema's latest build, for when a patch
+   changed a table or an extractor starts to read a column named only since
+   (the error of a table that fails says so); it decodes the extract again,
+   and is kept only once every table of it decodes.
 4. With `--bless`, also runs the extractors' own CLIs (`poe2-item-extract`,
    `poe2-gem-extract`, `poe2-rune-extract`, `poe2-mod-extract`,
    `poe2-tooltip-extract`, `poe2-paperdoll-extract`, `poe2-tree-extract`) against

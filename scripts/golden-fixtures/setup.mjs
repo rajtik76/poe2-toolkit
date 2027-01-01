@@ -58,8 +58,8 @@ const patchOverride = patchFlagIndex >= 0 ? args[patchFlagIndex + 1] : undefined
 const manifest = JSON.parse(readFileSync(join(SCRIPT_DIR, 'config.json'), 'utf8'));
 const pinned = patchOverride || manifest.patch || 'latest';
 const pruneCacheFlag = args.includes('--prune-cache');
-// The schema a patch was first decoded with stays in its bundle cache; this fetches the latest in its place, and a build
-// other than the one the extract was decoded with decodes every table again.
+// The tables are decoded with the schema ggpk ships; this fetches dat-schema's latest in its place, kept in the patch's
+// bundle cache, and a build other than the one the extract was decoded with decodes every table again.
 const refreshSchema = args.includes('--refresh-schema');
 // Decodes every table again, as after a change to the decoder in this working copy.
 const redecode = args.includes('--redecode');
