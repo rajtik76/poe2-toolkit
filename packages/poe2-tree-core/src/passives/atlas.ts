@@ -15,7 +15,7 @@ export type AtlasAllocation = Pick<BuildAllocation, 'allocated' | 'variantChoice
 export interface AtlasPoints {
   /** {@link AtlasTree.id} */
   id: string;
-  /** Points spent: the allocated nodes less the root and the free ones. */
+  /** Points spent: the allocated nodes less the root and the free ones. The game's counter shows the points earned instead. */
   used: number;
   /** The most points the tree takes. A player may have fewer. */
   max: number;

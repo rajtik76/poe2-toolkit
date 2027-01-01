@@ -45,7 +45,7 @@ export interface PlacedAtlas {
   id: string;
   /** The picture behind the tree: its centre, and the width and height it is drawn at. */
   background: { x: number; y: number; size: number };
-  /** The points counter: its centre, its size, and the two numbers it shows, "0/75". */
+  /** The points counter: its centre, its size, and the two numbers it shows, "0/75": the points spent, where the game has those earned. */
   counter: { x: number; y: number; width: number; height: number; used: number; max: number };
 }
 

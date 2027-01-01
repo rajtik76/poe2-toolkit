@@ -357,7 +357,7 @@ console.log(scene.atlas!.counter.max); // 35
 It is a `Scene` as any other, so `project`, `nodeAt` and the framing take it. What differs:
 
 - **`scene.atlas`** has the `background` (its centre and size) and the `counter` (its centre, its size and the two
-  numbers it shows). There is no hub to draw: `centre` is empty.
+  numbers it shows: the points spent, where the game has those earned, which an allocation does not tell). There is no hub to draw: `centre` is empty.
 - **Sizes** are the Atlas' own. Frames, roots and the counter are a unit to a pixel of their sprites; the icons
   inside (146, 100 and 54 for a keystone, a notable and a small node) were measured on the game's screen.
 - **`option`** of an allocated node with a choice: the `number` of its option, from 1, and the `size` the game draws it at,

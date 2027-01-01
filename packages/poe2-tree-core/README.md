@@ -737,7 +737,8 @@ const points = atlasPoints(atlas, allocation);
 - **A free node** lies at the end of a path and goes with it, unlike the character's free
   nodes, which always stay.
 - **Points:** a root and a free node (`isFreeAllocate`) cost none. `max` is the whole tree, so
-  no allocation goes over it. How many points a player has earned is the caller's to keep.
+  no allocation goes over it. How many points a player has earned is the caller's to keep: the game's
+  counter shows those, spent or not ("1/32" with nothing allocated), `used` is the points spent.
 - **A node with a choice** allocated without a pick counts as its first option, as on the
   character's tree.
 - **`requirement`** of a node ("Requires defeating Atziri in the Temple") is for information.
