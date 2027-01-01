@@ -39,5 +39,5 @@ export function searchNodes(data: TreeData, matches: (text: string) => boolean, 
 }
 
 function hasMatch({ name, stats }: Pick<TreeNode, 'name' | 'stats'>, matches: (text: string) => boolean): boolean {
-  return (name !== '' && matches(name)) || stats.some(matches);
+  return (!!name && matches(name)) || stats.some(matches);
 }
