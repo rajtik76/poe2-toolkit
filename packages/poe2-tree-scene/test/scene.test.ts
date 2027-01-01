@@ -97,7 +97,8 @@ describe('placeConnection', () => {
 
   it('carries the orbit the arc follows', () => {
     expect(placeConnection(data, 1, 2, { x: 0, y: 0 }, false, 3).arc?.orbit).toBe(3);
-    expect(placeConnection(data, 1, 2, { x: 0, y: 0 }).arc?.orbit).toBe(0);
+    // Along the ring both nodes sit on GGG writes 0: it is their own orbit.
+    expect(placeConnection(data, 1, 2, { x: 0, y: 0 }).arc?.orbit).toBe(1);
   });
 
   it('draws a straight line when no arc centre is supplied (same group + orbit)', () => {

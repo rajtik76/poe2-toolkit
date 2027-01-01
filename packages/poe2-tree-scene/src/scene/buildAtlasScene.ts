@@ -39,11 +39,14 @@ export function buildAtlasScene(data: TreeData, id: string, { allocation = { all
     throw new Error(`the data has no Atlas tree "${id}"`);
   }
 
+  // A pick left over on a node given back counts for nothing: the node shows itself, as in its tooltip.
+  const variantChoices = Object.fromEntries(Object.entries(allocation.variantChoices ?? {}).filter(([node]) => allocation.allocated.includes(Number(node))));
+  const shown = { ...allocation, variantChoices };
   const own = Object.fromEntries(Object.entries(data.nodes).filter(([, node]) => node.atlasTree === id));
-  const scene = buildScene({ ...data, nodes: own, atlasTrees: [tree] }, { allocation });
+  const scene = buildScene({ ...data, nodes: own, atlasTrees: [tree] }, { allocation: shown });
   const nodes = scene.nodes.map((node): PlacedNode => {
     const isRoot = node.skill === tree.root;
-    const number = optionNumber(own[node.skill]!, allocation);
+    const number = optionNumber(own[node.skill]!, shown);
     const { icon, frame } = isRoot ? ROOT : SIZES[node.kind] ?? SMALL;
 
     return { ...node, iconSize: icon, frameSize: frame, radius: frame / 2, ...(number ? { option: { number, size: NUMBER_SIZE } } : {}), ...(isRoot ? { atlasRoot: id } : {}) };

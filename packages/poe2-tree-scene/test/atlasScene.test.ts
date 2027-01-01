@@ -47,6 +47,15 @@ describe('buildAtlasScene', () => {
     expect(connections.map(({ from, to, active }) => [from, to, active])).toEqual([[10, 11, true], [11, 12, false], [11, 13, false]]);
   });
 
+  it('gives an arc along a ring the orbit of its nodes, which the data writes as 0', () => {
+    const ring = { ...data, nodes: { ...data.nodes, 10: { ...data.nodes[10]!, connections: [{ id: 11, arcCentre: { x: 1000, y: 850 }, arcOrbit: 0 }] }, 11: { ...data.nodes[11]!, orbit: 3 } } };
+    ring.nodes[10]!.orbit = 3;
+    const bent = { ...data, nodes: { ...data.nodes, 10: { ...ring.nodes[10]!, connections: [{ id: 11, arcCentre: { x: 1000, y: 850 }, arcOrbit: 6 }] } } };
+    const orbitOf = (tree: typeof data): number | undefined => buildAtlasScene(tree, 'Breach').connections.find(({ to, from }) => from + to === 21)!.arc?.orbit;
+
+    expect([orbitOf(ring), orbitOf(bent)]).toEqual([3, 6]);
+  });
+
   it('bounds the nodes and the counter, not the background', () => {
     const scene = buildAtlasScene(data, 'Breach');
 
@@ -66,6 +75,8 @@ describe('buildAtlasScene', () => {
     expect(keystone([11, 13])).toEqual(['Art/A.dds', { number: 1, size: 100 }, { number: 1, size: 50 }]);
     expect(keystone([11, 13], { 13: 31 })).toEqual(['Art/B.dds', { number: 2, size: 100 }, { number: 2, size: 50 }]);
     expect(keystone([11])).toEqual(['Art/K.dds', undefined, undefined]);
+    // A pick left over in a saved allocation.
+    expect(keystone([11], { 13: 31 })).toEqual(['Art/K.dds', undefined, undefined]);
   });
 
   it('takes no hit on the root, nor counts it as allocated in a frame', () => {

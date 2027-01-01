@@ -296,7 +296,7 @@ export interface NodeConnection {
   id: number;
   /** World centre of the arc this edge follows (GGG `orbitX`/`orbitY`). */
   arcCentre?: Point;
-  /** The orbit that arc follows (GGG `orbit`), with `arcCentre`. */
+  /** The orbit that arc follows (GGG `orbit`), with `arcCentre`; 0 for one along the ring both nodes sit on. */
   arcOrbit?: number;
 }
 

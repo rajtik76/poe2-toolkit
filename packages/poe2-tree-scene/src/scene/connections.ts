@@ -26,7 +26,8 @@ export function placeConnection(
     const radius = Math.hypot(a.x - arcCentre.x, a.y - arcCentre.y);
 
     if (radius > 0) {
-      return toArc(fromSkill, toSkill, a, b, arcCentre, radius, arcOrbit, active);
+      // GGG writes 0 for an arc along the ring both nodes sit on: that ring is the nodes' own orbit.
+      return toArc(fromSkill, toSkill, a, b, arcCentre, radius, arcOrbit || data.nodes[fromSkill]!.orbit, active);
     }
   }
 

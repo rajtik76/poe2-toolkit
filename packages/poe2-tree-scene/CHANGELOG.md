@@ -13,6 +13,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   number of a picked option.
 - The type `AllocationOutcome` of tree-core is handed on.
 
+### Fixed
+
+- `PlacedConnection.arc.orbit` of an arc along the ring both nodes sit on is that ring, not 0.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed
