@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [6.0.1] - 2027-01-01
+
+### Changed
+
+- No changes in this package: released with the rest of the toolkit at one version.
+
 ## [6.0.0] - 2026-12-31
 
 ### Fixed

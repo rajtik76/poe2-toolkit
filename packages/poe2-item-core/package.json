@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/item-core",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "description": "A Path of Exile 2 item as a player has it: its base, rarity, quality, mods and sockets with the augments in them, which augment goes in which item, and an item put together from its parts and checked, by the game's data. Framework-agnostic.",
   "keywords": [
     "path-of-exile",
@@ -39,13 +39,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/mod-extractor": "^6.0.0"
+    "@poe2-toolkit/mod-extractor": "^6.0.1"
   },
   "devDependencies": {
-    "@poe2-toolkit/ggpk": "^6.0.0",
-    "@poe2-toolkit/item-extractor": "^6.0.0",
-    "@poe2-toolkit/rune-extractor": "^6.0.0",
-    "@poe2-toolkit/tooltip-core": "^6.0.0",
+    "@poe2-toolkit/ggpk": "^6.0.1",
+    "@poe2-toolkit/item-extractor": "^6.0.1",
+    "@poe2-toolkit/rune-extractor": "^6.0.1",
+    "@poe2-toolkit/tooltip-core": "^6.0.1",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
