@@ -2,7 +2,7 @@ import { Button } from '@headlessui/react';
 import { useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import { atlasOutcome, atlasPoints, chooseAtlasOption, toggleAtlasNode } from '@poe2-toolkit/tree-core';
 import type { AtlasAllocation, WorldRect } from '@poe2-toolkit/tree-core';
-import { TreeView } from '@poe2-toolkit/tree-react';
+import { allocationPreview, TreeView } from '@poe2-toolkit/tree-react';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
 import { buildAtlasScene, nodeBounds } from '@poe2-toolkit/tree-scene';
 import { useMemo, useRef, useState } from 'react';
@@ -19,7 +19,6 @@ import { nodeSprites } from '../tree/nodeSprites';
 import { RING_STYLE } from '../tree/ringStyle';
 import { toggled } from '../ui/toggled';
 import { AtlasPanel } from './AtlasPanel';
-import { previewOf } from './atlasPreview';
 import { atlasScreenImages } from './atlasSprites';
 import { AtlasTrees } from './AtlasTrees';
 import type { AtlasPick } from './urlState';
@@ -86,7 +85,7 @@ export function AtlasScreen({ source, base, resources, initialPick, onPick, tool
 
     return selected === null ? ringed : ringed.add(selected);
   }, [query, hits, selected]);
-  const preview = useMemo(() => (hover === null ? null : previewOf(scene, atlasOutcome(data, allocation, hover.skill))), [scene, data, allocation, hover]);
+  const preview = useMemo(() => (hover === null ? null : allocationPreview(scene, atlasOutcome(data, allocation, hover.skill))), [scene, data, allocation, hover]);
   const drawn = art ? resources : null;
   const atlasUrl = useMemo(() => atlasTreeAtlasUrl(base), [base]);
   const background = atlasBackgroundUrl(base, tree);

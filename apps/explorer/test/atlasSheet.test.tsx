@@ -4,7 +4,6 @@ import type { TreeViewProps } from '@poe2-toolkit/tree-react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
-import { previewOf } from '../src/atlas/atlasPreview';
 import { ATLAS_TREE_ATLASES, loadAtlasSource } from '../src/data/atlasBundle';
 import type { Fetchers } from '../src/data/fetchers';
 import { atlasJson } from './atlasFixture';
@@ -17,6 +16,7 @@ const view: { props: TreeViewProps | null } = { props: null };
 vi.mock('@poe2-toolkit/tree-react', async () => ({
   centreSprites: () => ({}),
   ...(await vi.importActual<object>('../../../packages/poe2-tree-react/src/spriteKeys')),
+  ...(await vi.importActual<object>('../../../packages/poe2-tree-react/src/allocationPreview')),
   TreeView: (props: TreeViewProps) => {
     view.props = props;
 
@@ -35,7 +35,7 @@ function files({ atlases = true, tooltips = true } = {}): Record<string, unknown
     ...(atlases && Object.fromEntries(ATLAS_TREE_ATLASES.map((name) => [
       `/d/tree/atlas-tree/${name}.json`,
       // No button of Breach: it shows its name.
-      { frames: { ui: { 'atlasPanel:Atlas': frame, atlasCounter: frame }, frame: { 'atlasRoot:Atlas': frame, KeystoneFrameUnallocated: frame }, skills: { 'keystoneActive:Art/c.dds': frame } }[name] },
+      { frames: { ui: { 'atlasPanel:Atlas': frame, atlasCounter: frame }, frame: { 'atlasRoot:Atlas': frame, KeystoneFrameUnallocated: frame }, skills: { 'keystoneActive:Art/c.dds': frame }, lines: {} }[name] },
     ]))),
   };
 }
@@ -215,12 +215,6 @@ describe('the Atlas sheet', () => {
     // Breach has no keystone: the filter is off there.
     click(treeButton(host, 'Breach'));
     expect(rows(host)).toEqual(['Swelling Hives']);
-  });
-});
-
-describe('previewOf', () => {
-  it('shows nothing for a click that changes nothing', () => {
-    expect(previewOf({} as TreeViewProps['scene'], null)).toBeNull();
   });
 });
 

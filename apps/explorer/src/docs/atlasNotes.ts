@@ -16,7 +16,7 @@ export const ATLAS_HOW_IT_WORKS: readonly HowItWorks[] = [
     source: 'passives/atlas.ts',
   },
   {
-    text: "buildAtlasScene places one tree, as the game shows one at a time: its nodes and lines, and in scene.atlas its background and points counter. tree-react's TreeView draws the scene as it draws the character's. The sizes of the icons, the counter's letters and the dimming of unallocated nodes were measured on the game's screen.",
+    text: "buildAtlasScene places one tree, as the game shows one at a time: its nodes and lines, and in scene.atlas its background and points counter. tree-react's TreeView draws the scene as it draws the character's, but the lines by the game's art, and over an allocated node with a choice the number of its option. The sizes of the icons, the counter's letters and the dimming of unallocated nodes were measured on the game's screen.",
     pkg: 'poe2-tree-scene',
     readme: 'the-atlas-tree',
     source: 'scene/buildAtlasScene.ts',

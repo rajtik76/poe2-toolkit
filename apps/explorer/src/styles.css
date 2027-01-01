@@ -1801,6 +1801,11 @@
   max-width: min(calc(560px * var(--poe2-tooltip-scale, 1)), 100%);
 }
 
+/* A name longer than the panel goes on two lines: there is no room to grow into. */
+.panel-tooltip .poe2-tooltip {
+  --poe2-tooltip-title-white-space: normal;
+}
+
 .panel-tooltip {
   margin-top: 12px;
   max-width: 440px;

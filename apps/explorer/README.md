@@ -167,6 +167,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      tree shows what the click would do (`atlasOutcome`), beside the node's tooltip. The bar counts the points of the
      tree shown (`atlasPoints`) and clears all seven.
    - Left, the same parts list as the passive tree's, of the tree shown.
+   - An allocated node with a choice has the number of its option, and the lines are the game's art.
    - Right, the picked node at its stages (`AtlasNode`, `TreeNode`, `PlacedNode`), its tooltip with all its options, a
      switch that allocates it and, once allocated, its option (`chooseAtlasOption`), and what the game's data says it
      requires. With nothing picked, the tree itself: its entry in `atlasTrees`, the points of every tree, its background

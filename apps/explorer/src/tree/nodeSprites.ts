@@ -1,11 +1,11 @@
-import { effectKeyFor, frameKeyFor, iconKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from '@poe2-toolkit/tree-react';
+import { atlasOptionKeyFor, effectKeyFor, frameKeyFor, iconKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from '@poe2-toolkit/tree-react';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
 import type { PlacedEffect, PlacedNode, PlacedQuestReward } from '@poe2-toolkit/tree-scene';
 import type { StripImage } from '../inspector/ImageStrip';
 
 /**
  * The sprites TreeView draws for a node, cut from the atlases tree-extractor packed: its icon, its frame unallocated
- * and allocated, and its background pattern when it has one. The keys are tree-react's, the rects the manifest's;
+ * and allocated, the number of its picked option on the Atlas, and its background pattern when it has one. The keys are tree-react's, the rects the manifest's;
  * a key the atlases lack is left out.
  */
 export function nodeSprites(
@@ -15,7 +15,7 @@ export function nodeSprites(
   atlasUrl: (atlas: string) => string,
 ): StripImage[] {
   return cutSprites(
-    [iconKeyFor(node.kind, node.icon), frameKeyFor(node.kind, false), frameKeyFor(node.kind, true), effect && effectKeyFor(effect.patternKey)],
+    [iconKeyFor(node.kind, node.icon), frameKeyFor(node.kind, false), frameKeyFor(node.kind, true), node.option && atlasOptionKeyFor(node.option.number), effect && effectKeyFor(effect.patternKey)],
     resources,
     atlasUrl,
   );

@@ -16,7 +16,7 @@ export interface AtlasSource {
 }
 
 /** The atlases tree-extractor writes into `atlas-tree/`. */
-export const ATLAS_TREE_ATLASES = ['skills', 'frame', 'ui'] as const;
+export const ATLAS_TREE_ATLASES = ['skills', 'frame', 'ui', 'lines'] as const;
 
 /** `base` is the tree's folder: the patch is the character tree's, extracted with it. */
 export async function loadAtlasSource(base: string, fetchers: Fetchers): Promise<AtlasSource> {
