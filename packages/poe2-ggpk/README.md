@@ -192,13 +192,14 @@ nothing the next one would take as current.
   does not fit the patch never replaces one that does. When a table fails to
   decode with the kept schema, the error gives its date and says to refresh.
   Every column the toolkit reads has its name in dat-schema (since
-  poe-tool-dev/dat-schema#273, 2026-12-17), but four it gets here:
+  poe-tool-dev/dat-schema#273, 2026-12-17), but four it gets here while the schema leaves them unnamed:
   `GrantedEffectsPerLevel.AdditionalAttackTime` and
   `PassiveSkillQuestStaticRewards.UnlockText`, `Description` and `Icon`. A patch kept with a schema from
   before that, which names some of them by position only, is decoded with the
   latest build in its place, as with `refreshSchema`. A column renamed keeps its old name as an alias,
   read by either: `PassiveSkills.ApplyToArmour`, the name tree-extractor 2.5
-  and before gave `HideConnection`.
+  and before gave `HideConnection`, and `PassiveSkillQuestStaticRewards.Icon`, `QuestIcon` in dat-schema since
+  poe-tool-dev/dat-schema#278.
 - A file is moved in whole or not at all, so a reader never finds half a table.
 - Two exports into one folder at the same time are not supported.
 - It throws when the patch or the schema has no such table, when a listed

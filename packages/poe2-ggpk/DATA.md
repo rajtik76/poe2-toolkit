@@ -106,7 +106,8 @@ Things that matter when reading them:
   it is. A column list that still names the old column fails with `no column
   "..."`. 1.0 renamed `Mods.IsEssenceOnlyModifier` to
   `IsUnscalable` and `GrantedEffectsPerLevel.EffectOnPlayer` to
-  `ReservationMultiplier`.
+  `ReservationMultiplier`. `PassiveSkillQuestStaticRewards.Icon`, this package's own name for a column the
+  schema left unnamed, is `QuestIcon` there since poe-tool-dev/dat-schema#278 (2026-12-31) and is read by either name.
 - **Rows that grew.** After a patch, a table's real row width can exceed what
   the schema adds up to (six tables the toolkit reads did on 1.0.0.1, until
   dat-schema caught up for 1.0.0.2; on 1.0.0.5.2 none does). Columns before

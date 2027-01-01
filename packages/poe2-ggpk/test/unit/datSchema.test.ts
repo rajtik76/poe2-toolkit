@@ -187,6 +187,13 @@ describe('tableColumns', () => {
     expect(columns.map(({ name }) => name)).toEqual([null, null, 'UnlockText', null, 'Description', null, 'Icon']);
   });
 
+  it("reads the icon of a quest's passive by the toolkit's name once the schema names it QuestIcon", () => {
+    const columns = [...Array.from({ length: 6 }, () => column(null, 'bool')), column('QuestIcon', 'string')];
+    const schema = schemaOf({ name: 'PassiveSkillQuestStaticRewards', validFor: POE2, columns });
+
+    expect(tableColumns(schema, 'PassiveSkillQuestStaticRewards').at(-1)).toEqual({ ...column('QuestIcon', 'string'), aliases: ['Icon'] });
+  });
+
   it('does not change the schema it was given, and names no column the schema leaves unnamed', () => {
     const schema = schemaOf({ name: 'PassiveSkills', validFor: POE2, columns: [column(null, 'bool'), column('HideConnection', 'bool')] });
 

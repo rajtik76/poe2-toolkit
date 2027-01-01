@@ -81,6 +81,8 @@ const CORRECTIONS: readonly Correction[] = [
 const ALIASES: readonly { table: string; name: string; alias: string }[] = [
   // tree-extractor 2.5 and before read it as ApplyToArmour: the same column, misnamed.
   { table: 'PassiveSkills', name: 'HideConnection', alias: 'ApplyToArmour' },
+  // Named here by its position (CORRECTIONS) until poe-tool-dev/dat-schema#278 named it, 2026-12-31.
+  { table: 'PassiveSkillQuestStaticRewards', name: 'QuestIcon', alias: 'Icon' },
 ];
 
 /** @throws If the schema is of another format version, saying how to get one of this format. */
