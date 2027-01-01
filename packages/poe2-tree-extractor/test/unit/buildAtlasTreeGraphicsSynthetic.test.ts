@@ -108,7 +108,7 @@ describe('buildAtlasTreeGraphics', () => {
     expect(Object.keys(frames)).toHaveLength(20);
     expect(frames['LineConnectorNormal']!.frame).toMatchObject({ w: 4, h: 49 });
     expect([pixel('LineConnectorNormal', 24), pixel('Orbit7Active', 24), pixel('Orbit9Active', 23), pixel('Orbit9Active', 25)]).toEqual([
-      [0, 0, 0, 255], [7, 0, 0, 255], [162, 255, 151, 255], [0, 0, 0, 0],
+      [0, 0, 0, 255], [7, 0, 0, 255], [80, 255, 121, 255], [0, 0, 0, 0],
     ]);
   });
 

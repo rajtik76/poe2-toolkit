@@ -289,7 +289,7 @@ An icon the source cannot serve is counted in `report`. All the rest is a fixed 
 
 A line between nodes is the same all along, so a cut four pixels long is stretched along it: 49 units across at a unit to a
 pixel, the outer side of an arc on top. `edges` say how the lines bend. The game runs a shine along the lit ones
-(`PassiveSkillTreeConnectionArt.Mask` says where); the cut has its mean, measured on pictures of the game.
+(`PassiveSkillTreeConnectionArt.Mask` says where); the cut has its mean, measured on a screenshot of the game.
 
 ### `graphics`: the sprite atlases (`GraphicsResult`)
 

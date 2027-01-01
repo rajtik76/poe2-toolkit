@@ -438,7 +438,7 @@ all its trees, with nothing allocated.
   refuses the node then is not known.
 - **`AtlasPassiveSkillSubTrees`** names the art of a mechanic's tree: `UI_Image` its root, `UI_Background` the picture
   behind it, centred at the root plus `IllustrationX` and `IllustrationY`. `CounterX` and `CounterY` place the points
-  counter the same way. The picture is drawn at 4.5 units to a pixel, which no column says.
+  counter the same way. The counter's first number is the points the player has earned, spent or not. The picture is drawn at 4.5 units to a pixel, which no column says.
 - **The general tree's art.** Its root is the row `AtlasStart` of `PassiveSkillTreeNodeFrameArt`. No table names its
   background, `AtlasMainTreeBG2`. Measured on two of the game's screens: drawn at 1.575 units to a pixel, its centre 2364
   units above the root, the counter 230 below. The same way of measuring gives the counters of Breach, Expedition and
@@ -448,10 +448,12 @@ all its trees, with nothing allocated.
   `Active`), 1436 pixels square, each with a straight line and a quarter of a circle for each of the orbits 1 to 9, a unit to
   a pixel, their centre in the bottom right corner. The character's row has pictures of the same layout in other
   colours. A lit line is `Active` with a moving shine over it, where the green of `Mask` is (`PShad_Shine` in
-  `shaders/passiveskillscreeneffects.hlsl`, added in linear light). Its colour is in no table: its mean was measured on 13
-  lines of five pictures of a player's tree.
+  `shaders/passiveskillscreeneffects.hlsl`, added in linear light). The shader takes the shine's colour
+  and strength (`low_shine_colour`, `full_shine_colour`, `shine_intensity`) from the client, and no value of them was found:
+  not in the tables of the tree's art, nor in the shaders and the texts of `metadata/ui`. `uisettings.xml` has shine
+  colours for the Chayula tree alone. So its mean was measured along a lit line of the Breach tree, on a screenshot.
 - **A picked option.** An allocated node with a choice has the icon of its option and the option's number over it,
-  `GoldenNumber1` and on, at a unit to a pixel. Measured on the same pictures, which also show an allocated node's frame.
+  `GoldenNumber1` and on, at a unit to a pixel. Measured on pictures of a player's tree.
 - **The rest of the screen** has names no table holds: the counter `AtlasPassivePointBackground`, the strip
   `AtlasNodeRestrictionsBg`, the stone `AtlasBGTile`, and the panel's `AtlasButtonMain`, `MapButtonBreach` and so on, where
   Abyss alone is not `MapButton<id>` but `MapButtonAbyssHub`.

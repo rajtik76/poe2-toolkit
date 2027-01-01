@@ -36,10 +36,10 @@ const RIGHT_MARGIN = 1;
 
 /**
  * What the shine adds to a lit line where the mask's green is full: red, green and blue in linear light, 0 to 1. In the game it runs along the
- * line (`PShad_Shine` of `shaders/passiveskillscreeneffects.hlsl`); this is its mean, measured on 13 lines of five
- * pictures of the Atlas, which makes the orange art the pale pink of the game's screen.
+ * line (`PShad_Shine` of `shaders/passiveskillscreeneffects.hlsl`); this is its mean along a lit line, measured on a
+ * screenshot of the Breach tree (patch 1.0.1.2.3).
  */
-const SHINE = [0.36, 0.19, 0.31] as const;
+const SHINE = [0.08, 0.1, 0.19] as const;
 
 type Picture = NonNullable<Awaited<ReturnType<GraphicsSource['dds']>>>;
 
