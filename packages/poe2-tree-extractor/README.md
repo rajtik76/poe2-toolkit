@@ -268,7 +268,7 @@ export function clickAtlasNode(atlasTree: AtlasTreeExport, allocation: AtlasAllo
 
 ### `atlasTreeGraphics`: the art of the Atlas tree (`AtlasTreeGraphics`)
 
-`atlases` has three, each a `PackedAtlas` as those of `graphics`:
+`atlases` has four, each a `PackedAtlas` as those of `graphics`:
 
 | Atlas | Key | Sprite |
 |---|---|---|
@@ -277,14 +277,19 @@ export function clickAtlasNode(atlasTree: AtlasTreeExport, allocation: AtlasAllo
 | `frame` | `atlasRoot:<tree id>` | the root of a tree |
 | `ui` | `atlasCounter` | the points counter |
 | `ui` | `atlasAreaLevel` | the strip behind "Applies to Level 75+ Areas" |
+| `ui` | `atlasOption:1`, ... | the number of a picked option, drawn over the node's icon |
 | `ui` | `atlasPanel:<tree id>` | a tree's button in the panel that switches them |
 | `ui` | `atlasPanelTop`, `atlasPanelMiddle`, `atlasPanelBottom` | the panel behind the buttons |
+| `lines` | `LineConnectorNormal`, `Orbit3Active`, ... | a cut across a straight line, or across an arc of that orbit, unlit and lit |
 
 `backgrounds` are PNGs by the tree's id, and `tile`, the stone behind them all. They are apart from the atlases, as the
 general tree's alone is 3800 pixels wide: load the one of the tree shown.
 
 An icon the source cannot serve is counted in `report`. All the rest is a fixed set, so a missing part throws, as in `centre`.
-The lines between nodes have no sprite here, as on the character's tree: `edges` say how they bend.
+
+A line between nodes is the same all along, so a cut four pixels long is stretched along it: 49 units across at a unit to a
+pixel, the outer side of an arc on top. `edges` say how the lines bend. The game runs a shine along the lit ones
+(`PassiveSkillTreeConnectionArt.Mask` says where); the cut has its mean, measured on pictures of the game.
 
 ### `graphics`: the sprite atlases (`GraphicsResult`)
 
@@ -355,7 +360,7 @@ labels and galleries that should not load the tree (and for servers in other
 languages), and `ascendancy-skills.json`: the ascendancies'
 nodes that grant a skill, by its gem, which tree-core's `buildAscendancySkills` reads.
 `quest-rewards.json` is `data.json`'s `questRewards` alone.
-The Atlas tree goes into `atlas-tree/`: `data.json`, its three atlases and `backgrounds/<tree id>.png`.
+The Atlas tree goes into `atlas-tree/`: `data.json`, its four atlases and `backgrounds/<tree id>.png`.
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate
 publish step left to you.
 

@@ -24,6 +24,7 @@ export const GGPK_TABLES = [
   'PassiveSkillMasteryGroups',
   'PassiveSkillQuestStaticRewards',
   'PassiveSkills',
+  'PassiveSkillTreeConnectionArt',
   'PassiveSkillTreeMasteryArt',
   'PassiveSkillTreeNodeFrameArt',
   'PassiveSkillTrees',
@@ -117,6 +118,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'Requirement',
     ],
   },
+  { name: 'PassiveSkillTreeConnectionArt', columns: ['Normal', 'Active', 'Mask'] },
   { name: 'PassiveSkillTreeMasteryArt', columns: ['Id', 'ActiveEffectImage'] },
   { name: 'PassiveSkillTreeNodeFrameArt', columns: ['Id', 'Normal', 'CanAllocate', 'Active'] },
   { name: 'PassiveSkillTrees', columns: ['Id', 'PassiveSkillGraph'] },
@@ -124,6 +126,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     name: 'PassiveSkillTreeUIArt',
     columns: [
       'Id',
+      'Connection',
       'PassiveFrame',
       'NotableFrame',
       'KeystoneFrame',

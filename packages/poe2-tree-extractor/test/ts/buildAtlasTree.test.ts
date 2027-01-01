@@ -31,6 +31,8 @@ describe.skipIf(!inputsAvailable())('buildAtlasTree on the extract', () => {
     expect(report.skills.missing).toBe(0);
     expect(sizes).toEqual([['Atlas', 3800, 3800], ...['Breach', 'Expedition', 'Delirium', 'Ritual', 'Abyss', 'Incursion'].map((id) => [id, 600, 600]), ['tile', 1200, 1200]]);
     expect(atlases.frame.frames['atlasRoot:Atlas']!.frame).toMatchObject({ w: 121, h: 122 });
+    expect(Object.keys(atlases.lines.frames)).toHaveLength(20);
+    expect(Object.keys(atlases.ui.frames).filter((key) => key.startsWith('atlasOption:'))).toHaveLength(8);
   }, 60_000);
 
   it('has the seven trees in the order of the game\'s panel, with its points', () => {

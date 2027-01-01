@@ -17,6 +17,8 @@ export type NodeFrameArtRow = Partial<Record<FrameState, string>> & { Id?: strin
 /** A row of `PassiveSkillTreeUIArt`: keys into `PassiveSkillTreeNodeFrameArt`, one per kind of node. */
 export interface UIArtRow {
   Id?: string;
+  /** Key into `PassiveSkillTreeConnectionArt`. */
+  Connection?: number | null;
   PassiveFrame?: number | null;
   NotableFrame?: number | null;
   KeystoneFrame?: number | null;
@@ -32,6 +34,9 @@ export const NODE_FRAMES: readonly { column: 'KeystoneFrame' | 'NotableFrame' | 
   })),
   { column: 'PassiveFrame', keys: [['Normal', 'PSSkillFrame'], ['CanAllocate', 'PSSkillFrameHighlighted'], ['Active', 'PSSkillFrameActive']] },
 ];
+
+/** The numbers the game draws over the icon of a node whose option is picked, `GoldenNumber1` and on; no table names them. */
+export const PICK_NUMBER = 'Art/2DArt/UIImages/Common/GoldenNumber';
 
 /** A skill icon and the kind of node it is drawn as: its key is `<variant>Active:<icon>`. */
 export interface WantedIcon {

@@ -74,6 +74,7 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `PassiveSkillQuestStaticRewards` | table | the passives quests grant |
 | `AlternateTreeExtraPassiveOverridesFromJewelStats` | table | the notables Undying Hate puts in place of others (`PassiveSkill`, a row of `PassiveSkills` off the tree) |
 | `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
+| `PassiveSkillTreeConnectionArt` | table | the art of the Atlas' lines |
 | `PassiveSkillTrees`, `AtlasPassiveSkillSubTrees` | tables | the Atlas tree's graph, and the trees of its mechanics |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle |
 
@@ -443,6 +444,14 @@ all its trees, with nothing allocated.
   units above the root, the counter 230 below. The same way of measuring gives the counters of Breach, Expedition and
   Abyss within 3 units of their columns.
 - **Frames** are the row `Atlas` of `PassiveSkillTreeUIArt`. Frames, roots and the counter are drawn at one unit to a pixel.
+- **Lines.** `PassiveSkillTreeUIArt.Connection` is a row of `PassiveSkillTreeConnectionArt`: a picture per state (`Normal`,
+  `Active`), 1436 pixels square, each with a straight line and a quarter of a circle for each of the orbits 1 to 9, a unit to
+  a pixel, their centre in the bottom right corner. The character's row has pictures of the same layout in other
+  colours. A lit line is `Active` with a moving shine over it, where the green of `Mask` is (`PShad_Shine` in
+  `shaders/passiveskillscreeneffects.hlsl`, added in linear light). Its colour is in no table: its mean was measured on 13
+  lines of five pictures of a player's tree.
+- **A picked option.** An allocated node with a choice has the icon of its option and the option's number over it,
+  `GoldenNumber1` and on, at a unit to a pixel. Measured on the same pictures, which also show an allocated node's frame.
 - **The rest of the screen** has names no table holds: the counter `AtlasPassivePointBackground`, the strip
   `AtlasNodeRestrictionsBg`, the stone `AtlasBGTile`, and the panel's `AtlasButtonMain`, `MapButtonBreach` and so on, where
   Abyss alone is not `MapButton<id>` but `MapButtonAbyssHub`.

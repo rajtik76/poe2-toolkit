@@ -7,7 +7,7 @@
 import { packAtlas } from './atlas.js';
 import type {AtlasSprite, PackedAtlas} from './atlas.js';
 import type { TreeExport } from './buildTree.js';
-import { iconSprites, NODE_FRAMES, uiSprites, variantOf } from './sprites.js';
+import { iconSprites, NODE_FRAMES, PICK_NUMBER, uiSprites, variantOf } from './sprites.js';
 import type { FrameState, GraphicsSource, NodeFrameArtRow, UIArtRow, WantedIcon, WantedSprite } from './sprites.js';
 
 export type { GraphicsSource } from './sprites.js';
@@ -89,9 +89,6 @@ const QUEST_REWARD_FRAMES = [
   { row: 'Bonus', key: 'QuestRewardFrame' },
   { row: 'BonusMultiChoice', key: 'QuestRewardChoiceFrame' },
 ] as const;
-
-/** The number the game draws over the icon of a picked choice that has no icon of its own; no table names it. */
-const PICK_NUMBER = 'Art/2DArt/UIImages/Common/GoldenNumber';
 
 /**
  * What the quest rewards are drawn with: their frames, each icon in colour (`questRewardActive:<icon>`), a reward's in grey

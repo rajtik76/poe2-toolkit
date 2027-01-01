@@ -5,7 +5,8 @@ import { encodePng } from '@poe2-toolkit/ggpk';
 import { packAtlas } from './atlas.js';
 import type { PackedAtlas } from './atlas.js';
 import type { AtlasTreeExport } from './buildAtlasTree.js';
-import { iconSprites, NODE_FRAMES, uiSprites, variantOf } from './sprites.js';
+import { connectionSprites } from './connectionSprites.js';
+import { iconSprites, NODE_FRAMES, PICK_NUMBER, uiSprites, variantOf } from './sprites.js';
 import type { GraphicsSource, NodeFrameArtRow, UIArtRow, WantedIcon, WantedSprite } from './sprites.js';
 
 /** Row of `PassiveSkillTreeUIArt`. */
@@ -33,8 +34,10 @@ export interface AtlasTreeGraphics {
     skills: PackedAtlas;
     /** Node frames under the keys of the character's tree, and the root of each tree, `atlasRoot:<tree id>`. */
     frame: PackedAtlas;
-    /** The points counter, the strip behind a node's area level, the panel that switches the trees and its buttons, `atlasPanel:<tree id>`. */
+    /** The points counter, the strip behind a node's area level, the panel that switches the trees and its buttons, `atlasPanel:<tree id>`, and the number of a picked option, `atlasOption:1`. */
     ui: PackedAtlas;
+    /** A cut across each line between nodes, unlit and lit: `LineConnectorNormal`, `Orbit3Active`. Four pixels long, as a line is the same all along. */
+    lines: PackedAtlas;
   };
   /** PNG of each tree's background by the tree's id, and of the stone behind them all, `tile`. */
   backgrounds: Record<string, Buffer>;
@@ -44,22 +47,25 @@ export interface AtlasTreeGraphics {
 
 /** @throws when the source lacks a frame, a background or a part of the screen. */
 export async function buildAtlasTreeGraphics(source: GraphicsSource, tree: AtlasTreeExport): Promise<AtlasTreeGraphics> {
+  const uiArt = await atlasUiArt(source);
   const icons = await iconSprites(source, wantedIcons(tree));
   const frames = await allSprites(source, [
-    ...await nodeFrames(source),
+    ...await nodeFrames(source, uiArt),
     ...tree.atlasTrees.map(({ id, art }) => ({ key: `atlasRoot:${id}`, path: art.root })),
   ]);
   const ui = await allSprites(source, [
     ...SCREEN_SPRITES,
     ...tree.atlasTrees.map(({ id }) => ({ key: `atlasPanel:${id}`, path: `${PANEL}${PANEL_BUTTONS[id] ?? `MapButton${id}`}` })),
+    ...optionNumbers(tree),
   ]);
+  const lines = await connectionSprites(source, uiArt.Connection!);
   const backgrounds = await allSprites(source, [
     ...tree.atlasTrees.map(({ id, art }) => ({ key: id, path: art.background })),
     { key: 'tile', path: TILE },
   ]);
 
   return {
-    atlases: { skills: packAtlas(icons.sprites), frame: packAtlas(frames), ui: packAtlas(ui) },
+    atlases: { skills: packAtlas(icons.sprites), frame: packAtlas(frames), ui: packAtlas(ui), lines: packAtlas(lines) },
     backgrounds: Object.fromEntries(backgrounds.map(({ key, width, height, rgba }) => [key, encodePng(width, height, rgba)])),
     report: { skills: { packed: icons.sprites.length, missing: icons.missing } },
   };
@@ -83,15 +89,28 @@ function wantedIcons(tree: AtlasTreeExport): WantedIcon[] {
   return [...wanted.values()];
 }
 
-/** The frames the `Atlas` row of `PassiveSkillTreeUIArt` points at. It has none for a jewel socket. */
-async function nodeFrames(source: GraphicsSource): Promise<WantedSprite[]> {
+/** The numbers up to the most options a node has. */
+function optionNumbers(tree: AtlasTreeExport): WantedSprite[] {
+  const most = Math.max(...Object.values(tree.nodes).map(({ variantEffects }) => variantEffects?.length ?? 0));
+
+  return Array.from({ length: most }, (_, index) => ({ key: `atlasOption:${index + 1}`, path: `${PICK_NUMBER}${index + 1}` }));
+}
+
+/** The `Atlas` row of `PassiveSkillTreeUIArt`, which points at the art of the nodes and lines. */
+async function atlasUiArt(source: GraphicsSource): Promise<UIArtRow> {
   const uiArt = (await source.table('PassiveSkillTreeUIArt')) as UIArtRow[];
-  const frameArt = (await source.table('PassiveSkillTreeNodeFrameArt')) as NodeFrameArtRow[];
   const row = uiArt.find(({ Id }) => Id === ATLAS_UI_ART);
 
   if (!row) {
     throw new Error(`PassiveSkillTreeUIArt has no "${ATLAS_UI_ART}" row`);
   }
+
+  return row;
+}
+
+/** The node frames of `row`. It has none for a jewel socket. */
+async function nodeFrames(source: GraphicsSource, row: UIArtRow): Promise<WantedSprite[]> {
+  const frameArt = (await source.table('PassiveSkillTreeNodeFrameArt')) as NodeFrameArtRow[];
 
   return NODE_FRAMES.flatMap(({ column, keys }) => {
     const art = row[column];
