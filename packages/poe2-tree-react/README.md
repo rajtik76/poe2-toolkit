@@ -346,7 +346,10 @@ Pass `null` to clear it.
 
 `allocationPreview(scene, outcome, weaponSet)` makes it of what tree-core says the
 click would do (`allocationOutcome`, `ascendancyOutcome`, `atlasOutcome`), or `null`
-when that is nothing:
+when that is nothing. `allocationOutcome` is for a node not allocated yet: for the
+removal of one on the character's main tree give `{ add: [], remove: [...ids], promote: [] }`
+with the ids of `weaponSetRemovalSet`. It paints every line the click lights, one
+that closes a loop too, not the path alone.
 
 ```tsx
 import { atlasOutcome } from '@poe2-toolkit/tree-core';
