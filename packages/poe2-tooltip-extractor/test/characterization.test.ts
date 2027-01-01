@@ -10,7 +10,7 @@ import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildFrames, buildJewelRadii, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, parseUiColours, readMarkupColours, readUiSettings, TOOLTIP_ART,
+  buildAnointments, buildFrames, buildJewelRadii, buildKeywordItems, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, parseUiColours, readMarkupColours, readUiSettings, TOOLTIP_ART,
 } from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -52,6 +52,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     built = {
       colours: { ...(await readMarkupColours(source)), ...parseUiColours(await readUiSettings(source)) },
       keywords: await buildKeywords(source),
+      keywordItems: await buildKeywordItems(source),
       art: TOOLTIP_ART,
       anointments: await buildAnointments(source),
       strings: await buildStrings(source),
@@ -66,6 +67,8 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     // Newer than the golden data: compared on its own, below.
     const older = ({ strings, art, ...rest }: TooltipData): TooltipData => {
       const known = { ...strings };
+      delete rest.keywordItems;
+      delete known[TOOLTIP_STRINGS.unallocated];
       delete known[TOOLTIP_STRINGS.reselectOption];
       const options = art.options!;
 
@@ -73,6 +76,18 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     };
 
     expect(older(built)).toEqual(older(golden));
+  });
+
+  it('names the items whose icon the game draws in a line of an Atlas passive, and no item for its other words', () => {
+    const iconOf = (key: string): string | undefined => built.keywordItems![key]?.icon.split('/').at(-1);
+
+    // Essence Dowsing, Eons of Contamination, "Is this about me... or you?" and Bloodrite Vestments on patch 1.0.1.2.3.
+    expect(['GreaterEssencePhysical', 'PerfectEssencePhysical', 'GenericAugment', 'DeliriumSplinter', 'MegalomaniacUnique', 'Logbook', 'SacrificialRegalia'].map(iconOf)).toEqual([
+      'GreaterPhysicalEssence.dds', 'PhysicalEssencePerfect.dds', 'PrecursorTabletGeneric.dds', 'DeliriumSplinter.dds', 'DeliriumJewel.dds', 'ExpeditionLogbook5.dds', 'BodyStrDexInt02.dds',
+    ]);
+    expect(['Essence', 'Waystone', 'Tablet', 'MapBoss', 'Rarity', 'Strongbox'].map(iconOf).filter(Boolean)).toEqual([]);
+    expect(built.keywordItems!['MegalomaniacUnique']!.item).toBe('Megalomaniac');
+    expect(built.strings[TOOLTIP_STRINGS.unallocated]).toBe('Unallocated');
   });
 
   it("reads the texts of the levels a character's modifiers change", () => {

@@ -2,7 +2,7 @@
 
 import { decodeDdsIcons, decodeSpriteIcons, encodePng, iconFile, iconsResult, mergeIcons } from '@poe2-toolkit/ggpk';
 import type { DdsIconsResult, DdsSource, RgbaImage, SpriteSource } from '@poe2-toolkit/ggpk';
-import type { AnointmentItem, HeaderArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, HeaderArt, ItemFrame, KeywordItem, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
 const SMART_HOVER = `${IN_GAME}/SmartHover`;
@@ -151,7 +151,7 @@ async function supportBoxes(source: SpriteSource, box: SupportBoxArt): Promise<T
 }
 
 /**
- * Every sprite of `art` and of the item `frames`, every inline image (`images`) and every anointment item's icon as a PNG,
+ * Every sprite of `art` and of the item `frames`, every inline image (`images`) and the icon of every anointment item and every item a text names as a PNG,
  * keyed by `iconFile` of its name or path: a UI sprite through the sprite index, a DDS path (an item's icon, some inline images) decoded as it
  * is. An image the patch lacks is skipped and reported.
  */
@@ -161,6 +161,7 @@ export async function buildTooltipIcons(
   art: TooltipArt = TOOLTIP_ART,
   images: Record<string, string> = {},
   frames: Record<string, ItemFrame> = {},
+  keywordItems: Record<string, KeywordItem> = {},
 ): Promise<TooltipIconsResult> {
   const inline = [...new Set(Object.values(images))];
   const isDds = (reference: string): boolean => reference.toLowerCase().endsWith('.dds');
@@ -181,7 +182,7 @@ export async function buildTooltipIcons(
   return mergeIcons(
     ...(await Promise.all([
       decodeSpriteIcons(source, names),
-      decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
+      decodeDdsIcons(source, [...new Set([...Object.values(anointments), ...Object.values(keywordItems)].map((item) => item.icon)), ...inline.filter(isDds)]),
       art.item ? decodeSpriteIcons(source, Object.values(art.item)) : iconsResult({}, []),
       art.gem.supportBox ? supportBoxes(source, art.gem.supportBox) : iconsResult({}, []),
     ])),

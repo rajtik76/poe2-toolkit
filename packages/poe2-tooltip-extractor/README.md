@@ -128,12 +128,15 @@ interface TooltipData {
 - **`jewelRadii`** are the names of the jewels' sizes, a jewel's "Radius" line, by
   the radius its mods give (`local_jewel_effect_base_radius`), from
   `PassiveJewelRadii`.
+- **`keywordItems`** are the items a word of a text can name, by the key its link names
+  (`[GreaterEssencePhysical|...]`): the item's id, as item-extractor keys it, and its
+  icon, a DDS path. `icons` holds each icon as a PNG keyed by `iconFile(icon)`.
 - **`anointments`** are the items that anoint a notable onto an amulet
   (`BlightCraftingItems`), keyed by the short name a tree node's `recipe` lists
   (`Ire`): the base's name (`Diluted Liquid Ire`) and its icon, a DDS path.
   `icons` holds each icon as a PNG keyed by `iconFile(icon)`.
 
-`buildKeywords`, `buildAnointments`, `buildStrings`, `buildFrames`, `buildJewelRadii`, `readMarkupColours`,
+`buildKeywords`, `buildKeywordItems`, `buildAnointments`, `buildStrings`, `buildFrames`, `buildJewelRadii`, `readMarkupColours`,
 `parseMarkupColours`, `parseMarkupImages`, `readUiSettings` and `buildTooltipIcons` are
 exported for a caller that needs one part. `TOOLTIP_ART` is the art they name,
 `SUPPORT_BOXES_SPRITE` the texture the two skill boxes are cut from, `UI_SETTINGS_PATH`
@@ -141,8 +144,9 @@ where `uisettings.xml` is.
 
 ### Tables and columns this needs
 
-`KeywordPopups`: `Id`, `Term`, `Definition`. `BlightCraftingItems`:
-`BaseItemType`, `NameShort`. `BaseItemTypes`: `Name`, `ItemVisualIdentity`.
+`KeywordPopups`: `Id`, `Term`, `Definition`, `ItemReference`. `KeywordPopupItemReference`:
+`BaseItemType`, `UniqueName`, `ItemVisualIdentity`. `Words`: `Text`. `BlightCraftingItems`:
+`BaseItemType`, `NameShort`. `BaseItemTypes`: `Id`, `Name`, `ItemVisualIdentity`.
 `ItemVisualIdentity`: `DDSFile`. `ClientStrings` and `ClientStrings2`: `Id`,
 `Text`.
 `ItemFrameType`: `Id`, `DoubleLine`, `HeaderSingle`, `HeaderDouble`, `Color`,

@@ -4,7 +4,7 @@ import type { RgbaImage } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildFrames, buildJewelRadii, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, parseUiColours, readMarkupColours,
+  buildAnointments, buildFrames, buildJewelRadii, buildKeywordItems, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, parseUiColours, readMarkupColours,
   SUPPORT_BOXES_SPRITE, TOOLTIP_ART, UI_SETTINGS_PATH,
 } from '../src/index.js';
 import type { TooltipSource } from '../src/index.js';
@@ -32,7 +32,9 @@ const XML = [
 
 const KEYWORDS = [
   { Id: 'Totem', Term: 'Totems', Definition: 'Totems are [Allies|allied] constructs.\r\n\r\nShared limit.' },
-  { Id: 'ChaosOrb', Term: '', Definition: '' },
+  { Id: 'ChaosOrb', Term: '', Definition: '', ItemReference: 0 },
+  { Id: 'Mageblood', Term: '', ItemReference: 1 },
+  { Id: 'Iconless', Term: '', ItemReference: 2 },
   { Id: 'Bare', Term: 'Bare' },
   { Id: 'Edict', Term: '[DNT-UNUSED] Edict Declaration', Definition: 'Unused.' },
   { Term: 'No id' },
@@ -40,6 +42,8 @@ const KEYWORDS = [
 
 const TABLES: Record<string, unknown[]> = {
   KeywordPopups: KEYWORDS,
+  KeywordPopupItemReference: [{ BaseItemType: 0 }, { BaseItemType: 1, UniqueName: 0, ItemVisualIdentity: 2 }, { BaseItemType: 2, UniqueName: null }],
+  Words: [{ Text: 'Mageblood' }],
   BlightCraftingItems: [
     { BaseItemType: 0, NameShort: 'Ire' },
     { BaseItemType: 1, NameShort: 'Fear' },
@@ -47,11 +51,11 @@ const TABLES: Record<string, unknown[]> = {
     { BaseItemType: null, NameShort: 'Baseless' },
   ],
   BaseItemTypes: [
-    { Name: 'Diluted Liquid Ire', ItemVisualIdentity: 0 },
+    { Id: 'Metadata/Ire', Name: 'Diluted Liquid Ire', ItemVisualIdentity: 0 },
     { Name: 'Concentrated Liquid Fear', ItemVisualIdentity: 1 },
     { Name: 'Iconless', ItemVisualIdentity: null },
   ],
-  ItemVisualIdentity: [{ DDSFile: 'Art/Ire.dds' }, { DDSFile: 'Art/Fear.dds' }],
+  ItemVisualIdentity: [{ DDSFile: 'Art/Ire.dds' }, { DDSFile: 'Art/Fear.dds' }, { DDSFile: 'Art/Belt.dds' }],
   ItemFrameType: [
     {
       Id: 'Currency', DoubleLine: false, HeaderSingle: 'ItemsHeaderCurrency', HeaderDouble: 'ItemsHeaderCurrency',
@@ -138,6 +142,15 @@ describe('buildKeywords', () => {
     expect(await buildKeywords(source())).toEqual({
       Totem: { term: 'Totems', definition: 'Totems are [Allies|allied] constructs.\n\nShared limit.' },
       Bare: { term: 'Bare', definition: '' },
+    });
+  });
+});
+
+describe('buildKeywordItems', () => {
+  it('names the item of a popup without a text, a unique by its own name and icon, and leaves out one without an icon', async () => {
+    expect(await buildKeywordItems(source())).toEqual({
+      ChaosOrb: { item: 'Metadata/Ire', icon: 'Art/Ire.dds' },
+      Mageblood: { item: 'Mageblood', icon: 'Art/Belt.dds' },
     });
   });
 });
@@ -256,6 +269,7 @@ describe('extractTooltips', () => {
 
     expect(data.colours).toMatchObject({ magic: '#8888ff', VeiledModAbyssHighlighted: '#a7d856' });
     expect(Object.keys(data.keywords)).toEqual(['Totem', 'Bare']);
+    expect(Object.keys(data.keywordItems!)).toEqual(['ChaosOrb', 'Mageblood']);
     expect(data.art).toBe(TOOLTIP_ART);
     expect(Object.keys(data.anointments)).toEqual(['Ire', 'Fear']);
     expect(Object.keys(data.strings)).toEqual(['ItemDisplaySkillGemCastTime', 'ItemDescriptionGemQualityStatDivider', 'ItemDisplayGrantsSkillModified']);
@@ -263,7 +277,8 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.frames)).toEqual(['Currency', 'Rare', 'Bare']);
     // The art, the three inline images (one a DDS file), the two anointment icons, the gem frame, the box art (the two
     // branch lines and the two boxes cut from one sprite), and the frames' 3 + 6 + 3 header sprites and 3 separators.
-    expect(icons.report).toEqual({ packed: 74 + 5 + 12 + 3, missing: 0, missingRefs: [] });
+    // ... and the icon of the unique a text names: the base's is an anointment's already.
+    expect(icons.report).toEqual({ packed: 74 + 5 + 12 + 3 + 1, missing: 0, missingRefs: [] });
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/Spell'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/GamepadActions/Take.dds'));

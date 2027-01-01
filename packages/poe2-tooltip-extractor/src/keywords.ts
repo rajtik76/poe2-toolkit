@@ -10,7 +10,7 @@ const UNRELEASED = /\[DNT/;
 
 /**
  * Keyed by `Id`, the key a link names. Only popups with a title of their own: a row without one shows an item or a
- * modifier (`ItemReference`, `ModReference`), which the item tooltips will draw. A popup GGG marks as unreleased is left
+ * modifier (`ItemReference`, see `buildKeywordItems`, and `ModReference`). A popup GGG marks as unreleased is left
  * out. Line breaks come out as `\n`.
  */
 export async function buildKeywords(source: GgpkSource): Promise<Record<string, Keyword>> {

@@ -9,6 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `strings` has the line over the options of an Atlas passive, `PassiveSkillMultiSelectionReallocatableNodePopupDescription` (#188).
+- `keywordItems`, `buildKeywordItems`: the items a word of a text names, with their icons, for the lines of the Atlas'
+  passives (#188), and the text `PassiveNodeUnallocated`. Decode the tables again: it reads `KeywordPopupItemReference`,
+  `Words` and `KeywordPopups.ItemReference`.
 - The numbers of options go up to 15 (`art.options`), as many as the game has: an Atlas passive has up to eight options.
 
 ## [6.1.0] - 2027-01-01
