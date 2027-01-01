@@ -301,6 +301,9 @@ describe('assembleItem: a base and its mods', () => {
     expect(problem([marked('Fire1', desecrated), marked('Life1', desecrated)])).toEqual(['limit']);
     expect(problem([marked('Fire1', desecrated), marked('Life1', desecrated)], { corrupted: true })).toEqual([]);
     expect(problem([marked('Fire1', { fractured: true, desecrated: true })])).toEqual(['not-fracturable']);
+    expect(problem([marked('Fire1', { crafted: true, desecrated: true })])).toEqual(['not-craftable']);
+    // Each on a mod of its own, as on players' rares.
+    expect(problem([marked('Fire1', crafted), marked('Life1', desecrated)])).toEqual([]);
     expect(problem([marked('Fire1', desecrated)], { rarity: 'magic' })).toEqual(['not-rare']);
 
     const never = { ...DATA, items: { ...DATA.items, Garment: { ...DATA.items.Garment!, canBeFractured: false } } };

@@ -16,6 +16,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `assembleItem` refused a corrupted unique whose explicit mods have values outside their rolls (`range`), which the game has
   (#156): they may now be 78% to 122% of the roll, a fixed value too, as on a sanctified item. Its implicits, and a corrupted
   item that is no unique, are held to their rolls as before.
+- `assembleItem` accepted a modifier both `crafted` and `desecrated`, which the game does not have (#142): it is now the problem
+  `not-craftable`, new in `ItemPartProblem`.
 
 ## [6.0.2] - 2027-01-01
 

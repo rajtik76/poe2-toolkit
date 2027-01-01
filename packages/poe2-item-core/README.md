@@ -475,7 +475,9 @@ Every part is read before it throws, so `problems` names them all, in order:
   differs, each by its own number, its implicits are within their rolls, and none seen had an enchantment of a
   corruption, so it looks like one outcome of a corruption beside that one. Only the values are checked.
 - **Marks**: one `crafted` mod, a second with Astrid's Creativity in a socket (`limit`: `craftedLimit`); a `fractured` one not on
-  a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
+  a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`); none both `crafted` and
+  desecrated (`not-craftable`: no text of the game says so, but each is put on as a mod of its own, and a search of
+  the market for one, on Fire Resistance, found none, 1.0.1.2.3); fractured ones, any
   number of them (a Holy Longsword on the market has five); a Bloodforged mod ("of Blood") is always
   `fractured` (`not-fractured`) and one on an item (`limit`), as the game's Bloodmark says; a mod marked `desecrated` as one of the
   desecrated pool, one on an item that is not corrupted (`limit`), on a rare item

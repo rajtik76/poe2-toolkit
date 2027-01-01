@@ -179,6 +179,8 @@ export type ItemPartProblem =
   | 'item-level'
   /** A mod marked fractured on a base none can be fractured on (its `canBeFractured`), or on a desecrated mod. */
   | 'not-fracturable'
+  /** A mod both crafted and desecrated. */
+  | 'not-craftable'
   /** A Bloodforged mod (mod-core's `isBloodforged`) not marked fractured: a Bloodmark makes a fractured one. */
   | 'not-fractured'
   /** An implicit or an enchantment marked fractured, crafted or desecrated: only an explicit mod is. */
@@ -391,6 +393,11 @@ function markProblem(
 
   if (mod.fractured === true && (desecrated || base.canBeFractured === false)) {
     return 'not-fracturable';
+  }
+
+  // Each is put on as a mod of its own: no crafting makes a mod of the desecrated pool, no desecration a crafted one.
+  if (mod.crafted === true && desecrated) {
+    return 'not-craftable';
   }
 
   // A unique has the mods its definition gives, marked as the item has them.
