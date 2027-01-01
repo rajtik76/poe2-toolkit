@@ -11,7 +11,7 @@ follow [Semantic Versioning](https://semver.org/).
 - The Atlas passive tree (#188). `normalizeGggTree` keeps `atlasTrees`, `TreeNode.atlasTree` and `TreeNode.requirement`
   of tree-extractor's data. `toggleAtlasNode`, `atlasOutcome`, `chooseAtlasOption` and `pruneAtlasAllocation` change one
   of its seven trees and leave the others, `atlasPoints` counts the points of each. The roots of its trees count as
-  allocated in `passiveNodes`.
+  allocated in `passiveNodes`. `searchNodes` finds a node of the Atlas by its own text and by that of all its options.
 
 ## [6.1.0] - 2027-01-01
 

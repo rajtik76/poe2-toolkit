@@ -1,6 +1,6 @@
 /**
  * Allocation on the Atlas tree: seven trees in one {@link TreeData}, each with a root and points of its own. The rules
- * inside a tree are the character tree's (see `allocate.ts`), from the tree's root; a change in one leaves the others as they are.
+ * inside a tree are the character tree's (see `allocate.ts`), from the tree's root, and a free node needs its path like any other; a change in one leaves the others as they are.
  */
 
 import type { AtlasTree, BuildAllocation, TreeData } from '../types.js';

@@ -18,7 +18,7 @@ const tree = normalizeGggTree({
   nodes: {
     1: { skill: 1, group: 0, out: [2], atlasTree: 'Atlas' },
     2: { skill: 2, group: 0, out: [3, 5], name: 'Pack Size', stats: ['5% increased Pack Size'], statIds: ['pack'], statValues: [5], atlasTree: 'Atlas' },
-    3: { skill: 3, group: 0, out: [4], name: 'Creed', isKeystone: true, isMultipleChoiceVariant: true, variantEffects: [{ effect: 30 }, { effect: 31 }], atlasTree: 'Atlas' },
+    3: { skill: 3, group: 0, out: [4], name: 'Creed', stats: ['One of two'], isKeystone: true, isMultipleChoiceVariant: true, variantEffects: [{ effect: 30 }, { effect: 31 }], atlasTree: 'Atlas' },
     4: { skill: 4, group: 0, name: 'Origins', isFreeAllocate: true, atlasTree: 'Atlas' },
     5: { skill: 5, group: 0, name: 'Rarity', atlasTree: 'Atlas' },
     10: { skill: 10, group: 0, out: [11], atlasTree: 'Breach' },
@@ -78,6 +78,27 @@ describe('the Atlas tree', () => {
 
         expect(sorted([...allocated.filter((id) => !outcome.remove.includes(id)), ...outcome.add])).toEqual(sorted(next));
       }
+    }
+  });
+
+  it('removes a free node with the path to it, so its neighbours can be allocated again', () => {
+    const allocated = [2, 3, 4];
+
+    expect(atlasOutcome(tree, { allocated }, 3)!.remove).toEqual([3, 4]);
+    expect(toggleAtlasNode(tree, { allocated }, 2).allocated).toEqual([]);
+    expect(pruneAtlasAllocation(tree, { allocated: [4] }).allocated).toEqual([]);
+
+    // One left over from an older allocation is no start of a path either.
+    expect(atlasOutcome(tree, { allocated: [4] }, 3)!.add).toEqual([2, 3]);
+    expect(sorted(toggleAtlasNode(tree, { allocated: [4] }, 3).allocated)).toEqual([2, 3]);
+  });
+
+  it('finds a node by its own text and by every option, allocated or not', () => {
+    const find = (text: string, allocated: number[]): number[] =>
+      [...searchNodes(tree, (shown) => shown.includes(text), { allocated, variantChoices: { 3: 31 } })];
+
+    for (const allocated of [[], [2, 3]]) {
+      expect([find('One of two', allocated), find('Strength', allocated), find('Creed: Hand', allocated)]).toEqual([[3], [3], [3]]);
     }
   });
 

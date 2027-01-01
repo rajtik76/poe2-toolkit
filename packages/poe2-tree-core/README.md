@@ -589,7 +589,8 @@ the real tree:
   main tree (the paths of 0.5 and of 1.0.0.5 on). Taking another path prunes
   what the old one rooted, as does picking another variant with
   `chooseVariant`. Free nodes
-  (`isFreeAllocate`) always count as connected.
+  (`isFreeAllocate`) always count as connected, but for those of
+  [the Atlas](#the-atlas-tree).
 - **Pruned:** after every change, every allocated node that is not connected
   goes, as PoB does. A stale import is cleaned on the first click, even one that
   adds nothing.
@@ -660,7 +661,8 @@ of another node; they are never drawn themselves.
 `searchNodes(data, matches, allocation)` returns the nodes whose shown name or
 stat line passes `matches`. You compile the query into that predicate yourself
 (substring, regex, minimum length), core applies the tree's rules: a node
-matches on what it shows, override targets and nodes that are not `visible`
+matches on what it shows (a node of the Atlas on its own text and that of all
+its options, as its tooltip lists them), override targets and nodes that are not `visible`
 never match, and of the ascendancy nodes only the active disc's do. The result
 feeds `TreeView`'s `highlight` as it is:
 
@@ -732,6 +734,8 @@ const points = atlasPoints(atlas, allocation);
 - **Inside a tree the rules are the character tree's**, see [Interactive editing](#interactive-editing):
   the shortest path, and the removal of what is cut off from the root. They were not checked
   on the Atlas in the game yet.
+- **A free node** lies at the end of a path and goes with it, unlike the character's free
+  nodes, which always stay.
 - **Points:** a root and a free node (`isFreeAllocate`) cost none. `max` is the whole tree, so
   no allocation goes over it. How many points a player has earned is the caller's to keep.
 - **A node with a choice** allocated without a pick counts as its first option, as on the

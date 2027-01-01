@@ -8,7 +8,8 @@
  *   alone, a weapon-set node through basic nodes and its own set. Unlock constraints don't matter here.
  * - Starts: the class start; for ascendancy nodes their ascendancy's start; for the main tree also an allocated
  *   ascendancy node that links into it (0.5's "Path of the Warrior") or opens another class's start (1.0's picked
- *   Pathfinder path, PoB's `AlternateClassStart`). Free nodes (`isFreeAllocate`) and quest rewards always stay.
+ *   Pathfinder path, PoB's `AlternateClassStart`). Free nodes (`isFreeAllocate`) and quest rewards always stay,
+ *   but for the free nodes of the Atlas: those lie at the end of a path and go with it.
  * - Pruning (`BuildAllDependsAndPaths`): every allocated node that is not connected goes, after every change.
  * - Removal (`DeallocNode`): the node, the conditional nodes it helps unlock, then the pruning above.
  * - Allocation (`BuildNodePathsToRootNodes`, `GetEffectiveAllocationPath`): the shortest path from any allocated node
@@ -341,7 +342,7 @@ function withNodes(graph: TreeGraph, data: TreeData, extra: Iterable<number>): T
   return out;
 }
 
-/** Allocated ascendancy nodes connected to their ascendancy's start, the start itself when allocated (PoB allocates it), allocated free nodes and quest rewards. */
+/** Allocated ascendancy nodes connected to their ascendancy's start, the start itself when allocated (PoB allocates it), the character's allocated free nodes, and quest rewards. */
 function ascendancyKept(data: TreeData, allocated: ReadonlySet<number>): Set<number> {
   const byOwner = new Map<string, Set<number>>();
   const kept = new Set<number>();
@@ -366,7 +367,9 @@ function ascendancyKept(data: TreeData, allocated: ReadonlySet<number>): Set<num
   }
 
   for (const id of allocated) {
-    if (data.nodes[id]?.isFreeAllocate || indexOf(data).rewards.has(id)) {
+    const node = data.nodes[id];
+
+    if ((node?.isFreeAllocate && !node.atlasTree) || indexOf(data).rewards.has(id)) {
       kept.add(id);
     }
   }
