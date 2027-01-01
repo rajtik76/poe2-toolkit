@@ -9,6 +9,7 @@ export type {
   ItemFrame,
   ItemTooltipInput,
   Keyword,
+  KeywordItem,
   Line,
   PassiveFrame,
   PassiveTooltipInput,

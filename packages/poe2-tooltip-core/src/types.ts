@@ -18,6 +18,11 @@ export interface TooltipData {
   colours: Record<string, string>;
   /** The game's keyword popups (`KeywordPopups`) by `Id`, the key a link in the text names (`[Hit|Hits]` -> `Hit`). */
   keywords: Record<string, Keyword>;
+  /**
+   * The items a link in the text can name in place of a popup (`[GreaterEssencePhysical|...]`), by the same key
+   * (`KeywordPopups.ItemReference`). Missing in tooltip data from before the icons of an Atlas passive's lines.
+   */
+  keywordItems?: Record<string, KeywordItem>;
   /** UI sprite names of the tooltip art. The extractor decodes each to a PNG named by `iconFile` from `@poe2-toolkit/ggpk`. */
   art: TooltipArt;
   /**
@@ -66,6 +71,14 @@ export interface AnointmentItem {
   /** The item's name: "Diluted Liquid Ire". */
   name: string;
   /** Its icon, a DDS path; the extractor decodes it to a PNG named by `iconFile`. */
+  icon: string;
+}
+
+/** An item a word of the game's texts names ("Greater Essence of Abrasion"). */
+export interface KeywordItem {
+  /** A base's `BaseItemTypes.Id`, or a unique's `Words.Text`: item-extractor's key of it. */
+  item: string;
+  /** DDS path of its icon. */
   icon: string;
 }
 
@@ -195,6 +208,8 @@ export interface Span {
   keyword?: string;
   /** An inline image in place of text (`text` is empty): a UI sprite name, the game's `<<support_context_spell>>`. */
   image?: string;
+  /** The words name this item. Underlined, as the game links it, with the item's icon before them. */
+  item?: KeywordItem;
   /** How tall the image is, in heights of the text (`em`); as tall as the text without it. */
   imageHeight?: number;
   underline?: true;
@@ -300,6 +315,8 @@ export interface Tooltip {
   border?: string;
   /** The numbered options the player picks one of, under the sections: a quest reward's with a choice, an Atlas passive's. */
   options?: TooltipOptions;
+  /** The last lines, under the options too: "Unallocated" of an Atlas passive. */
+  foot?: Line[];
   /** What was left out of the tooltip, and what of it is not certain, with the reasons; empty where all is well. An item's, a gem's and an augment's have it. */
   problems?: TooltipProblem[];
 }

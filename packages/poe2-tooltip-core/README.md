@@ -65,6 +65,7 @@ interface Tooltip {
   tabsAt?: number;
   tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string }; // the game's tab corners, strip and line
   panels?: TooltipPanel[];   // a support's "Supportable Skills" and "Unsupportable Skills" boxes, given the player's skills
+  foot?: Line[];             // the last lines, under the options: an Atlas passive's "Unallocated"
   options?: TooltipOptions;  // numbered choices of a quest reward or an Atlas passive, under the sections: { items: { number, picked, lines }[], art? }
 }
 
@@ -126,8 +127,11 @@ const tooltip = buildTooltip({ kind: 'node', id: skill, tree: atlas, allocation 
 
 One with a choice has its own lines, then "Selected option can be reallocated at any time" and every option in `options`,
 numbered in the game's order. An allocated passive has the name of its option ("Divined Blessing: Seeking
-Shrine"), which is lit, the first one without a pick. Not shown yet, which the game has: the line "Applies to Level 75+ Areas", the icon of an item
-before its name in a line, and "Unallocated" at the foot.
+Shrine"), which is lit, the first one without a pick. A word that names an item ("Perfect Essence of
+Abrasion") carries it in `item`, from `keywordItems` of the tooltip data: its id, and the icon the game draws before the
+word. On other tooltips the word stays plain: whether the game has the icon there was not seen. With an `allocation`, a
+passive not in it says "Unallocated" in `foot`, under everything else. Not shown yet, which the game has: the line
+"Applies to Level 75+ Areas".
 
 ### A gem
 

@@ -5,9 +5,12 @@
  * the image's sprite, or is left out when the data has no image for it.
  */
 
-import type { Line, Span, TooltipData } from './types.js';
+import type { KeywordItem, Line, Span, TooltipData } from './types.js';
 
 type Style = Omit<Span, 'text' | 'keyword'>;
+
+/** The tooltip data, and the items whose icon the text draws before their name: an Atlas passive's alone, where it was seen. */
+export type MarkupData = TooltipData & { linkedItems?: Record<string, KeywordItem> | undefined };
 
 const STYLE_TAGS: Readonly<Record<string, 'underline' | 'italic' | 'bold'>> = {
   underline: 'underline',
@@ -32,7 +35,7 @@ export function passiveLink(skill: number, name: string): string {
 }
 
 /** Splits on line breaks (a CRLF counts as one) and reads each line in `colour`, plus any `style` flags. */
-export function markupLines(text: string, colour: string, data: TooltipData, style: Omit<Style, 'colour'> = {}): Line[] {
+export function markupLines(text: string, colour: string, data: MarkupData, style: Omit<Style, 'colour'> = {}): Line[] {
   return text.replace(/\r/g, '').split('\n').map((line) => markupLine(line, { ...style, colour }, data));
 }
 
@@ -41,11 +44,11 @@ export function markupInline(text: string, colour: string, data: TooltipData): L
   return markupLines(text, colour, data).flat();
 }
 
-function markupLine(text: string, style: Style, data: TooltipData): Line {
+function markupLine(text: string, style: Style, data: MarkupData): Line {
   return merge(read(text, 0, style, data, false).spans);
 }
 
-function read(text: string, start: number, style: Style, data: TooltipData, inTag: boolean): { spans: Span[]; end: number } {
+function read(text: string, start: number, style: Style, data: MarkupData, inTag: boolean): { spans: Span[]; end: number } {
   const spans: Span[] = [];
   let i = start;
   let plain = '';
@@ -108,7 +111,7 @@ function read(text: string, start: number, style: Style, data: TooltipData, inTa
   return { spans, end: i };
 }
 
-function linkSpan(inner: string, style: Style, data: TooltipData): Span {
+function linkSpan(inner: string, style: Style, data: MarkupData): Span {
   const pipe = inner.indexOf('|');
   const key = pipe === -1 ? inner : inner.slice(0, pipe);
   const shown = pipe === -1 ? inner : inner.slice(pipe + 1);
@@ -116,6 +119,12 @@ function linkSpan(inner: string, style: Style, data: TooltipData): Span {
 
   if (passive) {
     return { ...style, text: shown, underline: true, passive: Number(passive[1]) };
+  }
+
+  const items = data.linkedItems ?? {};
+
+  if (Object.hasOwn(items, key)) {
+    return { ...style, text: shown, underline: true, item: items[key]! };
   }
 
   // A link the data has no popup for reads as plain text: nothing would open.
@@ -146,7 +155,7 @@ function merge(spans: Span[]): Span[] {
   for (const span of spans) {
     const last = merged.at(-1);
 
-    if (last && !last.keyword && !span.keyword && last.passive === undefined && span.passive === undefined && !last.image && !span.image && sameStyle(last, span)) {
+    if (last && !isLink(last) && !isLink(span) && !last.image && !span.image && sameStyle(last, span)) {
       last.text += span.text;
     } else {
       merged.push({ ...span });
@@ -155,6 +164,8 @@ function merge(spans: Span[]): Span[] {
 
   return merged;
 }
+
+const isLink = (span: Span): boolean => span.keyword !== undefined || span.passive !== undefined || span.item !== undefined;
 
 function sameStyle(a: Span, b: Span): boolean {
   return a.colour === b.colour && a.underline === b.underline && a.italic === b.italic && a.bold === b.bold;

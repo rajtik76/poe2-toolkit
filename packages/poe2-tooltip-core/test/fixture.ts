@@ -162,6 +162,7 @@ export const DATA: TooltipData = {
     ItemDisplayStringUnique: 'Unique',
     PassiveSkillMultiSelectionNodePopupDescription: 'Select one option to allocate',
     PassiveSkillMultiSelectionReallocatableNodePopupDescription: 'Selected option can be reallocated at any time',
+    PassiveNodeUnallocated: 'Unallocated',
   },
 };
 

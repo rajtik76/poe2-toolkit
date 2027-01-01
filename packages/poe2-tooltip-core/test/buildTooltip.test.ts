@@ -2,7 +2,7 @@ import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, NODE_FRAMES } from '../src/index.js';
-import type { TooltipNode } from '../src/index.js';
+import type { TooltipData, TooltipNode } from '../src/index.js';
 import { DATA, node, nodeInput } from './fixture.js';
 
 describe('buildTooltip for a passive node', () => {
@@ -131,6 +131,41 @@ describe('buildTooltip for a keyword popup', () => {
     expect(() => buildTooltip({ kind: 'keyword', id: 'Nope' }, DATA)).toThrow('no keyword popup "Nope"');
     expect(() => buildTooltip({ kind: 'keyword', id: 'constructor' }, DATA)).toThrow('no keyword popup "constructor"');
     expect(buildTooltip(nodeInput({ recipe: ['toString'] }), DATA).anointment).toEqual([]);
+  });
+});
+
+describe('buildTooltip for a passive whose line names an item', () => {
+  const line = { skill: 8, name: 'Dowsing', stats: ['Greater/Perfect Ice'], statsMarkup: ['[Greater]/[Perfect|Perfect Ice] found'] };
+  const data = { ...DATA, keywordItems: { Greater: { item: 'Metadata/Greater', icon: 'Art/G.dds' }, Perfect: { item: 'Metadata/Perfect', icon: 'Art/P.dds' } } };
+  const sectionsOf = (node: object, from = data): unknown => buildTooltip({ kind: 'node', id: 8, tree: { nodes: { 8: { ...line, ...node } } } }, from).sections;
+
+  it('has the item with its icon on each name on the Atlas, underlined', () => {
+    expect(sectionsOf({ atlasTree: 'Atlas' })).toEqual([[[
+      { text: 'Greater', colour: 'magic', underline: true, item: data.keywordItems.Greater },
+      { text: '/', colour: 'magic' },
+      { text: 'Perfect Ice', colour: 'magic', underline: true, item: data.keywordItems.Perfect },
+      { text: ' found', colour: 'magic' },
+    ]]]);
+  });
+
+  it('says at its foot that it is not allocated, on the Atlas alone and where the allocation is given', () => {
+    const footOf = (node: object, allocation?: BuildAllocation, from: TooltipData = DATA): unknown =>
+      buildTooltip({ kind: 'node', id: 8, tree: { nodes: { 8: { ...line, ...node } } }, ...(allocation && { allocation }) }, from).foot;
+    const strings = { ...DATA.strings };
+    delete strings['PassiveNodeUnallocated'];
+
+    expect(footOf({ atlasTree: 'Atlas' }, { allocated: [] })).toEqual([[{ text: 'Unallocated', colour: 'default' }]]);
+    expect([
+      footOf({ atlasTree: 'Atlas' }, { allocated: [8] }), footOf({ atlasTree: 'Atlas' }), footOf({}, { allocated: [] }),
+      footOf({ atlasTree: 'Atlas' }, { allocated: [] }, { ...DATA, strings }),
+    ]).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it('has the words alone on the character\'s tree, and in tooltip data from before the icons', () => {
+    const words = [[[{ text: 'Greater/Perfect Ice found', colour: 'magic' }]]];
+
+    expect(sectionsOf({})).toEqual(words);
+    expect(sectionsOf({ atlasTree: 'Atlas' }, DATA as typeof data)).toEqual(words);
   });
 });
 

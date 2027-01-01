@@ -118,6 +118,7 @@ export const TOOLTIP_STRINGS = {
   unique: 'ItemDisplayStringUnique',
   selectOption: 'PassiveSkillMultiSelectionNodePopupDescription',
   reselectOption: 'PassiveSkillMultiSelectionReallocatableNodePopupDescription',
+  unallocated: 'PassiveNodeUnallocated',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;

@@ -10,6 +10,8 @@ export const TOOLTIP_COLOURS = {
   nodeFlavour: 'unique',
   /** The line over a quest reward's options, in italics. */
   optionsHint: 'default',
+  /** "Unallocated" at the foot of an Atlas passive's tooltip. */
+  unallocated: 'default',
   /**
    * The lines of an option not picked: the picked one's are `nodeStats`, these are dimmed and paler. No markup colour is
    * this one: it is measured from the game's tooltips.
