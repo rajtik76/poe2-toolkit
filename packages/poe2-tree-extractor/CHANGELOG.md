@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The Atlas passive tree (#188): `extractTree` gives it as `atlasTree`, `buildAtlasTree(source)` alone, the CLI as
+  `atlas-tree.json`. It has the shape of the character's tree, so tree-core's `normalizeGggTree` reads it, and the seven
+  trees it is made of with their roots, points and art (`atlasTrees`). Decode the tables again: it reads
+  `PassiveSkillTrees`, `AtlasPassiveSkillSubTrees` and three more columns of `PassiveSkills`.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

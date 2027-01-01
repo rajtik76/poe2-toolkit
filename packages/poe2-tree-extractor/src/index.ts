@@ -6,6 +6,8 @@ import type { AscendancySkill, CatalogClass } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 
+import { buildAtlasTree } from './buildAtlasTree.js';
+import type { AtlasTreeExport } from './buildAtlasTree.js';
 import { buildCentre  } from './buildCentre.js';
 import type {CentreSource} from './buildCentre.js';
 import { buildGraphics   } from './buildGraphics.js';
@@ -30,6 +32,9 @@ export type {
   ExportRoot,
 } from './buildTree.js';
 
+export { buildAtlasTree } from './buildAtlasTree.js';
+export type { AtlasNode, AtlasSubTree, AtlasTreeExport } from './buildAtlasTree.js';
+
 export { buildJewelRadii } from './buildJewelRadii.js';
 
 export { buildGraphics } from './buildGraphics.js';
@@ -48,6 +53,8 @@ export interface TreeBundle {
   classes: CatalogClass[];
   /** The nodes of the ascendancies that grant a skill (tree-core's `ascendancySkills` of `data`), small enough to load alone. */
   ascendancySkills: AscendancySkill[];
+  /** The Atlas passive tree, apart from the character's `data`. */
+  atlasTree: AtlasTreeExport;
 }
 
 export type TreeSource = GgpkSource & GraphicsSource & CentreSource;
@@ -57,8 +64,9 @@ export async function extractTree(source: TreeSource): Promise<TreeBundle> {
   const data = await buildTree(source);
   const graphics = await buildGraphics(source, data);
   const centre = await buildCentre(source);
+  const atlasTree = await buildAtlasTree(source);
   // The export is the data.json tree-core's GGG adapter reads; the types differ only in how loosely they spell fields.
   const tree = normalizeGggTree(data as unknown as GggTreeJson, data.tree);
 
-  return { data, graphics, centre, classes: classCatalog(tree), ascendancySkills: ascendancySkills(tree) };
+  return { data, graphics, centre, classes: classCatalog(tree), ascendancySkills: ascendancySkills(tree), atlasTree };
 }

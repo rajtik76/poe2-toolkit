@@ -74,6 +74,7 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `PassiveSkillQuestStaticRewards` | table | the passives quests grant |
 | `AlternateTreeExtraPassiveOverridesFromJewelStats` | table | the notables Undying Hate puts in place of others (`PassiveSkill`, a row of `PassiveSkills` off the tree) |
 | `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
+| `PassiveSkillTrees`, `AtlasPassiveSkillSubTrees` | tables | the Atlas tree's graph, and the trees of its mechanics |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle |
 
 Tables are `Data/Balance/<Name>.datc64`. Paths in the bundle index are hashed
@@ -410,6 +411,34 @@ What they are drawn with, checked against screenshots of the game on 1.0.1.2.2:
 
 Path of Building exports the ones a character has among its nodes, by
 `PassiveSkillGraphId`.
+
+## The Atlas tree
+
+The Atlas has a passive tree of its own ("Atlas Skills"). Checked on patch 1.0.1.2.3 against the game's screens of
+all its trees, with nothing allocated.
+
+- **Graph.** `PassiveSkillTrees`, row `Atlas`, names it in `PassiveSkillGraph`, without the `.psg` and not in lower
+  case: `metadata/atlasskillgraphs/atlasskillgraph.psg`. It has the layout of the character's. Its nodes are rows of
+  `PassiveSkills`, joined the same way.
+- **Seven trees in one graph.** `PassiveSkills.AtlasSubTree` is a row of `AtlasPassiveSkillSubTrees` (Breach,
+  Expedition, Delirium, Ritual, Abyss, Incursion), null on the general tree. The game's panel lists the general tree
+  and then the rows in their order. No edge leads from one tree to another.
+- **Roots** have `IsRootOfAtlasTree`, one per tree, and no name.
+- **Points.** The most points of a tree is the count of its nodes less the root and those with `IsFree`. No table has
+  the number; the count gives the game's for all seven.
+- **Choices.** `VariantType` and `PassiveSkillVariants`, as on [variant nodes](#variant-nodes-10). Every node with
+  `IsKeystone` has one, and nothing else.
+- **Text.** Four files, each `include`s the one before it: `stat_descriptions.csd`, `map_stat_descriptions.csd`,
+  `atlas_stat_descriptions.csd` and, for the options alone, `atlas_variant_stat_descriptions.csd`. The last has shorter
+  lines ("Strength") and hides some stats with `no_description`. The base file is needed too: `Sprawling Rupture` has
+  its only line there.
+- **`Requirement`** is a row of `ClientStrings`: "Requires defeating Atziri in the Temple". The tooltips seen, all
+  without Alt, do not show it. What the game does with it is not known.
+- **`AtlasPassiveSkillSubTrees`** names the art of a mechanic's tree: `UI_Image` its root, `UI_Background` the picture
+  behind it, centred at the root plus `IllustrationX` and `IllustrationY`. `CounterX` and `CounterY` place the points
+  counter the same way.
+- **Area level.** "Applies to Level 75+ Areas" under a name is an `i32` of `PassiveSkills` between `VariantType` and
+  `QuestFlag` (0, 70 or 75), which dat-schema has without a name, so the extractor does not read it yet.
 
 ## Anointments
 

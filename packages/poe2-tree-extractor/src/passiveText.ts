@@ -47,6 +47,11 @@ export interface PassiveSkillRow {
   GrantedItem?: number | null;
   /** Key into `PassiveSkillVariantTypes`: the node is a pick among that type's `PassiveSkillVariants`. */
   VariantType?: number | null;
+  /** On the Atlas tree: key into `AtlasPassiveSkillSubTrees`, null on the general one. */
+  AtlasSubTree?: number | null;
+  IsRootOfAtlasTree?: boolean;
+  /** Key into `ClientStrings`. */
+  Requirement?: number | null;
 }
 
 async function readCsd(source: GgpkSource, path: string): Promise<string> {
