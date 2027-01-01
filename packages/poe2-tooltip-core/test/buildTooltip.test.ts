@@ -139,8 +139,8 @@ describe('buildTooltip for a passive whose line names an item', () => {
   const data = { ...DATA, keywordItems: { Greater: { item: 'Metadata/Greater', icon: 'Art/G.dds' }, Perfect: { item: 'Metadata/Perfect', icon: 'Art/P.dds' } } };
   const sectionsOf = (node: object, from = data): unknown => buildTooltip({ kind: 'node', id: 8, tree: { nodes: { 8: { ...line, ...node } } } }, from).sections;
 
-  it('has the item with its icon on each name on the Atlas, underlined', () => {
-    expect(sectionsOf({ atlasTree: 'Atlas' })).toEqual([[[
+  it.each([['the Atlas', { atlasTree: 'Atlas' }], ['the character\'s tree', {}]])('has the item with its icon on each name, underlined, on %s', (_, tree) => {
+    expect(sectionsOf(tree)).toEqual([[[
       { text: 'Greater', colour: 'magic', underline: true, item: data.keywordItems.Greater },
       { text: '/', colour: 'magic' },
       { text: 'Perfect Ice', colour: 'magic', underline: true, item: data.keywordItems.Perfect },
@@ -161,11 +161,8 @@ describe('buildTooltip for a passive whose line names an item', () => {
     ]).toEqual([undefined, undefined, undefined, undefined]);
   });
 
-  it('has the words alone on the character\'s tree, and in tooltip data from before the icons', () => {
-    const words = [[[{ text: 'Greater/Perfect Ice found', colour: 'magic' }]]];
-
-    expect(sectionsOf({})).toEqual(words);
-    expect(sectionsOf({ atlasTree: 'Atlas' }, DATA as typeof data)).toEqual(words);
+  it('has the words alone in tooltip data from before the icons', () => {
+    expect(sectionsOf({}, DATA as typeof data)).toEqual([[[{ text: 'Greater/Perfect Ice found', colour: 'magic' }]]]);
   });
 });
 

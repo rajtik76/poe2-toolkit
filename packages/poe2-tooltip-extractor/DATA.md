@@ -53,9 +53,9 @@ client's decision, not the data's. `tooltip-core` sets it, by these ids.
 | `ItemReference` | `KeywordPopupItemReference`: the item a popup without a title shows. Its `BaseItemType`, a unique's `UniqueName` (`Words`), and an icon of its own in `ItemVisualIdentity`, else the base's |
 | `ModReference` | `KeywordPopupModReference`: the modifier such a popup shows |
 
-A word that links a popup with an `ItemReference` has the item's icon before it in the tooltip of an Atlas passive, one that
-links any other has none: checked on seven tooltips of the game (1.0.1.2.3). The icon is 35 pixels tall where a line is 29.5,
-in its own proportions and colours. Other tooltips with such a link were not seen.
+A word that links a popup with an `ItemReference` has the item's icon before it, one that
+links any other has none: checked on seven tooltips of the Atlas' passives and on an Expedition Tablet (1.0.1.2.3). The icon is 35 pixels tall where a line is 29.5,
+in its own proportions and colours.
 
 A definition links others, and densely: following the links from `Ignite` or
 `Totem` reaches 126 of the 1171 popups. A link can name an id with no row (`Hits`,

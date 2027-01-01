@@ -10,8 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - A passive of the Atlas tree with a choice (`kind: 'node'`, its `atlasTree` set) lists its options under its own lines, as
   the game shows it (#188). An allocated one is named by its option.
-- On a passive of the Atlas, `Span.item` is the item a word names, with the icon the game draws before it (`KeywordItem`,
-  from the new `keywordItems` of the tooltip data), and `Tooltip.foot` says "Unallocated" (#188). Extract the tooltip data again for the line over them.
+- `Span.item` is the item a word of a text names, with the icon the game draws before it (`KeywordItem`, from the new
+  `keywordItems` of the tooltip data), in every tooltip (#188).
+- `Tooltip.foot` says "Unallocated" on a passive of the Atlas (#188). Extract the tooltip data again for the line over them.
 
 ## [6.1.0] - 2027-01-01
 

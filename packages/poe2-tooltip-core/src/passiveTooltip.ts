@@ -8,7 +8,6 @@ import type { NodeKind, QuestPassive, QuestReward, TreeNode } from '@poe2-toolki
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupLines } from './markup.js';
-import type { MarkupData } from './markup.js';
 import { own } from './own.js';
 import { checkNode, checkQuestReward } from './passiveCheck.js';
 import type { CheckedPassive } from './passiveCheck.js';
@@ -126,12 +125,10 @@ export function nodeTooltip(input: PassiveTooltipInput, data: TooltipData): Tool
     return drawn(passed, drawnNode, data);
   }
 
-  const withItems: MarkupData = { ...data, linkedItems: data.keywordItems };
-
   // On the character's tree a passive with a choice shows its pick alone, as an importer names it.
   const tooltip = node.isMultipleChoiceVariant
-    ? drawn({ ...passed, shown: node }, (shown) => drawnAtlasChoice(shown, input, withItems), withItems)
-    : drawn(passed, drawnNode, withItems);
+    ? drawn({ ...passed, shown: node }, (shown) => drawnAtlasChoice(shown, input, data), data)
+    : drawn(passed, drawnNode, data);
   const { allocation } = input;
 
   // Without an allocation nobody asked what is allocated; tooltip data from before the line lacks its text.

@@ -20,7 +20,7 @@ export interface TooltipData {
   keywords: Record<string, Keyword>;
   /**
    * The items a link in the text can name in place of a popup (`[GreaterEssencePhysical|...]`), by the same key
-   * (`KeywordPopups.ItemReference`). Missing in tooltip data from before the icons of an Atlas passive's lines.
+   * (`KeywordPopups.ItemReference`). Missing in tooltip data from before these icons.
    */
   keywordItems?: Record<string, KeywordItem>;
   /** UI sprite names of the tooltip art. The extractor decodes each to a PNG named by `iconFile` from `@poe2-toolkit/ggpk`. */
