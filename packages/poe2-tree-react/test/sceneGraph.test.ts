@@ -42,9 +42,9 @@ beforeEach(() => {
 describe('createLayers', () => {
   it('stacks the layers back to front, the rings and overlay in a render group of their own', () => {
     const layers = createLayers();
-    const [centre, effects, connections, nodes, jewelRadii, ascendancy, group, labels] = children(layers.world);
+    const [centre, effects, connections, rails, nodes, jewelRadii, ascendancy, group, labels] = children(layers.world);
 
-    expect([centre, effects, connections, nodes, jewelRadii, ascendancy, labels]).toEqual([layers.centre, layers.effects, layers.connections, layers.nodes, layers.jewelRadii, layers.ascendancy, layers.labels]);
+    expect([centre, effects, connections, rails, nodes, jewelRadii, ascendancy, labels]).toEqual([layers.centre, layers.effects, layers.connections, layers.rails, layers.nodes, layers.jewelRadii, layers.ascendancy, layers.labels]);
     expect(group!.isRenderGroup).toBe(true);
     expect(group!.children).toEqual([layers.pulseRings.view, layers.jewelRings.view, layers.overlay]);
     expect(layers.labels.visible).toBe(false);

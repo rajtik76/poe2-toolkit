@@ -443,7 +443,7 @@ describe('TreeView view changes', () => {
 
     act(() => made[1]!.onload());
     // The jewel's node layer: its fallback disc, then its icon.
-    expect(world().children[3]!.children).toEqual([expect.any(Graphics), expect.any(Sprite)]);
+    expect(world().children[4]!.children).toEqual([expect.any(Graphics), expect.any(Sprite)]);
   });
 });
 

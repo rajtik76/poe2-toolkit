@@ -268,7 +268,7 @@ function AtlasTree({ atlas, tree, resources }: { atlas: TreeData; tree: string; 
 }
 ```
 
-- **`resources`** are the three atlases of tree-extractor's `atlas-tree/` (`skills`, `frame`, `ui`), loaded as above. Their
+- **`resources`** are the four atlases of tree-extractor's `atlas-tree/` (`skills`, `frame`, `ui`, `lines`), loaded as above. Their
   frames have the keys of the character's tree, so give the two trees a `TreeView` each: one keeps the textures it made by key.
 - **`atlasBackground`** is the URL of the tree's background, drawn once it has loaded.
 - **`atlasFont`** is the CSS font family of the counter's numbers, `serif` without it. The game's is Fontin SmallCaps (the size
@@ -278,11 +278,13 @@ function AtlasTree({ atlas, tree, resources }: { atlas: TreeData; tree: string; 
 - **Another tree** in the scene is framed anew; another allocation of the same one keeps the view.
 - The canvas is transparent where nothing is drawn. The stone the game has behind every tree is tree-extractor's `tile`:
   set it as the CSS background of the wrapper through `style`.
-- The lines take their widths and colours from the game's line art. How a lit one looks in the game was not compared yet.
+- **The lines** are the game's art from `lines`, stretched along each; without it strokes of its widths and colours. The
+  shine the game runs along the lit ones is still: see tree-extractor's `atlasTreeGraphics`.
+- **An allocated node with a choice** has the number of its option over the icon (`atlasOptionKeyFor`).
 
 ## Connections
 
-Edges are drawn as vector strokes, not sprites. Each `PlacedConnection` in the
+The character's edges are drawn as vector strokes, not sprites. Each `PlacedConnection` in the
 scene becomes a twin rail: a wide stroke with a narrower one on top, a line
 from `a` to `b` or an arc around the centre the scene gives
 ([`railPasses`](src/sceneStyle.ts) decides the passes). Inactive rails are
@@ -292,7 +294,8 @@ rails are black when the hub portrait lies under them, bronze on the bare
 canvas.
 
 `arcConnectorKeyFor` and `lineConnectorKeyFor` name GGG's own connector sprites,
-for a renderer that wants to draw those instead; `TreeView` does not use them.
+and the cuts of the [Atlas' lines](#the-atlas-tree), which `TreeView` draws an Atlas
+tree with. It does not use them for the character's tree.
 
 ## Component props
 
@@ -340,6 +343,17 @@ colour. Optional `removes` and `promotes` show the rest of what the click does:
 the nodes it also drops (a sibling choice) and the weapon-set nodes it turns
 basic, straight from tree-core's `allocationOutcome` or `ascendancyOutcome`.
 Pass `null` to clear it.
+
+`allocationPreview(scene, outcome, weaponSet)` makes it of what tree-core says the
+click would do (`allocationOutcome`, `ascendancyOutcome`, `atlasOutcome`), or `null`
+when that is nothing:
+
+```tsx
+import { atlasOutcome } from '@poe2-toolkit/tree-core';
+import { allocationPreview } from '@poe2-toolkit/tree-react';
+
+const preview = hover === null ? null : allocationPreview(scene, atlasOutcome(atlas, allocation, hover));
+```
 
 `edgeOverlays` paints arbitrary groups of edges over the base render, each in its
 own colour. It is a multi-colour generalisation of `preview`'s edge highlight,

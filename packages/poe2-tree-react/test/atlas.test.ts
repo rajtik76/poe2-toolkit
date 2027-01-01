@@ -1,7 +1,7 @@
 import type { Scene } from '@poe2-toolkit/tree-scene';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sprite, sprites } from './fakePixi.js';
-import type { Text, Container , Graphics} from './fakePixi.js';
+import type { Container, Graphics, Mesh, Text } from './fakePixi.js';
 import { line, makeScene, placedNode } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
@@ -127,6 +127,52 @@ describe('a scene of an Atlas tree', () => {
     const rails = build(atlasScene({ connections: [lit] })).connections as unknown as Graphics;
 
     expect(rails.strokes.map(({ width, alpha }) => [width, alpha])).toEqual([[32, 0.35], [11, undefined], [5, undefined]]);
+  });
+
+  it('draws the lines by the game\'s art, the lit ones on top, and strokes those it has no art of', () => {
+    const drawImage = vi.fn();
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as never);
+    const cut = { atlas: 'a', x: 8, y: 0, w: 4, h: 49 };
+    const withLines = { manifest: { frames: { LineConnectorNormal: cut, LineConnectorActive: cut } }, atlases: resources.atlases };
+    const arc = { cx: 0, cy: 0, radius: 82, startAngle: 0, endAngle: 1, clockwise: false, orbit: 1 };
+    const scene = atlasScene({ connections: [line(1, 2, { active: true }), line(2, 3), line(3, 4), line(4, 5, { kind: 'arc', arc })] });
+    const tex = createTextureContext();
+    const layers = createLayers();
+    const draw = (): void => buildScene(layers, {
+      scene, resources: withLines, centreSprites: undefined, atlasBackground: undefined, atlasFont: 'Fontin',
+      activeClassId: undefined, activeAscendancy: undefined, debugIds: false, colors: DEFAULT_TREE_COLORS,
+    }, tex);
+
+    draw();
+    const [unlit, lit] = children(layers.rails) as Mesh[];
+    expect([unlit, lit].map((mesh) => mesh!.geometry.options.indices.length)).toEqual([12, 6]);
+    expect(lit!.texture.options.source.options).toMatchObject({ autoGenerateMipmaps: true });
+    expect(drawImage).toHaveBeenCalledWith(resources.atlases.a, 8, 0, 4, 49, 0, 0, 4, 49);
+    // The arc alone, whose art is not there.
+    expect((layers.connections as unknown as Graphics).strokes).toHaveLength(2);
+
+    draw();
+    expect(unlit!.destroy).toHaveBeenCalled();
+    expect(unlit!.geometry.destroy).toHaveBeenCalledWith(true);
+    expect(children(layers.rails)).toHaveLength(2);
+    // The textures are made once.
+    expect(drawImage).toHaveBeenCalledTimes(2);
+    context.mockRestore();
+  });
+
+  it('draws the number of a picked option over the icon and the frame', () => {
+    const node = placedNode({ skill: 3, kind: 'keystone', x: 7, y: 8, allocated: true, option: { number: 2, size: 100 } });
+    const withNumber = { manifest: { frames: { 'atlasOption:2': frame, KeystoneFrameAllocated: frame } }, atlases: resources.atlases };
+    const layers = createLayers();
+    buildScene(layers, {
+      scene: atlasScene({ nodes: [node] }), resources: withNumber, centreSprites: undefined, atlasBackground: undefined, atlasFont: 'Fontin',
+      activeClassId: undefined, activeAscendancy: undefined, debugIds: false, colors: DEFAULT_TREE_COLORS,
+    }, createTextureContext());
+    const drawn = children(layers.nodes) as Sprite[];
+
+    expect(drawn).toHaveLength(2);
+    expect(drawn[1]!.setSize).toHaveBeenCalledWith(100, 100);
+    expect(drawn[1]!.position.set).toHaveBeenCalledWith(7, 8);
   });
 
   it('frames the whole tree first, and again when another tree is shown', () => {

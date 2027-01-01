@@ -9,7 +9,14 @@ follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `TreeView` draws a scene of `buildAtlasScene` (#188): the background given in the new `atlasBackground`, the points
-  counter in `atlasFont`, the root and the lines in the looks of the Atlas. Another tree in the scene is framed anew.
+  counter in `atlasFont`, the root, the lines in the game's art and the number of a picked option. Another tree in the scene is framed anew.
+- `allocationPreview(scene, outcome, weaponSet)`: `TreeView`'s `preview` of a click, from tree-core's outcome of it.
+- `atlasOptionKeyFor`, the sprite key of a picked option's number.
+
+### Fixed
+
+- `TreeView`: a tree narrower than half the view was pushed to its left edge. It stays centred, and can be dragged anywhere
+  inside the view.
 
 ## [6.1.0] - 2027-01-01
 

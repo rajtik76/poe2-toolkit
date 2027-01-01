@@ -129,6 +129,33 @@ export function atlasSprite(resources: RenderResources, key: string, x: number, 
   return texture ? placedSprite(texture, x, y, size, height) : null;
 }
 
+/**
+ * The cut across a line, for a band stretched along it: a texture of its own with mipmaps, or the thin rails flicker
+ * when zoomed out. Null without the sprite.
+ */
+export function railTexture(resources: RenderResources, key: string, tex: TextureContext): { texture: Texture; width: number } | null {
+  const frame = resources.manifest.frames[key];
+  const atlas = frame && resources.atlases[frame.atlas];
+
+  if (!atlas) {
+    return null;
+  }
+
+  const id = `rail:${key}`;
+  let texture = tex.textures.get(id);
+
+  if (!texture) {
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.w;
+    canvas.height = frame.h;
+    canvas.getContext('2d')!.drawImage(atlas, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
+    texture = new Texture({ source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true }) });
+    tex.textures.set(id, texture);
+  }
+
+  return { texture, width: frame.h };
+}
+
 function atlasTexture(resources: RenderResources, key: string, tex: TextureContext): Texture | null {
   const cached = tex.textures.get(key);
 

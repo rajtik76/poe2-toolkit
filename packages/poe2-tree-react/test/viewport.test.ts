@@ -131,6 +131,23 @@ describe('clampViewport', () => {
     expect(viewport).toEqual({ tx: 999, ty: 999, scale: 999 });
   });
 
+  it('lets a tree narrower than the view stay centred, and be anywhere inside it', () => {
+    // 1000 x 500 units in a view 1000 x 100: the tree is 184 pixels wide.
+    const scene = makeScene({ mainBounds: { minX: 0, minY: 0, maxX: 1000, maxY: 500 } });
+    const centred = viewportForRect(scene.mainBounds, 1000, 100);
+    const kept: Viewport = { ...centred };
+    clampViewport(kept, scene, 1000, 100, LIMITS);
+    expect(kept).toEqual(centred);
+
+    const dragged = (tx: number): number => {
+      const viewport: Viewport = { ...centred, tx };
+      clampViewport(viewport, scene, 1000, 100, LIMITS);
+
+      return viewport.tx;
+    };
+    expect([dragged(-1e6), dragged(1e6)].map(Math.round)).toEqual([0, 816]);
+  });
+
   it('clamps the scale up to the fit floor and down to maxScale', () => {
     const scene = makeScene();
     const fitFloor = fitScale(scene, 800, 600) * LIMITS.minFitFactor;

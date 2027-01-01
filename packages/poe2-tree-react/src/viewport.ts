@@ -72,6 +72,10 @@ export function viewportForRect(rect: WorldRect, width: number, height: number):
   return { tx: width / 2 - cx * scale, ty: height / 2 - cy * scale, scale };
 }
 
+/**
+ * Keeps the scale within the limits and the tree within reach: it may be dragged past the edges by `overscroll` of the
+ * smaller of the two, and one smaller than the view anywhere inside it.
+ */
 export function clampViewport(viewport: Viewport, scene: Scene, width: number, height: number, limits: ResolvedZoom): void {
   if (width <= 0 || height <= 0) {
     return;
@@ -81,10 +85,17 @@ export function clampViewport(viewport: Viewport, scene: Scene, width: number, h
 
   const { minX, minY, maxX, maxY } = scene.mainBounds;
   const { scale } = viewport;
-  const marginX = Math.min(width, (maxX - minX) * scale) * limits.overscroll;
-  const marginY = Math.min(height, (maxY - minY) * scale) * limits.overscroll;
-  viewport.tx = clamp(viewport.tx, width - marginX - maxX * scale, marginX - minX * scale);
-  viewport.ty = clamp(viewport.ty, height - marginY - maxY * scale, marginY - minY * scale);
+  viewport.tx = clampOffset(viewport.tx, minX * scale, maxX * scale, width, limits.overscroll);
+  viewport.ty = clampOffset(viewport.ty, minY * scale, maxY * scale, height, limits.overscroll);
+}
+
+/** The offset nearest to `offset` on one axis, for a tree from `min` to `max` in a view of `size`, all in pixels. */
+function clampOffset(offset: number, min: number, max: number, size: number, overscroll: number): number {
+  const slack = size - (max - min);
+  const reach = Math.max(Math.min(size, max - min) * overscroll - slack / 2, slack / 2);
+  const centred = size / 2 - (min + max) / 2;
+
+  return clamp(offset, centred - reach, centred + reach);
 }
 
 /** Hit-test that tries the relocated active ascendancy disc first (translated into the hub), then the main tree. */

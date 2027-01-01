@@ -46,6 +46,11 @@ export function atlasRootKeyFor(tree: string): string {
   return `atlasRoot:${tree}`;
 }
 
+/** The number of a picked option of an Atlas node, from 1. */
+export function atlasOptionKeyFor(number: number): string {
+  return `atlasOption:${number}`;
+}
+
 /** The frame of the Atlas' points counter. */
 export const ATLAS_COUNTER_KEY = 'atlasCounter';
 

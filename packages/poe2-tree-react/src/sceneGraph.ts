@@ -1,12 +1,13 @@
 import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
 import type { ClassAnchor, HubRim, PlacedAtlas, Point, Scene } from '@poe2-toolkit/tree-scene';
-import { BitmapText, Container, Graphics, Text } from 'pixi.js';
+import { BitmapText, Container, Graphics, Mesh, MeshGeometry, Text } from 'pixi.js';
 import { PulseRings } from './pulseRings.js';
+import { railGeometry } from './railGeometry.js';
 import type { RenderResources } from './resources.js';
 import { atlasRailPasses, jewelRadiusSprites, nodeVisual, questRewardVisual, railPasses } from './sceneStyle.js';
 import type { RailPass } from './sceneStyle.js';
-import { ATLAS_COUNTER_KEY, effectKeyFor } from './spriteKeys.js';
-import { atlasSprite, centreSprite, urlSprite } from './textures.js';
+import { arcConnectorKeyFor, ATLAS_COUNTER_KEY, atlasOptionKeyFor, effectKeyFor, lineConnectorKeyFor } from './spriteKeys.js';
+import { atlasSprite, centreSprite, railTexture, urlSprite } from './textures.js';
 import type { TextureContext } from './textures.js';
 import type { CentreSprites, ResolvedTreeColors } from './types.js';
 
@@ -16,6 +17,8 @@ export interface SceneLayers {
   centre: Container;
   effects: Container;
   connections: Graphics;
+  /** The lines drawn by the game's art: an Atlas tree's. */
+  rails: Container<Mesh>;
   nodes: Container;
   /** The jewels' circles: still sprites, over the nodes as in the game. */
   jewelRadii: Container;
@@ -34,6 +37,7 @@ export function createLayers(): SceneLayers {
     centre: new Container(),
     effects: new Container(),
     connections: new Graphics(),
+    rails: new Container<Mesh>(),
     nodes: new Container(),
     jewelRadii: new Container(),
     ascendancy: new Container(),
@@ -47,7 +51,7 @@ export function createLayers(): SceneLayers {
   const overlayGroup = new Container({ isRenderGroup: true });
   overlayGroup.addChild(layers.pulseRings.view, layers.jewelRings.view, layers.overlay);
   layers.labels.visible = false;
-  layers.world.addChild(layers.centre, layers.effects, layers.connections, layers.nodes, layers.jewelRadii, layers.ascendancy, overlayGroup, layers.labels);
+  layers.world.addChild(layers.centre, layers.effects, layers.connections, layers.rails, layers.nodes, layers.jewelRadii, layers.ascendancy, overlayGroup, layers.labels);
 
   return layers;
 }
@@ -75,6 +79,13 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
     layer.removeChildren().forEach((child) => child.destroy());
   }
 
+  for (const rail of layers.rails.removeChildren()) {
+    // A mesh leaves its geometry, and with it the buffers on the graphics card, to its maker.
+    const { geometry } = rail;
+    rail.destroy();
+    geometry.destroy(true);
+  }
+
   layers.connections.clear();
 
   // An Atlas tree has its background where the character's has the hub.
@@ -94,7 +105,10 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
   }
 
   // Ascendancy nodes/edges live far out in world space; they are drawn relocated into the hub only when their disc is active.
-  strokePasses(layers.connections, scene.atlas ? atlasRailPasses(scene.connections) : railPasses(scene.connections, false, colors));
+  strokePasses(
+    layers.connections,
+    scene.atlas ? atlasRailPasses(buildRails(layers.rails, scene.connections, resources, tex)) : railPasses(scene.connections, false, colors),
+  );
 
   for (const node of scene.nodes) {
     if (node.ascendancy) {
@@ -151,6 +165,32 @@ function strokePasses(g: Graphics, passes: readonly RailPass[]): void {
     addConnPaths(g, connections);
     g.stroke({ width, color, cap: 'round', ...(alpha === undefined ? {} : { alpha }) });
   }
+}
+
+/** Draws the lines by the game's art, the lit ones on top, and returns those it has no art of. */
+function buildRails(layer: Container<Mesh>, connections: Scene['connections'], resources: RenderResources | undefined, tex: TextureContext): Scene['connections'] {
+  if (!resources) {
+    return connections;
+  }
+
+  const byKey = new Map<string, Scene['connections']>();
+
+  for (const conn of [...connections].sort((a, b) => Number(a.active) - Number(b.active))) {
+    const key = conn.arc ? arcConnectorKeyFor(conn.arc.orbit, conn.active) : lineConnectorKeyFor(conn.active);
+    byKey.set(key, [...(byKey.get(key) ?? []), conn]);
+  }
+
+  return [...byKey].flatMap(([key, own]) => {
+    const rail = railTexture(resources, key, tex);
+
+    if (!rail) {
+      return own;
+    }
+
+    layer.addChild(new Mesh({ geometry: new MeshGeometry(railGeometry(own, rail.width)), texture: rail.texture }));
+
+    return [];
+  });
 }
 
 /** The counter's numbers, measured on the game's screen: the size of its Fontin SmallCaps in world units, and the colour. */
@@ -230,6 +270,12 @@ function buildNode(layer: Container, node: Scene['nodes'][number], resources: Re
 
   if (!drew) {
     layer.addChild(new Graphics().circle(node.x, node.y, visual.fallback.radius).fill({ color: visual.fallback.color, alpha: visual.fallback.alpha }));
+  }
+
+  const number = node.option && resources ? atlasSprite(resources, atlasOptionKeyFor(node.option.number), node.x, node.y, node.option.size, tex) : null;
+
+  if (number) {
+    layer.addChild(number);
   }
 
   if (visual.jewel) {

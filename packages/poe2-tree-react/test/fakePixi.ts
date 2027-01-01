@@ -142,6 +142,21 @@ export class Sprite extends Container {
   }
 }
 
+export class MeshGeometry {
+  destroy: Mock = vi.fn();
+  constructor(public options: { positions: Float32Array; uvs: Float32Array; indices: Uint32Array }) {}
+}
+
+export class Mesh extends Container {
+  geometry: MeshGeometry;
+  texture: Texture;
+  constructor({ geometry, texture }: { geometry: MeshGeometry; texture: Texture }) {
+    super();
+    this.geometry = geometry;
+    this.texture = texture;
+  }
+}
+
 export class BitmapText extends Container {
   anchor: { set: Mock } = { set: vi.fn() };
   width = 30;
@@ -169,7 +184,7 @@ export class ImageSource {
 
 export class CanvasSource {
   static test = (resource: unknown): boolean => resource instanceof HTMLCanvasElement;
-  constructor(public options: { resource: unknown }) {}
+  constructor(public options: { resource: unknown; autoGenerateMipmaps?: boolean }) {}
 }
 
 export class Rectangle {
