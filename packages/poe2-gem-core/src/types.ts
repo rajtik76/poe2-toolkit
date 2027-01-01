@@ -61,7 +61,8 @@ export interface SkillInstance {
   levelFromCorruption?: number;
   /**
    * The levels the character's modifiers add to the skill ("+3 to Level of all Spell Skills"), or take: the app sums them. The
-   * skill works at them too, and what it requires and its sockets stay those of `level`.
+   * skill works at them too, and what it requires and its sockets stay those of `level`. They change nothing of a skill of
+   * one fixed level ({@link fixedLevel}).
    */
   levelFromGlobalModifiers?: number;
   /**

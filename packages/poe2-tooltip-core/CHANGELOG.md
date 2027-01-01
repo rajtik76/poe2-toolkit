@@ -11,6 +11,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - It depends on `@poe2-toolkit/mod-core` and `@poe2-toolkit/stat-descriptions` in place of `@poe2-toolkit/mod-extractor`,
   `@poe2-toolkit/gem-extractor` and `@poe2-toolkit/ggpk` (#189). Installing it brings no reader of the game's files.
 
+### Fixed
+
+- A gem of one fixed level (Pinnacle of Power) with `levelFromGlobalModifiers`, as Adonia's Ego gives it, was refused (#152). Its
+  tooltip now has the rows "20 Levels from Gem (Max)" and "+3 Levels from Global Modifiers", no "Level" above them, and the
+  values of its own level, as in the game.
+
 ## [6.0.2] - 2027-01-01
 
 ### Changed

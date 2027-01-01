@@ -6,9 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [6.1.0] - Unreleased
 
-### Changed
+### Fixed
 
-- No changes in this package: released with the rest of the toolkit at one version.
+- A skill of one fixed level (Pinnacle of Power) has no level in its row, as in the game (#152): it showed 23 with 3 levels from
+  global modifiers, 20 without. `PanelGem` reads `minLevel` and `maxLevel` for it, which gem-extractor's data has; without
+  them the level shows as before.
 
 ## [6.0.2] - 2027-01-01
 

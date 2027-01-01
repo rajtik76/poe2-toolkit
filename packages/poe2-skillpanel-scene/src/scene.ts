@@ -3,7 +3,7 @@
  * collapsed, each with its icon, name and level, its own socket and its support sockets, and what is drawn in them.
  */
 
-import { characterSupportProblem, supportCapacity, supportProblem } from '@poe2-toolkit/gem-core';
+import { characterSupportProblem, fixedLevel, supportCapacity, supportProblem } from '@poe2-toolkit/gem-core';
 import type { SkillInstance, SkillSlot } from '@poe2-toolkit/gem-core';
 
 import type {
@@ -251,9 +251,9 @@ function emptyRow(data: SkillPanelSceneData, index: number, collapsed: boolean, 
   };
 }
 
-/** The level the skill works at: its own, and what corruption and the character's modifiers change of it. `null` where the app gives none. */
-function levelOf(data: SkillPanelSceneData, { level, levelFromCorruption = 0, levelFromGlobalModifiers = 0 }: SkillInstance, origin: PanelPoint): SceneRow['level'] {
-  if (level === undefined) {
+/** The level the skill works at: its own, and what corruption and the character's modifiers change of it. `null` where the app gives none, and for a skill of one fixed level (Pinnacle of Power), as in the game. */
+function levelOf(data: SkillPanelSceneData, { gem, level, levelFromCorruption = 0, levelFromGlobalModifiers = 0 }: SkillInstance, origin: PanelPoint): SceneRow['level'] {
+  if (level === undefined || fixedLevel(gemOf(data, gem) ?? {}) !== undefined) {
     return null;
   }
 

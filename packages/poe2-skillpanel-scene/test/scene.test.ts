@@ -210,6 +210,14 @@ describe('buildScene', () => {
     expect(level({ levelFromGlobalModifiers: 1, levelFromCorruption: -1 })).toMatchObject({ value: { text: '13' }, changed: false });
   });
 
+  it('shows no level of a skill of one fixed level, as the game on Pinnacle of Power with 3 levels more', () => {
+    const fixed = { ...data, gems: { ...data.gems, Pinnacle: { ...data.gems.Nova!, minLevel: 20, maxLevel: 20 }, Nova: { ...data.gems.Nova!, maxLevel: 20 } } };
+    const level = (gem: string) => buildScene(fixed, [{ skill: { gem, level: 20, levelFromGlobalModifiers: 3, supports: [] } }]).rows[0]!.level;
+
+    expect(level('Pinnacle')).toBeNull();
+    expect(level('Nova')).toMatchObject({ value: { text: '23' } });
+  });
+
   it('shows no level where the app gives none, and marks a support the data lacks', () => {
     const [row] = buildScene(data, [{ skill: { gem: 'Nova', supports: ['Gone'] } }], { character: { level: 1, attributes: { str: 0, dex: 0, int: 0 } } }).rows;
 

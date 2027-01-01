@@ -460,6 +460,14 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Pinnacle of Power with 3 levels from the Adonia\'s Ego that grants it: shown, and nothing else changed (1.0.1.2.3)', () => {
+    const [tags, ...rest] = lines('Pinnacle of Power', { level: 20, quality: 0, advanced: true });
+
+    expect(lines('Pinnacle of Power', { level: 20, levelFromGlobalModifiers: 3, quality: 0, advanced: true })).toEqual([
+      tags, '20 Levels from Gem (Max)', '+3 Levels from Global Modifiers', ...rest,
+    ]);
+  });
+
   it('Time of Need 13, with and without quality: the one gem of 75% and 25%', () => {
     const rows = ['8.8 seconds between Blessings', 'Modifiers to Cooldown Recovery Rate also apply to Blessing frequency', 'Blessing recovers 262 Life and removes Curses and Elemental Ailments', 'Additional Effects From Quality:'];
 

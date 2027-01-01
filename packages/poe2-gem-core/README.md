@@ -105,11 +105,15 @@ The 20 and 20% are the data's (`Gem.maxLevel`, `Gem.maxQuality`). What corruptio
 table: it is the game's (1.0.1.2.2), whose market has no gem above level 21 or 23% and no
 uncorrupted one above 20 or 20%. A gem from before 1.0 can have more. A gem corrupted twice
 goes no further. A gem of one fixed level (`minLevel` and `maxLevel` alike: Pinnacle of Power, 20)
-stays at it: its skill has data for no other.
+stays at it: its skill has data for no other. `fixedLevel(gem)` gives that level, `undefined` for
+any other gem.
 
 The levels the character's modifiers add ("+3 to Level of all Spell Skills") are kept apart in
 `levelFromGlobalModifiers`, summed by the app: the skill works at them too, and neither what it
-requires nor its sockets change ("13 Levels from Gem", "+3 Levels from Global Modifiers").
+requires nor its sockets change ("13 Levels from Gem", "+3 Levels from Global Modifiers"). On a
+skill of one fixed level they change nothing at all: the game shows them in its tooltip, every
+value that of its own level, and no level in the skills window (Pinnacle of Power with an
+Adonia's Ego worn, 1.0.1.2.3).
 
 ## A skill an item or an ascendancy grants
 

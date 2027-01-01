@@ -513,11 +513,13 @@ describe('a gem', () => {
     expect(shown({ level: 3, levelFromGlobalModifiers: 5 }, 'Invalid level')).toEqual(rows({ level: 3 }));
   });
 
-  it('of one fixed level is changed as at that level', () => {
+  it('of one fixed level takes any levels of the global modifiers, whole ones, and none of a corruption', () => {
     const fixed = { gem: gem({ type: 'active', minLevel: 3, maxLevel: 3, maxQuality: 20 }) };
 
-    expect(wrong({ ...fixed, levelFromGlobalModifiers: 1 })).toEqual([]);
-    expect(wrong({ ...fixed, levelFromGlobalModifiers: 2 })).toEqual([past('levelFromGlobalModifiers', 2, -2, 1)]);
+    expect(wrong({ ...fixed, levelFromGlobalModifiers: 7 })).toEqual([]);
+    expect(wrong({ ...fixed, level: 3, levelFromGlobalModifiers: 7 })).toEqual([]);
+    expect(wrong({ ...fixed, levelFromGlobalModifiers: 0.5 })).toEqual([{ severity: 'error', code: 'out-of-range', path: 'levelFromGlobalModifiers', id: 'Gem', value: 0.5 }]);
+    expect(wrong({ ...fixed, levelFromCorruption: 1 })).toEqual([past('levelFromCorruption', 1, 0, 0)]);
   });
 
   it('is held to no limit its data does not say', () => {

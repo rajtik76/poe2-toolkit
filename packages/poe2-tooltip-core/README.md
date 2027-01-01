@@ -169,7 +169,7 @@ them throws.
 
 **A level corruption changed** (`levelFromCorruption`) is written as the game writes it:
 "Level: 17", "18 Levels from Gem", "-1 Level from Corruption". A gem of one fixed
-level (`minLevel` and `maxLevel` alike: Pinnacle of Power) has no such row, and needs no `level` given. Costs and lines are of level
+level (`minLevel` and `maxLevel` alike: Pinnacle of Power) has no "Level" row, and needs no `level` given. Costs and lines are of level
 17, what the gem requires of its own 18.
 
 **Levels from the character's modifiers** (`levelFromGlobalModifiers`: "+3 to Level of all
@@ -177,8 +177,10 @@ Spell Skills") are written the same way: "Level: 16", "13 Levels from Gem", "+3 
 Global Modifiers", the requirement that of 13. The app sums them: the package does not know
 the character. With a corruption's too there is a row for each, the global modifiers' first,
 in the order of the game's texts; the game was not seen with both. A level the skill has no
-data of (a skill gem has 40, a gem of one fixed level that one) is
-[left out](#what-is-wrong-with-the-input). Tooltip data from
+data of (a skill gem has 40) is
+[left out](#what-is-wrong-with-the-input). A gem of one fixed level takes any number of them: the
+game writes "20 Levels from Gem (Max)" and "+3 Levels from Global Modifiers" with no "Level" above,
+and every value stays that of its level. Tooltip data from
 before these rows lacks their texts and throws: extract it again.
 
 Over the level range a number that changes reads `(3-20)`, its dash drawn as

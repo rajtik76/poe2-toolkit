@@ -5,7 +5,7 @@
  * the game's order; the labels and value templates are the game's own (`ClientStrings`).
  */
 
-import { qualityLines } from '@poe2-toolkit/gem-core';
+import { fixedLevel, qualityLines } from '@poe2-toolkit/gem-core';
 import { gameDecimals } from '@poe2-toolkit/stat-descriptions';
 
 import { TOOLTIP_COLOURS } from './colours.js';
@@ -220,11 +220,6 @@ function multiplierRow(level: TooltipSkillLevel | undefined, data: TooltipData):
   return cost !== null ? [labelled(clientString('costMultiplier', data), `${cost}%`, data)] : [];
 }
 
-/** The level of a gem that has one alone above 1 (Pinnacle of Power's 20). */
-function fixedLevel({ minLevel, maxLevel }: TooltipGem): number | undefined {
-  return minLevel === maxLevel ? minLevel : undefined;
-}
-
 /** The levels added to a gem's own, or taken, by what changes them. */
 interface LevelChanges {
   globalModifiers: number;
@@ -251,30 +246,29 @@ function changeRow(change: keyof LevelChanges, levels: number, data: TooltipData
 }
 
 /**
- * "Level: 17", and where something changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. None for a gem
- * of one fixed level, as the game's Pinnacle of Power.
+ * "Level: 17", and where something changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. A gem
+ * of one fixed level has no "Level", as the game's Pinnacle of Power, and the rows under it where something changed it.
  */
 function levelRows(gem: TooltipGem, levels: Ends, level: number | undefined, changes: LevelChanges, data: TooltipData): Line[] {
-  if (fixedLevel(gem) !== undefined) {
-    return [];
-  }
-
+  const fixed = fixedLevel(gem) !== undefined;
   // The order of the game's texts (`ClientStrings`): not seen in the game with both.
   const changed = [...changeRow('globalModifiers', changes.globalModifiers, data), ...changeRow('corruption', changes.corruption, data)];
   const plain = labelled(clientString('level', data), rangeText(levels), data);
 
   if (level === undefined || changed.length === 0) {
-    return [plain];
+    return fixed ? [] : [plain];
   }
 
   const maximum = level === gem.maxLevel;
   const own = level === 1 ? (maximum ? 'levelFromGemMax' : 'levelFromGem') : maximum ? 'levelsFromGemMax' : 'levelsFromGem';
 
+  // Two changes that cancel out leave the number as it was.
+  const changedTo = changes.globalModifiers + changes.corruption === 0
+    ? plain
+    : [...inline(`${clientString('level', data)}: `, TOOLTIP_COLOURS.gemLabel, data), ...inline(rangeText(levels), TOOLTIP_COLOURS.gemStats, data)];
+
   return [
-    // Two changes that cancel out leave the number as it was.
-    changes.globalModifiers + changes.corruption === 0
-      ? plain
-      : [...inline(`${clientString('level', data)}: `, TOOLTIP_COLOURS.gemLabel, data), ...inline(rangeText(levels), TOOLTIP_COLOURS.gemStats, data)],
+    ...(fixed ? [] : [changedTo]),
     inline(clientString(own, data, String(level)), TOOLTIP_COLOURS.gemValue, data),
     ...changed,
   ];
@@ -570,9 +564,9 @@ function drawn({ gem, input, placeholders }: CheckedGem, data: TooltipData): Too
   const attack = gem.tags.includes('Attack');
   const fixed = fixedLevel(gem);
   const level = given ?? fixed;
-  // What the skill works at. The gem requires what its own level does.
+  // What the skill works at: a fixed level stays, whatever is added to it. The gem requires what its own level does.
   const change = levelFromCorruption + levelFromGlobalModifiers;
-  const worksAt = level === undefined ? undefined : level + change;
+  const worksAt = fixed ?? (level === undefined ? undefined : level + change);
 
   const seen = (skill: TooltipSkill): SkillView => withQuality(skill, viewOf(skill, worksAt), { level, quality: percent, advanced });
   const main = scaling ? seen(scaling) : levelView(undefined, worksAt === undefined ? null : [worksAt, worksAt], []);

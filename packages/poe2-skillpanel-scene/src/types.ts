@@ -4,7 +4,7 @@
  * scene it gives.
  */
 
-import type { CoreGem, GemCoreData, SkillInstance, SkillSource, SupportCapacity, SupportCharacter, SupportProblem } from '@poe2-toolkit/gem-core';
+import type { CoreGem, GemCoreData, LimitedGem, SkillInstance, SkillSource, SupportCapacity, SupportCharacter, SupportProblem } from '@poe2-toolkit/gem-core';
 
 /** A place in the window's reference pixels. */
 export interface PanelBox {
@@ -86,7 +86,7 @@ export interface PanelLayout {
 }
 
 /** A gem, as gem-extractor gives it: gem-core's, with its name and its art. */
-export interface PanelGem extends CoreGem {
+export interface PanelGem extends CoreGem, Partial<Pick<LimitedGem, 'minLevel' | 'maxLevel'>> {
   name: string;
   /** The skill's icon, a DDS path. */
   icon: string | null;

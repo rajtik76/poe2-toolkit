@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `fixedLevel(gem)`: the level of a gem that has one alone (Pinnacle of Power, 20) (#152).
 - The rules of gems, until now entries of `@poe2-toolkit/gem-extractor` (#189), unchanged and by the same names: which skills a
   support supports (`canSupport`, `supportPanel`, `panelSkill`, `withSupportTypes`, `typeExpressionMatches`), what it takes of a
   character (`supportRequirement`, `supportBrackets`, `SUPPORT_ATTRIBUTE_POINTS`) and a quality bonus at any quality

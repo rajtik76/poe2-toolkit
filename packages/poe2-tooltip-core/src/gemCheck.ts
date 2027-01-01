@@ -1,6 +1,6 @@
 /** The check of what an app says of a gem: its level and quality, held to the gem's own data. */
 
-import { gemLimits } from '@poe2-toolkit/gem-core';
+import { fixedLevel, gemLimits } from '@poe2-toolkit/gem-core';
 
 import type { GemTooltipInput } from './gemTooltip.js';
 import { own } from './own.js';
@@ -50,14 +50,16 @@ export function checkGem(input: GemTooltipInput): CheckedGem {
     delete kept.levelFromCorruption;
     delete kept.levelFromGlobalModifiers;
   } else {
-    // The levels the skill has data for: past them its rows would be another level's. A level range is not changed.
-    const known = (own(gemData.scaling, id)?.levels ?? []).map((entry) => entry.level);
+    // The levels the skill has data for: past them its rows would be another level's. A level range is not changed, nor what
+    // a skill of one fixed level does.
+    const known = fixedLevel(gem) === undefined ? (own(gemData.scaling, id)?.levels ?? []).map((entry) => entry.level) : [];
     const at = level ?? (minLevel === maxLevel ? minLevel : undefined);
     const has = (changed: number): boolean => at === undefined || !known.includes(at) || known.includes(changed);
     const most = limits.levelFromCorruption;
 
     if (!within(levelFromCorruption, -most, most)) {
-      past('levelFromCorruption', levelFromCorruption, -most, most);
+      // Not -most, which is -0 for none.
+      past('levelFromCorruption', levelFromCorruption, 0 - most, most);
       delete kept.levelFromCorruption;
     }
 
