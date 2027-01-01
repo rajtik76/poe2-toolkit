@@ -125,8 +125,8 @@ const tooltip = buildTooltip({ kind: 'node', id: skill, tree: atlas, allocation 
 ```
 
 One with a choice has its own lines, then "Selected option can be reallocated at any time" and every option in `options`,
-numbered in the game's order. The option of an allocated passive is lit, the first one without a pick; how the game
-marks it was not seen. Not shown yet, which the game has: the line "Applies to Level 75+ Areas", the icon of an item
+numbered in the game's order. An allocated passive has the name of its option ("Divined Blessing: Seeking
+Shrine"), which is lit, the first one without a pick. Not shown yet, which the game has: the line "Applies to Level 75+ Areas", the icon of an item
 before its name in a line, and "Unallocated" at the foot.
 
 ### A gem

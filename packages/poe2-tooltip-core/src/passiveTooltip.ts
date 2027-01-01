@@ -49,13 +49,13 @@ function optionRows(choices: readonly Pick<QuestReward, 'stats' | 'statsMarkup'>
 }
 
 /**
- * An Atlas passive's with a choice: its own lines, then all its options, as the game shows it. The option of an allocated
- * one is lit; how the game marks it was not seen.
+ * An Atlas passive's with a choice: its own lines, then all its options, as the game shows it. An allocated one has
+ * the name of its option ("Divined Blessing: Seeking Shrine"), which is lit.
  */
 function drawnAtlasChoice(node: TooltipNode, { allocation }: PassiveTooltipInput, data: TooltipData): Tooltip {
   const isAllocated = allocation?.allocated.includes(node.skill) ?? false;
   const picked = isAllocated ? chosenVariantOption(node as TreeNode, allocation!.variantChoices, true) : undefined;
-  const tooltip = drawnNode(node, data);
+  const tooltip = drawnNode(picked ? { ...node, nameMarkup: picked.name } : node, data);
   // Tooltip data from before the Atlas lacks the text: the options are then listed without it.
   const hint = hasClientString('reselectOption', data) ? [markupLines(clientString('reselectOption', data), TOOLTIP_COLOURS.optionsHint, data, { italic: true })] : [];
 

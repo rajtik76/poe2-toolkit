@@ -165,6 +165,12 @@ describe('buildTooltip for an Atlas passive with a choice', () => {
     expect(picks({ allocated: [], variantChoices: { 7: 71 } })).toEqual([false, false]);
   });
 
+  it('names an allocated one by its option, its own lines kept', () => {
+    const tooltip = buildTooltip({ kind: 'node', id: 7, tree: atlas, allocation: { allocated: [7], variantChoices: { 7: 71 } } }, DATA);
+
+    expect(tooltip).toMatchObject({ title: [{ text: 'Creed: Dexterity' }], sections: [[[{ text: '20% increased Quantity' }]], expect.anything()] });
+  });
+
   it('lists the options without the hint in tooltip data from before it', () => {
     const strings = { ...DATA.strings };
     delete strings['PassiveSkillMultiSelectionReallocatableNodePopupDescription'];

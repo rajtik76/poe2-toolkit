@@ -9,7 +9,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - A passive of the Atlas tree with a choice (`kind: 'node'`, its `atlasTree` set) lists its options under its own lines, as
-  the game shows it (#188). Extract the tooltip data again for the line over them.
+  the game shows it (#188). An allocated one is named by its option. Extract the tooltip data again for the line over them.
 
 ## [6.1.0] - 2027-01-01
 
