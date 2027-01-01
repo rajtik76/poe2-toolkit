@@ -161,6 +161,13 @@ describe('buildTooltip for a passive whose line names an item', () => {
     ]).toEqual([undefined, undefined, undefined, undefined]);
   });
 
+  it('does not say so of a root, which no allocation lists', () => {
+    const footOf = (root: number): unknown =>
+      buildTooltip({ kind: 'node', id: 8, tree: { nodes: { 8: { ...line, atlasTree: 'Atlas' } }, atlasTrees: [{ root }] }, allocation: { allocated: [] } }, DATA).foot;
+
+    expect([footOf(8), footOf(1)]).toEqual([undefined, [[{ text: 'Unallocated', colour: 'default' }]]]);
+  });
+
   it('has the words alone in tooltip data from before the icons', () => {
     expect(sectionsOf({}, DATA as typeof data)).toEqual([[[{ text: 'Greater/Perfect Ice found', colour: 'magic' }]]]);
   });

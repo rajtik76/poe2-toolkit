@@ -2,7 +2,7 @@ import type { QualityBonus } from '@poe2-toolkit/gem-core';
 import type { AugmentStat, ModRaise } from '@poe2-toolkit/item-core';
 import type { Bone } from '@poe2-toolkit/mod-core';
 import type { StatDescriptions } from '@poe2-toolkit/stat-descriptions';
-import type { AscendancyDef, BuildAllocation, ClassDef, JewelPassive, NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
+import type { AscendancyDef, AtlasTree, BuildAllocation, ClassDef, JewelPassive, NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 import type { TooltipProblem } from './problems.js';
 
 /** What a tier reads of an Abyssal bone: mod-core's `Bone` fits. */
@@ -397,6 +397,8 @@ export interface TooltipTree {
   jewelPassives?: Readonly<Record<number, Pick<JewelPassive, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup'>>>;
   /** The quests' passives, their choices among them. */
   questRewards?: readonly TooltipQuestReward[];
+  /** The trees of the Atlas: a root counts as allocated, though no allocation lists it. */
+  atlasTrees?: readonly Pick<AtlasTree, 'root'>[];
 }
 
 /** A passive or a quest's reward by its skill id, with the tree that has it. */

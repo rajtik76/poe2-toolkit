@@ -129,10 +129,11 @@ export function nodeTooltip(input: PassiveTooltipInput, data: TooltipData): Tool
   const tooltip = node.isMultipleChoiceVariant
     ? drawn({ ...passed, shown: node }, (shown) => drawnAtlasChoice(shown, input, data), data)
     : drawn(passed, drawnNode, data);
-  const { allocation } = input;
+  const { allocation, tree } = input;
+  const isRoot = tree.atlasTrees?.some(({ root }) => root === node.skill) ?? false;
 
   // Without an allocation nobody asked what is allocated; tooltip data from before the line lacks its text.
-  return allocation && !allocation.allocated.includes(node.skill) && hasClientString('unallocated', data)
+  return allocation && !isRoot && !allocation.allocated.includes(node.skill) && hasClientString('unallocated', data)
     ? { ...tooltip, foot: markupLines(clientString('unallocated', data), TOOLTIP_COLOURS.unallocated, data) }
     : tooltip;
 }
