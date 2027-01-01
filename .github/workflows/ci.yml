@@ -41,6 +41,8 @@ jobs:
       - run: npm run check:versions
       # The packages the Explorer's image builds, against what they import: `npm run build` above builds them all.
       - run: npm run check:image
+      # The live patch decoded from nothing with the latest table schema, as the Explorer's deploy does it.
+      - run: npm run check:extract
       # Coverage thresholds live in each package's vitest.config.ts; a package
       # dropping below its floor fails this step.
       - id: coverage
