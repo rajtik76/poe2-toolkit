@@ -457,6 +457,24 @@ describe('assembleItem: a base and its mods', () => {
   });
 });
 
+describe('assembleItem: a corrupted unique', () => {
+  const spectrum = (value: number, more: object = {}): ItemParts => ({ unique: 'Grand Spectrum', picks: { jewel: 'emerald' }, explicits: [mod('SpectrumSpirit', value)], ...more });
+  const range = [{ part: 'explicit', index: 0, id: 'SpectrumSpirit', problem: 'range' }];
+
+  it("takes an explicit's value as far as 78% to 122% of its line's range, here 1 to 3", () => {
+    expect(assembleItem(DATA, spectrum(4, { corrupted: true })).explicits).toEqual([mod('SpectrumSpirit', 4)]);
+    expect(thrown(spectrum(5, { corrupted: true }))).toEqual(range);
+    expect(thrown(spectrum(4))).toEqual(range);
+  });
+
+  it('holds its implicits to their rolls, and a corrupted item that is no unique to all of them', () => {
+    const data = { ...DATA, uniques: [{ unique: 'Grand Spectrum', base: 'Ruby', implicits: [{ id: 'SpectrumLife' }], explicits: [] }] };
+
+    expect(thrown({ unique: 'Grand Spectrum', corrupted: true, implicits: [mod('SpectrumLife', 3)] }, data)).toEqual([{ part: 'implicit', index: 0, id: 'SpectrumLife', problem: 'range' }]);
+    expect(thrown(cuirass({ rarity: 'rare', corrupted: true, explicits: [mod('Life1', 21)] }))).toEqual([{ part: 'explicit', index: 0, id: 'Life1', problem: 'range' }]);
+  });
+});
+
 describe('assembleItem: a sanctified item', () => {
   it("takes each mod's values as far as 78% to 122% of its roll, a negative one's too", () => {
     const data = { ...DATA, mods: { ...DATA.mods, Reduced: affix('Suffix', 'Reduced', 1, -60, -56) } };

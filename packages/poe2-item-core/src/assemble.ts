@@ -166,7 +166,8 @@ export type ItemPartProblem =
   /** A mod given another number of values than it has rolls, or one that is no number. */
   | 'values'
   /**
-   * A value outside its roll (a unique's line's own range where it has one; on a sanctified item, 78% to 122% of it);
+   * A value outside its roll (a unique's line's own range where it has one; on a sanctified item, and for the explicits of a corrupted
+   * unique, 78% to 122% of it);
    * an item level outside 1 to 100.
    */
   | 'range'
@@ -235,13 +236,13 @@ function valuesProblem(values: readonly number[], ranges: readonly (readonly [nu
 }
 
 /**
- * Each roll's range: a unique line's own, else the mod's; on a sanctified item, as far as sanctifying takes it either
- * way (a negative roll's too), rounded out.
+ * Each roll's range: a unique line's own, else the mod's; with `multiplied`, as far as sanctifying takes it either way (a
+ * negative roll's too), rounded out.
  */
-function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, sanctified: boolean): readonly (readonly [number, number])[] {
+function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, multiplied: boolean): readonly (readonly [number, number])[] {
   const ranges = line?.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
 
-  return sanctified ? ranges.map(sanctifiedRange) : ranges;
+  return multiplied ? ranges.map(sanctifiedRange) : ranges;
 }
 
 /** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare, as with a desecrated one. */
@@ -521,7 +522,7 @@ function uniqueMods(
   lines: readonly UniqueModLine[],
   made: readonly ItemMod[],
   given: readonly ItemMod[],
-  sanctified: boolean,
+  multiplied: boolean,
   marked: (kept: readonly ExplicitMod[], mod: ExplicitMod) => ItemPartProblem | null,
   problems: ItemProblem[],
 ): ExplicitMod[] {
@@ -533,7 +534,7 @@ function uniqueMods(
       return kept;
     }
 
-    const problem = line === undefined ? 'not-in-definition' : (marked(kept, mod) ?? valuesProblem(mod.values, rangesFor(rangesOf(data.mods[mod.id]!, line, sanctified), data.mods[mod.id]!, mod.values)));
+    const problem = line === undefined ? 'not-in-definition' : (marked(kept, mod) ?? valuesProblem(mod.values, rangesFor(rangesOf(data.mods[mod.id]!, line, multiplied), data.mods[mod.id]!, mod.values)));
 
     return reported(data, problem === null ? null : { part, index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
   }, []);
@@ -623,8 +624,9 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
   const rules = { rarity: 'unique', corrupted: parts.corrupted === true, crafted: craftedLimit(data, made) } as const;
   const marked = (kept: readonly ExplicitMod[], mod: ExplicitMod) => markProblem(data, base, rules, kept, mod, data.mods[mod.id]!);
   const implicits = uniqueMods(data, 'implicit', lines.implicits, made.implicits ?? [], parts.implicits ?? [], sanctified, (_, mod) => (isMarked(mod) ? 'not-explicit' : null), problems);
+  // A corruption may multiply every explicit mod of a unique as sanctifying does, each by its own number, and no implicit.
   const ofOwn = uniqueMods(
-    data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified,
+    data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified || rules.corrupted,
     marked, problems,
   );
   const explicits = withVaalMods(data, { ...parts, base: definition.base }, ofOwn, marked, problems);
@@ -752,7 +754,7 @@ function withAssembledJewels(data: Assembly, item: ItemInstance, parts: ItemPart
 /**
  * The item the parts make, one the game can have, or an error that says why the parts make none. A unique comes from
  * its definition (`data.uniques`) at its picks, its mods at the values given (each one of its definition's lines,
- * within its range). A base takes the rarity given, else the one its explicits fit; its implicits are the base's own
+ * within its range, or as far past it as a corruption takes an explicit). A base takes the rarity given, else the one its explicits fit; its implicits are the base's own
  * within their rolls, its explicits go on in order, each after those before it by mod-core's rules (a prefix or a
  * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
  * the rarity, its values within its rolls); its quality within `qualityLimit`, of a kind its class takes, `exceptional` where the base can be one,

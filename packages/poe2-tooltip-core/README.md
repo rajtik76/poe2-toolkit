@@ -692,7 +692,8 @@ for a mod or an augment they cannot read.
 A mod's values are held to its rolls, or to the `ranges` given with them. On a
 sanctified item they may be 78% to 122% of the roll, as the game says (item-core's
 `sanctifiedRange`). So may those of a corrupted unique: no text of the game says it,
-but every such value seen on players' items fits. Further out, a value of a unique or a
+but every such value seen on players' items fits (see
+[item-core](../poe2-item-core/README.md#an-item-from-its-parts)). Further out, a value of a unique or a
 corrupted item may still be real, from before the game changed the roll, so it is only
 a warning. A passive's skill id is no amount and is not held to a roll. The quality is
 held to item-core's `qualityLimitOf`, by the base's `maxQuality` and `qualityCap`

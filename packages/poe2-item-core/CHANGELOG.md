@@ -11,6 +11,12 @@ follow [Semantic Versioning](https://semver.org/).
 - It depends on `@poe2-toolkit/mod-core` in place of `@poe2-toolkit/mod-extractor` (#189). Installing it brings no reader of
   the game's files (`@poe2-toolkit/ggpk`, `pathofexile-dat`).
 
+### Fixed
+
+- `assembleItem` refused a corrupted unique whose explicit mods have values outside their rolls (`range`), which the game has
+  (#156): they may now be 78% to 122% of the roll, a fixed value too, as on a sanctified item. Its implicits, and a corrupted
+  item that is no unique, are held to their rolls as before.
+
 ## [6.0.2] - 2027-01-01
 
 ### Changed

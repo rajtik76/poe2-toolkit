@@ -430,7 +430,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   `picks` (part `pick`, `unknown`, for an option it does not offer); a definition that does not
   fit the data is a `definition` problem. Its mods are its definition's, at the
   values given (the top of the line's range where none is), each one of its
-  lines (`not-in-definition`) within its range; a `base` other than its
+  lines (`not-in-definition`) within its range; on a `corrupted` one an explicit's value may be 78% to
+  122% of it (below); a `base` other than its
   definition's is `unique-base`, a rarity other than `unique` `not-on-base`.
 - **A Vaal unique modifier** (mod-core's `isVaalUnique`) is one a Vaal Cultivation Orb puts on a unique:
   "Replaces up to 2 modifiers on a Corrupted Vaal Unique". It goes on a unique of the `Vaal` (the `id` of
@@ -468,6 +469,11 @@ Every part is read before it throws, so `problems` names them all, in order:
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier". `sanctifiedRange([min, max])`
   gives how far that takes a roll.
+- **A corrupted unique** may have its explicit mods multiplied the same way, a fixed value too: a Meginord's
+  Girdle with "83% increased Flask Charges gained" in place of 100% and "Gain 35 Rage" of a roll of 5 to 30. No text
+  of the game says so; it is what players' items have (1.0.1.2.3). On such an item every fixed value
+  differs, each by its own number, its implicits are within their rolls, and none seen had an enchantment of a
+  corruption, so it looks like one outcome of a corruption beside that one. Only the values are checked.
 - **Marks**: one `crafted` mod, a second with Astrid's Creativity in a socket (`limit`: `craftedLimit`); a `fractured` one not on
   a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
   number of them (a Holy Longsword on the market has five); a Bloodforged mod ("of Blood") is always

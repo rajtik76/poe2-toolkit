@@ -512,6 +512,18 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(texts.find(({ Id }) => Id === 'ExceptionalItem')?.Definition).toContain('[Quality] over maximum or an additional [Augment] Socket');
   });
 
+  it("takes a corrupted unique's values past their rolls, as the game gives them on a player's Meginord's Girdle (1.0.1.2.3)", () => {
+    const belt = 'Metadata/Items/Belts/FourBelt1';
+    const explicits = ['UniqueColdResist12', 'UniqueReducedFlaskChargesUsed2', 'UniqueIncreasedFlaskChargesGained1', 'UniqueGenerateRageOnLifeFlaskEndedIfEnoughStrength1'];
+    const uniques: UniqueDefinition[] = [{ unique: "Meginord's Girdle", base: belt, explicits: explicits.map((id) => ({ id })) }];
+    // "+41% to Cold Resistance", "52% increased Flask Charges used", "83% increased Flask Charges gained", "Gain 35 Rage ...".
+    const rolled = [41, 52, 83, 35].map((value, i) => ({ id: explicits[i]!, values: [value] }));
+    const parts = { unique: "Meginord's Girdle", itemLevel: 80, explicits: rolled };
+
+    expect(assembleItem({ ...data, uniques }, { ...parts, corrupted: true })).toMatchObject({ corrupted: true, explicits: rolled });
+    expect(() => assembleItem({ ...data, uniques }, parts)).toThrow(/UniqueReducedFlaskChargesUsed2.*range/);
+  });
+
   it("takes a sanctified item's values as the game's keyword says: 78% to 122% of each mod's roll", () => {
     const keywords = JSON.parse(readFileSync(join(TABLES_DIR, 'KeywordPopups.json'), 'utf8')) as { Id?: string; Definition?: string }[];
 
