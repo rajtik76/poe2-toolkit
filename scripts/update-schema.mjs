@@ -49,7 +49,8 @@ try {
   const compared = setup(`The live patch blessed with the build of ${dated(from)}`, '--bless');
 
   await latest.keep();
-  taken = setup(`The live patch with the build of ${dated(to)}`, ...(compared ? [] : ['--bless'])) && run('The suites', 'npm', 'test');
+  // Without --redecode the extract decoded with the old build is taken as it is: same patch, same columns.
+  taken = setup(`The live patch with the build of ${dated(to)}`, '--redecode', ...(compared ? [] : ['--bless'])) && run('The suites', 'npm', 'test');
 
   if (taken && !compared) {
     console.warn('\nWARNING: the build shipped so far does not read the live patch, so nothing was compared with its output.');
