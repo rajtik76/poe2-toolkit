@@ -273,7 +273,8 @@ function AtlasTree({ atlas, tree, resources }: { atlas: TreeData; tree: string; 
 - **`atlasBackground`** is the URL of the tree's background, drawn once it has loaded.
 - **`atlasFont`** is the CSS font family of the counter's numbers, `serif` without it. The game's is Fontin SmallCaps (the size
   and the colour are measured with it). Its files are licensed, so declare it on your page and pass
-  `"'Fontin SmallCaps', serif"`, as for [tooltip-react](../poe2-tooltip-react); the counter is drawn again once it has loaded.
+  `"'Fontin SmallCaps', serif"`, as for [tooltip-react](../poe2-tooltip-react); the numbers are drawn once it has loaded, in the
+  fallback when it cannot be.
 - **Another tree** in the scene is framed anew; another allocation of the same one keeps the view.
 - The canvas is transparent where nothing is drawn. The stone the game has behind every tree is tree-extractor's `tile`:
   set it as the CSS background of the wrapper through `style`.

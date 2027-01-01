@@ -9,12 +9,14 @@ export interface TextureContext {
   textures: Map<string, Texture>;
   sources: Map<string, TextureSource>;
   images: Map<string, HTMLImageElement>;
+  /** Font families done loading, or given up: text is drawn only in these. */
+  fonts: Set<string>;
   /** Atlases of a kind Pixi cannot draw, each reported once. */
   unsupported: Set<string>;
 }
 
 export function createTextureContext(): TextureContext {
-  return { textures: new Map(), sources: new Map(), images: new Map(), unsupported: new Set() };
+  return { textures: new Map(), sources: new Map(), images: new Map(), fonts: new Set(), unsupported: new Set() };
 }
 
 /** Starts loading `url` and hands the image to `onLoad` once it has. */
@@ -61,10 +63,27 @@ export function loadImages(tex: TextureContext, urls: Iterable<string>, onLoaded
   }
 }
 
-/** Loads a web font the page declares and calls `onLoaded` once it can be drawn with; at once for one it has. */
-export function loadFont(family: string, onLoaded: () => void): void {
-  // jsdom has no font set. A family the page does not declare resolves too, and draws as its fallback.
-  void (document as Partial<Document>).fonts?.load(`16px ${family}`).then(onLoaded, () => undefined);
+/**
+ * Loads a web font the page declares into `tex.fonts` and calls `onLoaded` once it can be drawn with. One that fails to load is
+ * drawn as its fallback, as is one the page does not declare.
+ */
+export function loadFont(tex: TextureContext, family: string, onLoaded: () => void): void {
+  if (tex.fonts.has(family)) {
+    return;
+  }
+
+  const settle = (): void => {
+    tex.fonts.add(family);
+    onLoaded();
+  };
+  // jsdom has no font set.
+  const fonts = (document as Partial<Document>).fonts;
+
+  if (fonts) {
+    void fonts.load(`16px ${family}`).then(settle, settle);
+  } else {
+    settle();
+  }
 }
 
 /** The texture source of a picture, made by `make` the first time `id` is asked for. */

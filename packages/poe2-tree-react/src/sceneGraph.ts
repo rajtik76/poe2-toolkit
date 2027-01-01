@@ -156,7 +156,7 @@ function strokePasses(g: Graphics, passes: readonly RailPass[]): void {
 /** The counter's numbers, measured on the game's screen: the size of its Fontin SmallCaps in world units, and the colour. */
 const COUNTER_TEXT = { fontSize: 61, fill: 0xdcdacf };
 
-/** The background of an Atlas tree once its image has loaded, and its points counter: the numbers alone without the art. */
+/** The background of an Atlas tree once its image has loaded, and its points counter once its font has: the numbers alone without the art. */
 function buildAtlasScreen(
   layer: Container,
   { background, counter }: PlacedAtlas,
@@ -165,16 +165,22 @@ function buildAtlasScreen(
   resources: RenderResources | undefined,
   tex: TextureContext,
 ): { portraitDrawn: boolean } {
-  // No BitmapText: it keeps the glyphs of the face it first drew, which a web font still loading is not.
-  const label = new Text({ text: `${counter.used}/${counter.max}`, style: { ...COUNTER_TEXT, fontFamily } });
-  label.anchor.set(0.5);
-  label.position.set(counter.x, counter.y);
-
   const art = [
     url ? urlSprite(url, background.x, background.y, background.size, tex) : null,
     resources ? atlasSprite(resources, ATLAS_COUNTER_KEY, counter.x, counter.y, counter.width, tex, counter.height) : null,
   ].filter((sprite) => sprite !== null);
-  layer.addChild(...art, label);
+
+  if (art.length > 0) {
+    layer.addChild(...art);
+  }
+
+  // Pixi keeps a text's measures by its font's name: drawn before the font has loaded, it would keep the fallback's.
+  if (tex.fonts.has(fontFamily)) {
+    const label = new Text({ text: `${counter.used}/${counter.max}`, style: { ...COUNTER_TEXT, fontFamily } });
+    label.anchor.set(0.5);
+    label.position.set(counter.x, counter.y);
+    layer.addChild(label);
+  }
 
   return { portraitDrawn: false };
 }

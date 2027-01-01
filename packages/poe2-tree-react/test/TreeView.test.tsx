@@ -170,7 +170,7 @@ describe('TreeView Pixi lifecycle', () => {
 });
 
 describe('TreeView on an Atlas tree', () => {
-  it('draws the counter in a serif face, and again in the one the page declares once it has loaded', async () => {
+  it('draws the counter in a serif face, or in the one the page declares, once it has loaded', async () => {
     const load = vi.fn().mockResolvedValue([]);
     Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
     const atlas = { id: 'Breach', background: { x: 0, y: 0, size: 2700 }, counter: { x: 0, y: 250, width: 498, height: 127, used: 0, max: 32 } };

@@ -28,7 +28,7 @@ function atlasScene(over: Partial<Scene> = {}): Scene {
 const frame = { atlas: 'a', x: 0, y: 0, w: 8, h: 8 };
 const resources = { manifest: { frames: { atlasCounter: frame, 'atlasRoot:Breach': frame } }, atlases: { a: document.createElement('canvas') } };
 
-function build(scene: Scene, over: { atlasBackground?: string; art?: boolean } = {}, tex = createTextureContext()): ReturnType<typeof createLayers> {
+function build(scene: Scene, over: { atlasBackground?: string; art?: boolean } = {}, tex = readyContext()): ReturnType<typeof createLayers> {
   const layers = createLayers();
   buildScene(layers, {
     scene, resources: over.art ? resources : undefined, centreSprites: undefined, atlasBackground: over.atlasBackground, atlasFont: 'Fontin',
@@ -44,6 +44,14 @@ beforeEach(() => {
   sprites.length = 0;
 });
 
+/** A context whose counter font has loaded. */
+function readyContext(): ReturnType<typeof createTextureContext> {
+  const tex = createTextureContext();
+  tex.fonts.add('Fontin');
+
+  return tex;
+}
+
 describe('a scene of an Atlas tree', () => {
   it('draws the points counter in place of the hub, the numbers alone without the art', () => {
     const drawn = children(build(atlasScene()).centre);
@@ -53,7 +61,7 @@ describe('a scene of an Atlas tree', () => {
   });
 
   it('draws the background once it has loaded, under the counter', () => {
-    const tex = createTextureContext();
+    const tex = readyContext();
     tex.images.set('/breach.png', new Image());
 
     const drawn = children(build(atlasScene(), { atlasBackground: '/breach.png', art: true }, tex).centre);
@@ -64,20 +72,30 @@ describe('a scene of an Atlas tree', () => {
     expect(children(build(atlasScene(), { atlasBackground: '/not-yet.png', art: true }).centre)).toHaveLength(2);
   });
 
-  it('waits for the font the page declares, and does without where there is no font set', async () => {
+  it('waits for the font before it draws the numbers, whose measures Pixi would keep from the fallback', () => {
+    expect(children(build(atlasScene(), {}, createTextureContext()).centre)).toEqual([]);
+    expect(children(build(atlasScene(), { art: true }, createTextureContext()).centre)).toHaveLength(1);
+  });
+
+  it('loads a font once, and takes the fallback for one that fails or where there is no font set', async () => {
     const loaded = vi.fn();
-    loadFont('Fontin', loaded);
+    const tex = createTextureContext();
+    loadFont(tex, 'Arial', loaded);
+    expect([...tex.fonts]).toEqual(['Arial']);
 
     const load = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('offline'));
     Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
-    loadFont("'Fontin SmallCaps', serif", loaded);
-    loadFont('Fontin', loaded);
+    loadFont(tex, "'Fontin SmallCaps', serif", loaded);
+    loadFont(tex, 'Fontin', loaded);
+    expect(tex.fonts.size).toBe(1);
     await Promise.resolve();
     await Promise.resolve();
+    loadFont(tex, 'Fontin', loaded);
     Reflect.deleteProperty(document, 'fonts');
 
     expect(load.mock.calls).toEqual([["16px 'Fontin SmallCaps', serif"], ['16px Fontin']]);
-    expect(loaded).toHaveBeenCalledTimes(1);
+    expect([...tex.fonts]).toEqual(['Arial', "'Fontin SmallCaps', serif", 'Fontin']);
+    expect(loaded).toHaveBeenCalledTimes(3);
   });
 
   it('asks for the background of an Atlas scene alone', () => {
@@ -134,5 +152,12 @@ describe('a scene of an Atlas tree', () => {
     show(abyss);
     view.frame(800, 600);
     expect(view.viewport).toEqual(centreViewport(abyss, 800, 600));
+
+    // Switched while hidden: framed once the host has its size back.
+    show(breach);
+    view.frame(0, 0);
+    expect(view.viewport).toEqual(centreViewport(abyss, 800, 600));
+    view.resize(800, 600);
+    expect(view.viewport).toEqual(centreViewport(breach, 800, 600));
   });
 });

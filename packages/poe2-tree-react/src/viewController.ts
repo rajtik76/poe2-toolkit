@@ -103,9 +103,9 @@ export class ViewController {
     }
   }
 
-  /** Keeps the view inside the resized host, or centres the tree on the first size. */
+  /** Keeps the view inside the resized host, or centres the tree: on the first size, and for another one shown while the host had none. */
   resize(width: number, height: number): void {
-    if (this.viewport) {
+    if (this.viewport && this.framed === this.options.scene.atlas?.id) {
       clampViewport(this.viewport, this.options.scene, width, height, this.options.limits);
     } else {
       this.frame(width, height);

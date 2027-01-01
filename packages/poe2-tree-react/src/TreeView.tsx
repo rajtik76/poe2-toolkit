@@ -371,9 +371,9 @@ export function TreeView({
 
   useEffect(() => {
     if (drawsText) {
-      loadFont(atlasFont, () => rebuildRef.current());
+      loadFont(tex, atlasFont, () => rebuildRef.current());
     }
-  }, [drawsText, atlasFont]);
+  }, [tex, drawsText, atlasFont]);
 
   // The observer reports once on `observe`, so a new scene is clamped to as well.
   useEffect(() => {
