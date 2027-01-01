@@ -350,6 +350,9 @@ describe('mods sheet', () => {
     expect(stage(await open('&mod=Magnitudes', files))).toContain('Raises the item\'s other mods · {"tags":["resistance"],"implicits":false,"explicits":true} (raises)');
     expect(stage(await open('&mod=Magnitudes', files))).toContain('Written in its unit {"divisor":100} · unit');
     expect(stage(desecrated)).not.toContain('Written in its unit');
+    expect(stage(desecrated)).not.toContain('stands for a name');
+    mods.Legacy = { ...mods.IncreasedMana1, rolls: [{ stat: 'legacy', min: 1, max: 14, displayMin: 1, displayMax: 14, named: true }] };
+    expect(stage(await open('&mod=Legacy', files))).toContain('Its value stands for a name, no amount · legacy (named)');
     mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }, { gem: 'Metadata/Items/Gem/SkillGemPinnacleOfPower', name: 'Pinnacle of Power', icon: null, minLevel: 20, maxLevel: 20 }] };
     expect(stage(await open('&mod=Herald', files))).toContain(
       'Grants Skill · Herald of Ash (Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh, level 1 to 20), Pinnacle of Power (Metadata/Items/Gem/SkillGemPinnacleOfPower, level 20) (grantedSkills)',
@@ -365,6 +368,7 @@ describe('mods sheet', () => {
     expect(code).toContain('mod.liquidEmotionBases');
     expect(code).toContain('mod.grantedSkills');
     expect(code).toContain('roll.raises');
+    expect(code).toContain('roll.named');
     expect(code).toContain('roll.unit');
   });
 

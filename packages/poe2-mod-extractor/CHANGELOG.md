@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [6.1.0] - Unreleased
 
+### Added
+
+- `ModRoll.named`: `true` where the value stands for a name (Mageblood's legacy, a Flesh Crucible's keystone, an affinity of
+  Pale Sovereign's Demand, the skill of a Prism of Belief), no amount. A passive's skill id stays `passive`.
+
 ### Deprecated
 
 - The entries `/rolls` and `/values` (#189): import from `@poe2-toolkit/mod-core`, where the code now is, by the same names.

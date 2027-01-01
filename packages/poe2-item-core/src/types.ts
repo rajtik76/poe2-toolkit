@@ -89,6 +89,8 @@ export interface CoreMod {
     min: number;
     max: number;
     passive?: true;
+    /** The value stands for another name (mod-extractor's): Mageblood's legacy. No amount, so nothing multiplies it. */
+    named?: true;
     /** `false` for a value the game never scales: nothing raises it. */
     scalable?: false;
     /** The other mods of the item its value raises, in percent. */

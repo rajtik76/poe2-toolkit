@@ -13,7 +13,7 @@ import { corruptsAnother, enchantLimits } from './enchants.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, putJewel, withJewelSockets } from './jewels.js';
 import { affixLimits, craftedLimit, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
-import { sanctifiedRange } from './ranges.js';
+import { rangesOf } from './ranges.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
@@ -235,16 +235,6 @@ function valuesProblem(values: readonly number[], ranges: readonly (readonly [nu
   }
 
   return values.every((value, roll) => value >= ranges[roll]![0] && value <= ranges[roll]![1]) ? null : 'range';
-}
-
-/**
- * Each roll's range: a unique line's own, else the mod's; with `multiplied`, as far as sanctifying takes it either way (a
- * negative roll's too), rounded out.
- */
-function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, multiplied: boolean): readonly (readonly [number, number])[] {
-  const ranges = line?.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
-
-  return multiplied ? ranges.map(sanctifiedRange) : ranges;
 }
 
 /** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare, as with a desecrated one. */

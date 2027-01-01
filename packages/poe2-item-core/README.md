@@ -468,12 +468,14 @@ Every part is read before it throws, so `problems` names them all, in order:
   122% of its roll (rounded out, a negative roll's either way): the game's own
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier". `sanctifiedRange([min, max])`
-  gives how far that takes a roll.
+  gives how far that takes a roll. A value that stands for a name or a passive (mod-extractor's `named`, `passive`:
+  Mageblood's legacy) is no amount and keeps its roll: `multipliedRange(roll, range)` is the range by that rule.
 - **A corrupted unique** may have its explicit mods multiplied the same way, a fixed value too: a Meginord's
   Girdle with "83% increased Flask Charges gained" in place of 100% and "Gain 35 Rage" of a roll of 5 to 30. No text
   of the game says so; it is what players' items have (1.0.1.2.3). On such an item every fixed value
   differs, each by its own number, its implicits are within their rolls, and none seen had an enchantment of a
-  corruption, so it looks like one outcome of a corruption beside that one. Only the values are checked.
+  corruption, so it looks like one outcome of a corruption beside that one. Only the values are checked,
+  by `uniqueModProblems` the same.
 - **Marks**: one `crafted` mod, a second with Astrid's Creativity in a socket (`limit`: `craftedLimit`); a `fractured` one not on
   a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`); none both `crafted` and
   desecrated (`not-craftable`: no text of the game says so, but each is put on as a mod of its own, and a search of
@@ -831,7 +833,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   (`unknown-variant`).
 - `uniqueModProblems(data, item)` checks a unique item's mods against its
   definition at its `picks`: a mod it does not give (`not-in-definition`), a
-  value outside its line's range (`out-of-range`), a mod it gives the item
+  value outside its line's range (`out-of-range`; an explicit's on a `corrupted` item may be 78% to
+  122% of it, as in `assembleItem`), a mod it gives the item
   lacks (`missing`); `no-definition` for an item without one. A Vaal unique modifier may stand in the place of
   one it gives, by the rules of `assembleItem` (`not-corrupted`, `duplicate`, `limit`); one that breaks them replaced
   none, so the modifier the item lacks is `missing` too. An item without
@@ -857,7 +860,7 @@ are there,
 `assembleItem` and `itemDefinition` the mods' `transformedFrom`, `assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`, and `itemStats` reads its `radiusPassives`, `generationType` and `tagIds`,
-and of each roll `raises`, `scalable` and `passive`; `CoreAugment` needs `slotClasses`, `slotFlags`,
+and of each roll `raises`, `scalable` and `passive`, and what checks values its `named`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on), its `type` where an item's mods
 let in one kind, and its `itemTags` where it gives the item tags

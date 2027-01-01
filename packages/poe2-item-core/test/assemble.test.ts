@@ -470,9 +470,26 @@ describe('assembleItem: a corrupted unique', () => {
     expect(thrown(spectrum(4))).toEqual(range);
   });
 
+  it('holds a value that stands for a name to its roll', () => {
+    const named = { ...DATA.mods.SpectrumSpirit!, rolls: [{ ...DATA.mods.SpectrumSpirit!.rolls[0]!, named: true as const }] };
+    const data = { ...DATA, mods: { ...DATA.mods, SpectrumSpirit: named } };
+
+    expect(assembleItem(data, spectrum(3, { corrupted: true })).explicits).toEqual([mod('SpectrumSpirit', 3)]);
+    expect([0, 4].map((value) => thrown(spectrum(value, { corrupted: true }), data))).toEqual([range, range]);
+  });
+
+  it('has no problem in uniqueModProblems that it has not here', () => {
+    const made = assembleItem(DATA, spectrum(4, { corrupted: true }));
+
+    expect(uniqueModProblems(DATA, made)).toEqual([]);
+    expect(uniqueModProblems(DATA, { ...made, explicits: [mod('SpectrumSpirit', 5)] })).toEqual([{ mod: 'SpectrumSpirit', problem: 'out-of-range', roll: 0 }]);
+    expect(uniqueModProblems(DATA, { ...made, corrupted: false })).toEqual([{ mod: 'SpectrumSpirit', problem: 'out-of-range', roll: 0 }]);
+  });
+
   it('holds its implicits to their rolls, and a corrupted item that is no unique to all of them', () => {
     const data = { ...DATA, uniques: [{ unique: 'Grand Spectrum', base: 'Ruby', implicits: [{ id: 'SpectrumLife' }], explicits: [] }] };
 
+    expect(uniqueModProblems(data, { base: 'Ruby', rarity: 'unique', unique: 'Grand Spectrum', sockets: [], corrupted: true, implicits: [mod('SpectrumLife', 3)] })).toEqual([{ mod: 'SpectrumLife', problem: 'out-of-range', roll: 0 }]);
     expect(thrown({ unique: 'Grand Spectrum', corrupted: true, implicits: [mod('SpectrumLife', 3)] }, data)).toEqual([{ part: 'implicit', index: 0, id: 'SpectrumLife', problem: 'range' }]);
     expect(thrown(cuirass({ rarity: 'rare', corrupted: true, explicits: [mod('Life1', 21)] }))).toEqual([{ part: 'explicit', index: 0, id: 'Life1', problem: 'range' }]);
   });

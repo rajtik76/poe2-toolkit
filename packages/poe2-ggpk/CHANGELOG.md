@@ -10,6 +10,7 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 - The package ships the dat-schema build its release was tested with, `schema/schema.json` (#187): the build of 2027-01-01
   09:52 UTC.
+- `isNamedStat`, from `@poe2-toolkit/stat-descriptions`: whether a line writes a name in place of a stat's value.
 
 ### Changed
 

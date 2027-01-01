@@ -695,7 +695,8 @@ sanctified item they may be 78% to 122% of the roll, as the game says (item-core
 but every such value seen on players' items fits (see
 [item-core](../poe2-item-core/README.md#an-item-from-its-parts)). Further out, a value of a unique or a
 corrupted item may still be real, from before the game changed the roll, so it is only
-a warning. A passive's skill id is no amount and is not held to a roll. The quality is
+a warning. A passive's skill id is no amount and is not held to a roll; a value that stands for another
+name (`named`) may be any the descriptions have a name of, and is never multiplied. The quality is
 held to item-core's `qualityLimitOf`, by the base's `maxQuality` and `qualityCap`
 (item-extractor's), the item's mods and its augments; without the two on the item, to
 no limit. How far a gem goes is gem-core's `gemLimits`. Whether an augment goes in the item's

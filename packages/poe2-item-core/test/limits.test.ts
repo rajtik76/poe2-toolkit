@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { affixLimits, augmentEffect, augmentStats, qualityLimit, qualityLimitOf, raisedStats, sanctifiedRange, socketLimit, withQuality } from '../src/index.js';
+import { affixLimits, augmentEffect, augmentStats, multipliedRange, qualityLimit, qualityLimitOf, raisedStats, sanctifiedRange, socketLimit, withQuality } from '../src/index.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
 
 const base = (extra: Partial<CoreBase>): CoreBase => ({ name: 'Base', itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
@@ -153,6 +153,14 @@ describe('sanctifiedRange', () => {
     expect(sanctifiedRange([10, 20])).toEqual([7, 25]);
     expect(sanctifiedRange([-20, -10])).toEqual([-25, -7]);
     expect(sanctifiedRange([100, 100])).toEqual([78, 122]);
+  });
+});
+
+describe('multipliedRange', () => {
+  it("is sanctifying's for an amount, and the range itself for a value that stands for a name or a passive", () => {
+    expect(multipliedRange({}, [1, 14])).toEqual([0, 18]);
+    expect(multipliedRange({ named: true }, [1, 14])).toEqual([1, 14]);
+    expect(multipliedRange({ passive: true }, [33979, 33979])).toEqual([33979, 33979]);
   });
 });
 

@@ -361,7 +361,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      shows whether it is desecrated (`desecrated`) or Bloodforged (`bloodforged`), and the item classes an
      essence puts it on (`essenceItemClasses`), the jewels a Liquid Emotion does
      (`liquidEmotionBases`), the skills it grants (`grantedSkills`), which other mods of its
-     item a roll raises (`raises`), its lines over its range
+     item a roll raises (`raises`), whether a roll's value stands for a name (`named`), its lines over its range
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
      its line shows it (`displayMin`, `displayMax`) and the unit it writes it in (`unit`), a value for each roll (the
      top of its range until set)

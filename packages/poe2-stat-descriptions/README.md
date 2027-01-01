@@ -85,6 +85,9 @@ reads them:
   `selectBy`: a gem's quality bonus is worded by its own value ("+0(0-1) Targets").
 - **`isPassiveStat(index, statId)`** says whether a line writes the stat's value as
   a passive (`passive_hash`): the value is a passive's skill id.
+- **`isNamedStat(index, statId)`** says whether a line writes a name in place of the
+  stat's value (Mageblood's legacy, a skill, a passive): the value is a number of
+  something, no amount.
 - **`blockStats(index, statId)`** gives the stats one block renders together,
   so a caller can render a stat with the others its line needs.
 - **A two-line stat** has a literal `\n` in its template; the rendered line has

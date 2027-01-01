@@ -74,6 +74,17 @@ function Raises({ mod }: { mod: Mod }) {
   );
 }
 
+/** The rolls whose value stands for a name, one line per roll. */
+function Named({ mod }: { mod: Mod }) {
+  return mod.rolls.map(({ stat, named }) =>
+    named === undefined ? null : (
+      <p key={stat} className="caption">
+        {`Its value stands for a name, no amount · ${stat} (named)`}
+      </p>
+    ),
+  );
+}
+
 /** The picked mod: its lines over its range, a value for each roll and its lines there, and on a base its weight and tier. */
 export function ModCard({ id, mod, pick, values, lines, itemLines, bases, onBase, onChange, kit }: ModCardProps) {
   return (
@@ -99,6 +110,7 @@ export function ModCard({ id, mod, pick, values, lines, itemLines, bases, onBase
         )}
         <Sources mod={mod} />
         <Raises mod={mod} />
+        <Named mod={mod} />
         <p className="caption">Over its range · renderRange</p>
         <Lines markup={lines.rangeMarkup} plain={lines.range} kit={kit} />
         {mod.rolls.length > 0 && (

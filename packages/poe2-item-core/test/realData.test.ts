@@ -522,6 +522,25 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(assembleItem({ ...data, uniques }, { ...parts, corrupted: true })).toMatchObject({ corrupted: true, explicits: rolled });
     expect(() => assembleItem({ ...data, uniques }, parts)).toThrow(/UniqueReducedFlaskChargesUsed2.*range/);
+    expect(uniqueModProblems({ ...data, uniques }, assembleItem({ ...data, uniques }, { ...parts, corrupted: true }))).toEqual([]);
+  });
+
+  it("holds a corrupted Mageblood to the fourteen legacies there are, and a Flesh Crucible to its keystones", () => {
+    const belt = 'Metadata/Items/Belts/FourBelt1';
+    const problem = (id: string, value: number): string | null => {
+      try {
+        assembleItem({ ...data, uniques: [{ unique: 'Mageblood', base: belt, explicits: [{ id }] }] }, { unique: 'Mageblood', corrupted: true, explicits: [{ id, values: [value] }] });
+      } catch (error) {
+        return (error as Error).message;
+      }
+
+      return null;
+    };
+
+    expect([1, 14].map((value) => problem('UniqueMagesLegacy01', value))).toEqual([null, null]);
+    expect([0, 15, 18].map((value) => problem('UniqueMagesLegacy01', value))).toEqual(Array(3).fill(expect.stringContaining('range')));
+    expect(problem('UniqueRandomKeystoneFromTable1', 38)).toBeNull();
+    expect(problem('UniqueRandomKeystoneFromTable1', 39)).toContain('range');
   });
 
   it("takes a sanctified item's values as the game's keyword says: 78% to 122% of each mod's roll", () => {

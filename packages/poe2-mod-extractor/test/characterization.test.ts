@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import { buildStatIndex, createCdnSource, inUnit, MOD_DOMAINS, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, createCdnSource, inUnit, MOD_DOMAINS, schemaEnum, statIndexOf, statValueNames, unknownHandlers } from '@poe2-toolkit/ggpk';
 import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { addableMods, AFFIX_LIMITS, checkModSources, gameTier, MOD_COUNTS, modLadders, stonefistSources } from '@poe2-toolkit/mod-core';
 import type { AffixRarity, Bone } from '@poe2-toolkit/mod-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildBones } from '../src/buildBones';
-import { buildMods, MOD_GENERATION_TYPES } from '../src/buildMods';
+import { buildModDescriptions, buildMods, MOD_GENERATION_TYPES } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -61,9 +61,22 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every mod exactly', () => {
+    // `named` is newer than the golden data: compared on its own below.
+    const old = (mods: ModData, id: string) => ({ ...mods[id]!, rolls: mods[id]!.rolls.map((roll) => ({ ...roll, named: undefined })) });
+
     // Compared mod by mod, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
-    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(built[id], golden[id]))).toEqual([]);
+    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(old(built, id), old(golden, id)))).toEqual([]);
+  });
+
+  it('marks as named every value the descriptions have names of', async () => {
+    const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
+    const rolls = Object.values(built).flatMap((mod) => mod.rolls);
+    const index = statIndexOf(await buildModDescriptions(source, built));
+    const marked = new Set(rolls.filter(({ named }) => named).map(({ stat }) => stat));
+
+    expect(rolls.filter(({ stat, named }) => statValueNames(index, stat) !== null && !named)).toEqual([]);
+    expect([...marked]).toEqual(expect.arrayContaining(['local_unique_mages_legacy_1', 'local_vivisection_random_keystone_index', 'unique_jewel_conquerors_demand_lesser_affinity_selection']));
   });
 
   it("pairs the modifiers of Fists of Stone with the ordinary ones, an affix's by its name too", () => {

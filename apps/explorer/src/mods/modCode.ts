@@ -41,6 +41,7 @@ const bloodforged = mod.bloodforged; // from a Bloodmark, always fractured; unde
 const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
 const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by the bases' ids; undefined for none
 const raises = mod.rolls.map((roll) => roll.raises); // which other mods of its item each roll raises; undefined for none
+const named = mod.rolls.map((roll) => roll.named); // true where a roll's value stands for a name (Mageblood's legacy), no amount; undefined where not
 const grantedSkills = mod.grantedSkills; // the skills it grants, each its gem, name, icon and levels; undefined for none
 
 // Its lines over its range, and at a roll

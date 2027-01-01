@@ -3,7 +3,7 @@
  * fails is taken out of the input, so the tooltip is drawn from what passed, and listed with the reason.
  */
 
-import { qualityLimitOf, sanctifiedRange } from '@poe2-toolkit/item-core';
+import { multipliedRange, qualityLimitOf } from '@poe2-toolkit/item-core';
 import { enchantmentKind } from '@poe2-toolkit/mod-core';
 import { statIndexOf, statValueNames } from '@poe2-toolkit/stat-descriptions';
 
@@ -136,7 +136,7 @@ function valueProblems(path: string, { id, values = [], ranges }: { id: string; 
       return [{ severity: 'error', code: 'unknown-id', path: `${path}.values[${i}]`, id: String(value) }];
     }
 
-    if (Number.isFinite(value) && (names || isNamed(roll.stat, value) || within(range) || ((sanctified || (corrupted && unique)) && within(sanctifiedRange(range))))) {
+    if (Number.isFinite(value) && (names || isNamed(roll.stat, value) || within(range) || ((sanctified || (corrupted && unique)) && within(multipliedRange(roll, range))))) {
       return [];
     }
 

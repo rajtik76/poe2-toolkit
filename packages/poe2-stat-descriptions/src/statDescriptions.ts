@@ -351,13 +351,14 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   degrees_per_second_to_degrees_2dp_if_required: ifRequired({ apply: (v) => (v ? roundTo(360 / v, 2) : 0) }, (v) => (v ? 360 / v : 0)),
 };
 
+/** The names after a line that count nothing: the marks of the line itself. */
+const LINE_MARKS: ReadonlySet<string> = new Set(['canonical_line', 'canonical_stat']);
+
 /**
- * The names after a line that count nothing: the marks of the line itself, and the lookups the client fills with a text
- * (a passive's, a monster mod's, a skill's name), which leave the number in the line where
- * nothing gives the name ({@link StatDescriptions.names}, {@link RenderOptions.passiveName}).
+ * The lookups the client fills with a text (a passive's, a monster mod's, a skill's name), which leave the number in the
+ * line where nothing gives the name ({@link StatDescriptions.names}, {@link RenderOptions.passiveName}).
  */
-const TEXT_HANDLERS: ReadonlySet<string> = new Set([
-  'canonical_line', 'canonical_stat',
+const LOOKUP_HANDLERS: ReadonlySet<string> = new Set([
   'affliction_reward_type', 'conquerors_reforge_currency_hash_index', 'display_indexable_support', 'greater_affinity',
   'headhunter_indexable_monster_mod_name', 'lesser_affinity', 'mages_legacy_index', 'medium_affinity', 'mod_value_to_item_class',
   'passive_hash', 'passive_keystone_index', 'soul_entrapment_soul_name', 'specific_skill', 'tempest_mod_text',
@@ -375,7 +376,7 @@ export function unknownHandlers(index: StatIndex): string[] {
   for (const { variants } of index.byStat.values()) {
     for (const { handlers } of variants) {
       // A name is a word, what follows it the place of its value.
-      handlers.filter((token) => !/^\d+$/.test(token) && !Object.hasOwn(VALUE_HANDLERS, token) && !TEXT_HANDLERS.has(token)).forEach((name) => unknown.add(name));
+      handlers.filter((token) => !/^\d+$/.test(token) && !Object.hasOwn(VALUE_HANDLERS, token) && !LINE_MARKS.has(token) && !LOOKUP_HANDLERS.has(token)).forEach((name) => unknown.add(name));
     }
   }
 
@@ -610,12 +611,21 @@ export function isPassiveStat(index: StatIndex, statId: string): boolean {
   return lookupsOf(index, statId).includes(PASSIVE_HANDLER);
 }
 
+/**
+ * Whether a line writes a name in place of the stat's value (Mageblood's legacy, a skill, a passive): the value is the
+ * number of something, no amount. {@link statValueNames} has the names, where the index has them. False for a stat the
+ * index does not describe.
+ */
+export function isNamedStat(index: StatIndex, statId: string): boolean {
+  return lookupsOf(index, statId).length > 0;
+}
+
 /** The handlers that look a value up, of the lines that write the stat's. */
 function lookupsOf(index: StatIndex | StatIndex[], statId: string): string[] {
   const record = resolveRecord(chainOf(index), statId)?.record;
 
   return record?.variants.flatMap(({ handlers }) => handlers.filter((name, at) => {
-    const named = TEXT_HANDLERS.has(name) ? record.statIds[Number(handlers[at + 1]) - 1] : undefined;
+    const named = LOOKUP_HANDLERS.has(name) ? record.statIds[Number(handlers[at + 1]) - 1] : undefined;
 
     return named !== undefined && (named === statId || named === `base_${statId}`);
   })) ?? [];
@@ -720,7 +730,7 @@ export function pickStatDescriptions(index: StatIndex | StatIndex[], statIds: It
   }
 
   const handlers = new Set(ordered.flatMap(([, { record }]) => record.variants.flatMap((variant) => variant.handlers)));
-  const names = Object.fromEntries([...TEXT_HANDLERS].flatMap((handler) => {
+  const names = Object.fromEntries([...LOOKUP_HANDLERS].flatMap((handler) => {
     const known = handlers.has(handler) ? lookupOf(chain, handler) : undefined;
 
     return known === undefined ? [] : [[handler, known]];

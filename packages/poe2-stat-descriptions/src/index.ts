@@ -7,6 +7,7 @@ export {
   inUnit,
   csdInclude,
   blockStats,
+  isNamedStat,
   isPassiveStat,
   statValueNames,
   pickStatDescriptions,

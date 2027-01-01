@@ -244,6 +244,10 @@ name. Each value is a `Mod`:
   mark is one of another patch.
 - **`passive: true`** on a roll marks a passive's skill id: From Nothing's keystone,
   an amulet's instilled notable. The mod's own range is 0 to 0, which names none.
+- **`named: true`** on a roll marks another value that stands for a name: Mageblood's
+  legacy, a Flesh Crucible's keystone, an affinity of Pale Sovereign's Demand, the skill of
+  a Prism of Belief. It is a number of something, no amount, so nothing multiplies it;
+  `descriptions.names` has the names.
 - **`radiusPassives`** is on the mods that give their stats to passives in a
   jewel's radius (a Time-Lost jewel's, Against the Darkness's): `small` or
   `notable` (`Mods.RadiusJewelType`). `stats` has the stat's own line, "(2-3)%

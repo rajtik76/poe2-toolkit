@@ -8,6 +8,7 @@ import {
   csdInclude,
   gameDecimals,
   inUnit,
+  isNamedStat,
   isPassiveStat,
   mergeRangeLine,
   mergeRolledLine,
@@ -562,6 +563,12 @@ describe("a passive's name", () => {
     const both = buildStatIndex('description\n\t2 count base_which\n\t1\n\t\t# # "{0} of {1}" negate 1 passive_hash 2');
 
     expect(['count', 'which', 'base_which', 'unknown'].map((stat) => isPassiveStat(both, stat))).toEqual([false, true, true, false]);
+  });
+
+  it('tells the stats whose value stands for any name, which a mark of the line is not', () => {
+    const lines = buildStatIndex('description\n\t3 count legacy which\n\t1\n\t\t# # # "{0} of {1} {2}" canonical_stat 1 mages_legacy_index 2 passive_hash 3');
+
+    expect(['count', 'legacy', 'which', 'unknown'].map((stat) => isNamedStat(lines, stat))).toEqual([false, true, true, false]);
   });
 
   const around = buildStatIndex('description\n\t1 around\n\t1\n\t\t# "In Radius of {} {0}" passive_hash 1 passive_hash 2');

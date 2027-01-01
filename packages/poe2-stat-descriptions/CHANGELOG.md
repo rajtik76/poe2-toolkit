@@ -10,6 +10,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 - The package (#189): the reader of the game's stat description files and the renderer of stats, until now
   `@poe2-toolkit/ggpk/stat-descriptions`, by the same names.
+- `isNamedStat(index, statId)`: whether a line writes a name in place of the stat's value (Mageblood's legacy, a skill, a
+  passive).
 
 ### Fixed
 

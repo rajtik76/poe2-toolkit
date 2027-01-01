@@ -22,6 +22,7 @@ export { encodePng, decodePng } from './image/png.js';
 
 export {
   blockStats,
+  isNamedStat,
   isPassiveStat,
   buildStatIndex,
   csdInclude,

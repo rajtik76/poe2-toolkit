@@ -367,6 +367,14 @@ describe('a value that stands for a name', () => {
     expect(lines(given(7, { mods: { Legacy: mod([['legacy', 1, 14]], { generationType: 'Unique' }) }, advanced: true, explicits: [{ id: 'Legacy', values: [7], ranges: [[7, 7]] }] }))).toEqual(['UniqueULegacy of Jade(...)']);
   });
 
+  it('is not multiplied, as an amount is, on a corrupted unique', () => {
+    const legacy = mod([['legacy', 1, 14]], { generationType: 'Unique' });
+    const problems = (named: object) => check(given(15, { rarity: 'unique', corrupted: true, mods: { Legacy: { ...legacy, rolls: [{ ...legacy.rolls[0]!, ...named }] } } }));
+
+    expect(problems({ named: true })).toMatchObject([{ severity: 'warning', code: 'out-of-range', value: 15 }]);
+    expect(problems({})).toEqual([]);
+  });
+
   it('is held to the roll without one', () => {
     expect(check(given(8))).toMatchObject([{ severity: 'error', code: 'out-of-range', value: 8 }]);
   });

@@ -4,7 +4,7 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, gemSkills, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, shownUnits, statOrder } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, gemSkills, isNamedStat, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, shownUnits, statOrder } from '@poe2-toolkit/ggpk';
 import type { GemSkill, GgpkSource, StatDescriptions, StatIndex, ValueUnit } from '@poe2-toolkit/ggpk';
 
 import { buildValueNames } from './valueNames.js';
@@ -57,6 +57,11 @@ export interface ModRoll {
    * to 0, which names none: the game picks the passive for each item.
    */
   passive?: true;
+  /**
+   * `true` where the value stands for another name the line writes in its place (Mageblood's legacy, a Flesh Crucible's
+   * keystone, the skill of a Prism of Belief): a number of something, no amount. Only there; a passive's is `passive`.
+   */
+  named?: true;
   /**
    * The other mods of the same item whose values it raises, by its own value in percent ("(20-30)% increased Explicit
    * Resistance Modifier magnitudes"), from `ModEffectStats`. Only there on such a roll.
@@ -404,7 +409,7 @@ function withDisplay(statIndex: StatIndex, rolls: RawRoll[]): ModRoll[] {
     displayMax: shown[i]!.max,
     ...(units[i] !== undefined && { unit: units[i] }),
     ...(statOrder(statIndex, roll.stat) === null && { described: false as const }),
-    ...(isPassiveStat(statIndex, roll.stat) && { passive: true as const }),
+    ...(isPassiveStat(statIndex, roll.stat) ? { passive: true as const } : isNamedStat(statIndex, roll.stat) && { named: true as const }),
   }));
 }
 

@@ -29,7 +29,7 @@ export { augmentEffect, augmentSlots, augmentStats, augmentTags, itemAugmentSlot
 export type { AugmentEffects, SlotBase, SlotData } from './slots.js';
 export { jewelProblem, jewelSocketLimit, jewelSocketsMade, jewelsTaken, socketJewel, unsocketJewel, withJewels, withJewelSockets } from './jewels.js';
 export { affixLimits, craftedLimit, qualityLimit, qualityLimitOf, socketLimit } from './limits.js';
-export { sanctifiedRange } from './ranges.js';
+export { multipliedRange, sanctifiedRange } from './ranges.js';
 export { checkUniqueDefinitions, newUnique, uniqueModProblems } from './uniques.js';
 export type { UniqueDefinitionIssue, UniqueDefinitionProblem, UniqueModIssue, UniqueModProblem } from './uniques.js';
 export { resolvePicks, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';

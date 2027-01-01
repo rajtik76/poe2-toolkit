@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [6.1.0] - Unreleased
 
+### Added
+
+- `multipliedRange(roll, range)`: how far a roll's values may lie on an item whose mods are multiplied. An amount's is
+  `sanctifiedRange`; a value that stands for a name or a passive keeps its own.
+- `CoreMod`'s rolls have `named`, mod-extractor's: extract the mods again, without it such a value is taken for an amount.
+
 ### Changed
 
 - It depends on `@poe2-toolkit/mod-core` in place of `@poe2-toolkit/mod-extractor` (#189). Installing it brings no reader of
@@ -15,7 +21,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `assembleItem` refused a corrupted unique whose explicit mods have values outside their rolls (`range`), which the game has
   (#156): they may now be 78% to 122% of the roll, a fixed value too, as on a sanctified item. Its implicits, and a corrupted
-  item that is no unique, are held to their rolls as before.
+  item that is no unique, are held to their rolls as before. `uniqueModProblems` takes the same values.
+- `assembleItem` took a sanctified item's value that stands for a name or a passive as far as 78% to 122% of its roll, an id the
+  game does not have: it is held to its roll.
 - `assembleItem` accepted a modifier both `crafted` and `desecrated`, which the game does not have (#142): it is now the problem
   `not-craftable`, new in `ItemPartProblem`.
 

@@ -7,6 +7,7 @@ import { definitionBase, lineActive, resolvePicks, uniqueDefinition } from './de
 import { jewelSocketLimit, withJewelSockets } from './jewels.js';
 import { socketLimit } from './limits.js';
 import { own } from './own.js';
+import { rangesOf } from './ranges.js';
 import { withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import { itemDefinition } from './stonefist.js';
@@ -55,7 +56,7 @@ export type UniqueModProblem =
   | 'duplicate'
   /** A Vaal unique modifier over the two an item holds. */
   | 'limit'
-  /** A value is outside the line's range (its `rolls`, else the mod's). */
+  /** A value is outside the line's range (its `rolls`, else the mod's), 78% to 122% of it for an explicit's amount on a corrupted item. */
   | 'out-of-range'
   /** The definition gives a mod at the item's options the item does not have, and no Vaal unique modifier replaced it. */
   | 'missing'
@@ -70,11 +71,6 @@ export interface UniqueModIssue {
   roll?: number;
   /** What is wrong with the picks, for `unknown-pick`. */
   detail?: string;
-}
-
-/** Each roll's `[min, max]` for a line: its own `rolls`, else the mod's. */
-function rangesOf(line: UniqueModLine, mod: CoreMod): readonly (readonly [number, number])[] {
-  return line.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
 }
 
 /**
@@ -108,7 +104,7 @@ export function rangesFor(ranges: readonly (readonly [number, number])[], mod: C
 function topMods(data: SocketData, unique: string, lines: readonly UniqueModLine[], picked: UniquePicks): ItemMod[] {
   return activeMods(data, unique, lines, picked).map(({ line, id, mod }) => ({
     id,
-    values: rangesOf(line, mod).map(([min, max], roll) => (mod.rolls[roll]!.passive === true && min !== max ? 0 : max)),
+    values: rangesOf(mod, line, false).map(([min, max], roll) => (mod.rolls[roll]!.passive === true && min !== max ? 0 : max)),
   }));
 }
 
@@ -246,7 +242,8 @@ export function checkUniqueDefinitions(data: DefinitionData, definitions: readon
 /**
  * What does not fit its definition in a unique item's mods, at the options it was picked with (`picks`, each choice its
  * first option where they name none, as {@link newUnique} picks; `unknown-pick` for a choice or an option there is not): a mod the
- * definition does not give there, a value outside its line's range (the line's `rolls`, else the mod's), a mod the
+ * definition does not give there, a value outside its line's range (the line's `rolls`, else the mod's; an explicit's on a
+ * corrupted item, as far as {@link multipliedRange} takes it), a mod the
  * definition gives that the item lacks. On a corrupted Vaal unique up to two Vaal unique modifiers may stand in the place
  * of as many of its own, each within its roll. `no-definition` for an item that names no unique or one with no definition.
  * Empty when the item fits.
@@ -291,7 +288,10 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
         return [{ mod: mod.id, problem: 'not-in-definition' }];
       }
 
-      return rangesFor(rangesOf(line.line, line.mod), line.mod, mod.values).flatMap(([min, max], roll): UniqueModIssue[] => {
+      // As `assembleItem` holds them: a corruption multiplies the definition's explicits, no implicit and no Vaal one.
+      const multiplied = explicit && item.corrupted === true && !vaal.includes(at);
+
+      return rangesFor(rangesOf(line.mod, line.line, multiplied), line.mod, mod.values).flatMap(([min, max], roll): UniqueModIssue[] => {
         const value = mod.values[roll];
 
         return value !== undefined && (value < min || value > max) ? [{ mod: mod.id, problem: 'out-of-range', roll }] : [];

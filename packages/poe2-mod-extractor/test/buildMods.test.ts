@@ -331,6 +331,21 @@ describe('buildMods', () => {
     expect((await buildMods(naming)).Around!.rolls.map((roll) => roll.passive)).toEqual([undefined, true]);
   });
 
+  it('marks the rolls whose value stands for another name, and a passive only as one', async () => {
+    const source = fakeSource();
+    const lines = `${CSD}description\n\t2 legacy around_hash\n\t1\n\t\t# # "Legacy of {0} around {1}" mages_legacy_index 1 passive_hash 2\n`;
+    const naming = {
+      ...source,
+      file: () => Promise.resolve(new Uint8Array(Buffer.from(lines, 'utf16le'))),
+      table: (name: string) =>
+        name === 'Stats' ? Promise.resolve([{ Id: 'legacy', IsScalable: true }, { Id: 'around_hash' }, { Id: 'add_str' }])
+          : name === 'Mods' ? Promise.resolve([{ Id: 'Legacy', SpawnLevel_Override: 0, RadiusJewelType: 3, Stat1: 0, Stat1Value: [1, 14], Stat2: 1, Stat2Value: [0, 0], Stat3: 2, Stat3Value: [5, 8] }])
+            : source.table(name),
+    };
+
+    expect((await buildMods(naming)).Legacy!.rolls.map(({ named, passive }) => [named, passive])).toEqual([[true, undefined], [undefined, true], [undefined, undefined]]);
+  });
+
   it('ranks tiers within a group by ascending level', async () => {
     const mods = await buildMods(fakeSource());
 
