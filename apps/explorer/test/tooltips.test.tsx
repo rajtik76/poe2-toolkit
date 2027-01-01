@@ -556,6 +556,14 @@ describe('tooltip queries and stages', () => {
     expect(stages.used.anointments).toEqual([tooltipsJson().anointments['Ire']]);
   });
 
+  it('has the icon of an item a line names among its art', () => {
+    const json = { ...tooltipsJson(), keywordItems: { Movement: { item: 'Metadata/Boots', icon: 'Art/Boots.dds' } } };
+    const data = tree();
+    data.nodes[200] = { ...data.nodes[200]!, statsMarkup: ['10% increased [Movement|Movement Speed]'] };
+
+    expect(tooltipStages({ kind: 'node', skill: 200 }, data, json)!.used.art).toContain('Art/Boots.dds');
+  });
+
   it("gives a keyword popup's tooltip, with no art, and none for an unknown node or keyword", () => {
     const data = tooltipsJson();
     data.keywords['Movement'] = { term: 'Movement Speed', definition: 'How fast you <rgb(1,2,3)>{move}.' };
