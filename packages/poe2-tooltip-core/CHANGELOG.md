@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A gem of one fixed level (Pinnacle of Power) with `levelFromGlobalModifiers`, as Adonia's Ego gives it, was refused (#152). Its
   tooltip now has the rows "20 Levels from Gem (Max)" and "+3 Levels from Global Modifiers", no "Level" above them, and the
   values of its own level, as in the game.
+- A time rounded to hundredths keeps a zero at its end, "-2.00 seconds to Cooldown", as the game writes it (#157).
 
 ## [6.0.2] - 2027-01-01
 

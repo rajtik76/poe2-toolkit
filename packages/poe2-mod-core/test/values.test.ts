@@ -69,4 +69,12 @@ describe('rawModValues', () => {
     // A stat no line shows has nothing to point to.
     expect(rawModValues(index, mod(['nowhere', 1, 5000]), [1])).toEqual([null]);
   });
+
+  it('tells a value rounded to the number from the exact one by the line: a Hateforge at "4.20 seconds" from one at "4.2"', () => {
+    const rage = buildStatIndex(['description', '\t1 every_ms', '\t1', '\t\t# "every {0} seconds" milliseconds_to_seconds_2dp_if_required 1'].join('\n'));
+    const mod = { rolls: [{ stat: 'every_ms', min: 3000, max: 6000 }] };
+
+    expect(rawModValues(rage, mod, [4.2], ['every 4.2 seconds'])).toEqual([4200]);
+    expect(rawModValues(rage, mod, [4.2], ['every 4.20 seconds'])).toEqual([4195]);
+  });
 });

@@ -58,7 +58,10 @@ reads them:
 
 - **Value handlers** (`per_minute_to_per_second`, `milliseconds_to_seconds_2dp`,
   `divide_by_ten_1dp_if_required`, `negate_and_double`, ...) transform a value
-  before it is printed, keeping the decimals the handler asks for. Every
+  before it is printed, keeping the decimals the handler asks for. One named
+  `..._2dp_if_required` writes them where the exact value needs as many or more,
+  a zero too: 4200 ms is "4.2 seconds" and 4197 ms "4.20 seconds", as the game
+  shows two Hateforges (1.0.1.2.3). Every
   numeric handler the game's files use is known; three Path of Building lacks
   follow PyPoE: `add_one`, and `degrees_per_second_to_degrees_2dp_if_required`,
   the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every

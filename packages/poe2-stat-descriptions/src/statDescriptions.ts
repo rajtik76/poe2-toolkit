@@ -224,7 +224,7 @@ const PASSIVE_HANDLER = 'passive_hash';
  */
 export interface ValueUnit {
   divisor: number;
-  /** The decimals it is rounded to; without it the line writes the whole fraction, to six digits. Trailing zeros are not written. */
+  /** The decimals it is rounded to; without it the line writes the whole fraction, to six digits. */
   decimals?: number;
   /** Only there with `decimals`: to the nearest, a half up, or down. */
   rounding?: 'nearest' | 'down';
@@ -234,7 +234,8 @@ interface ValueHandler {
   /** What it does as a unit; none for one that is no division ("100 more than", "one in"). */
   unit?: ValueUnit;
   apply: (value: number) => number;
-  format?: ValueFormat;
+  /** Of every value, or of the one given: see {@link ifRequired}. */
+  format?: ValueFormat | ((value: number) => ValueFormat);
 }
 
 /**
@@ -271,6 +272,18 @@ const divideRounded = (divisor: number, decimals: number): ValueHandler => ({
   apply: (v) => roundTo(v / divisor, decimals),
   format: 'g',
 });
+/**
+ * A handler named `..._2dp_if_required`: two decimals are written where the exact value needs as many or more, a zero too,
+ * else only those it needs. 4200 ms is "4.2" in the game and one of 4195 to 4204 beside it "4.20", on two Hateforges
+ * (1.0.1.2.3).
+ */
+function ifRequired(handler: ValueHandler, exact: (value: number) => number): ValueHandler {
+  const fits = (value: number): boolean => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
+  return { ...handler, format: (value) => (fits(exact(value)) ? 'g' : '.2f') };
+}
+
+const divideIfRequired = (divisor: number): ValueHandler => ifRequired(divideRounded(divisor, 2), (v) => v / divisor);
 const divideToInteger = (divisor: number): ValueHandler => ({ unit: { divisor, decimals: 0, rounding: 'nearest' }, apply: (v) => roundTo(v / divisor) });
 
 /**
@@ -305,6 +318,7 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   divide_by_six: divideBy(6),
   divide_by_ten_0dp: divideToInteger(10),
   divide_by_ten_1dp: divideRounded(10, 1),
+  // A whole number of tenths is exact.
   divide_by_ten_1dp_if_required: divideRounded(10, 1),
   divide_by_twelve: divideBy(12),
   divide_by_fifteen_0dp: divideToInteger(15),
@@ -315,7 +329,7 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   divide_by_one_hundred_0dp: divideRounded(100, 0),
   divide_by_one_hundred_1dp: divideRounded(100, 1),
   divide_by_one_hundred_2dp: divideRounded(100, 2),
-  divide_by_one_hundred_2dp_if_required: divideRounded(100, 2),
+  divide_by_one_hundred_2dp_if_required: divideIfRequired(100),
   divide_by_one_hundred_and_negate: { unit: { divisor: -100 }, apply: (v) => -v / 100, format: 'g' },
   divide_by_one_thousand: divideBy(1000),
   divide_by_ten_thousand_1dp: divideRounded(10000, 1),
@@ -324,17 +338,17 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   per_minute_to_per_second_0dp: divideToInteger(60),
   per_minute_to_per_second_1dp: divideRounded(60, 1),
   per_minute_to_per_second_2dp: divideRounded(60, 2),
-  per_minute_to_per_second_2dp_if_required: divideRounded(60, 2),
+  per_minute_to_per_second_2dp_if_required: divideIfRequired(60),
   milliseconds_to_seconds: divideBy(1000),
   milliseconds_to_seconds_halved: divideBy(2000),
   milliseconds_to_seconds_0dp: divideToInteger(1000),
   milliseconds_to_seconds_1dp: divideRounded(1000, 1),
   milliseconds_to_seconds_2dp: divideRounded(1000, 2),
-  milliseconds_to_seconds_2dp_if_required: divideRounded(1000, 2),
+  milliseconds_to_seconds_2dp_if_required: divideIfRequired(1000),
   deciseconds_to_seconds: { apply: (v) => v / 10, format: '.2f' },
   // A turn rate as the seconds one full turn takes, 360 / degrees per second (PyPoE's TQNumberFormat: multiplier 360,
   // exponent -1): Blade Vortex's 540 is "orbit you every 0.67 seconds". Neither Path of Building nor poe2db converts it.
-  degrees_per_second_to_degrees_2dp_if_required: { apply: (v) => (v ? roundTo(360 / v, 2) : 0), format: 'g' },
+  degrees_per_second_to_degrees_2dp_if_required: ifRequired({ apply: (v) => (v ? roundTo(360 / v, 2) : 0) }, (v) => (v ? 360 / v : 0)),
 };
 
 /**
@@ -453,7 +467,9 @@ function applyHandlers(values: number[], handlers: string[], naming?: { statIds:
       continue;
     }
 
-    out[index] = { value: handler.apply(current.value), format: handler.format ?? current.format };
+    const { format = current.format } = handler;
+
+    out[index] = { value: handler.apply(current.value), format: typeof format === 'function' ? format(current.value) : format };
   }
 
   return out;

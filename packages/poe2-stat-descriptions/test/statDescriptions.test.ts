@@ -148,6 +148,13 @@ const HANDLER_CASES: [handler: string, raw: number, printed: string][] = [
   ['milliseconds_to_seconds_1dp', 1250, '1.3'],
   ['milliseconds_to_seconds_2dp', 1234, '1.23'],
   ['milliseconds_to_seconds_2dp_if_required', 1000, '1'],
+  // Two Hateforges side by side in the game, "4.2 seconds" and "4.20 seconds" (1.0.1.2.3): one exact, one rounded.
+  ['milliseconds_to_seconds_2dp_if_required', 4200, '4.2'],
+  ['milliseconds_to_seconds_2dp_if_required', 4197, '4.20'],
+  // Temporalis, "-2.00 seconds", and GGG's own tree export, "-0.2 seconds".
+  ['milliseconds_to_seconds_2dp_if_required', -1998, '-2.00'],
+  ['milliseconds_to_seconds_2dp_if_required', -200, '-0.2'],
+  ['milliseconds_to_seconds_2dp_if_required', 3984, '3.98'],
   ['deciseconds_to_seconds', 15, '1.50'],
   ['degrees_per_second_to_degrees_2dp_if_required', 540, '0.67'],
   ['degrees_per_second_to_degrees_2dp_if_required', 360, '1'],
@@ -168,6 +175,19 @@ describe('value handlers', () => {
     );
 
     expect(renderBlock(index, ['blade_count', 'blade_turn_rate'], [3, 0]).lines).toEqual(['3 blades, a turn every 0 seconds']);
+  });
+});
+
+describe('a value rounded to a zero at its end', () => {
+  const index = buildStatIndex(['description', '\t1 every_ms', '\t1', '\t\t# "every {0} seconds" milliseconds_to_seconds_2dp_if_required 1'].join('\n'));
+
+  it('keeps the zero beside its range, whose ends are exact', () => {
+    expect(renderRolled(index, ['every_ms'], [4197], [3000], [6000]).lines).toEqual(['every 4.20(3-6) seconds']);
+    expect(renderRange(index, ['every_ms'], [3000], [6000]).lines).toEqual(['every (3-6) seconds']);
+  });
+
+  it('is shown as the same number either way', () => {
+    expect([4197, 4200].map((value) => shownValues(index, ['every_ms'], [value]))).toEqual([[4.2], [4.2]]);
   });
 });
 
