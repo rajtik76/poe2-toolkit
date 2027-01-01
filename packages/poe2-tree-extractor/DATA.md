@@ -432,8 +432,9 @@ all its trees, with nothing allocated.
   `atlas_stat_descriptions.csd` and, for the options alone, `atlas_variant_stat_descriptions.csd`. The last has shorter
   lines ("Strength") and hides some stats with `no_description`. The base file is needed too: `Sprawling Rupture` has
   its only line there.
-- **`Requirement`** is a row of `ClientStrings`: "Requires defeating Atziri in the Temple". The tooltips seen, all
-  without Alt, do not show it. What the game does with it is not known.
+- **`Requirement`** is a row of `ClientStrings`: "Requires defeating Atziri in the Temple". The tooltip does not show it,
+  with Alt or without: checked on `Bloodrite Vestments` with a character that has not defeated Atziri. Whether the game
+  refuses the node then is not known.
 - **`AtlasPassiveSkillSubTrees`** names the art of a mechanic's tree: `UI_Image` its root, `UI_Background` the picture
   behind it, centred at the root plus `IllustrationX` and `IllustrationY`. `CounterX` and `CounterY` place the points
   counter the same way.
