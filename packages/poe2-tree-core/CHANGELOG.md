@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [6.1.0] - Unreleased
+## [6.1.0] - 2027-01-01
 
 ### Changed
 

@@ -104,7 +104,7 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      # The live patch decoded from nothing with the latest table schema, as a new user of the packages does it.
+      # The live patch decoded from nothing with the table schema ggpk ships, as a new user of the packages does it.
       - run: npm run check:extract
       - name: Check every new version has its changelog notes
         run: node scripts/github-release.mjs --check --package "$RELEASE_PACKAGE"

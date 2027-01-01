@@ -4,12 +4,16 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [6.1.0] - Unreleased
+## [6.1.0] - 2027-01-01
 
 ### Deprecated
 
 - The entries `/quality`, `/skill-types` and `/support-requirement` (#189): import from `@poe2-toolkit/gem-core`, where the code
   now is, by the same names. They still give what they did and go in the next major version. The main entry is unchanged.
+
+### Fixed
+
+- A time in a stat line rounded to hundredths keeps a zero at its end, "1.10 seconds", as the game writes it (#157).
 
 ## [6.0.2] - 2027-01-01
 
