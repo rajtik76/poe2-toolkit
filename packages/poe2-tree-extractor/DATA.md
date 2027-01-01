@@ -437,7 +437,15 @@ all its trees, with nothing allocated.
   refuses the node then is not known.
 - **`AtlasPassiveSkillSubTrees`** names the art of a mechanic's tree: `UI_Image` its root, `UI_Background` the picture
   behind it, centred at the root plus `IllustrationX` and `IllustrationY`. `CounterX` and `CounterY` place the points
-  counter the same way.
+  counter the same way. The picture is drawn at 4.5 units to a pixel, which no column says.
+- **The general tree's art.** Its root is the row `AtlasStart` of `PassiveSkillTreeNodeFrameArt`. No table names its
+  background, `AtlasMainTreeBG2`. Measured on two of the game's screens: drawn at 1.575 units to a pixel, its centre 2364
+  units above the root, the counter 230 below. The same way of measuring gives the counters of Breach, Expedition and
+  Abyss within 3 units of their columns.
+- **Frames** are the row `Atlas` of `PassiveSkillTreeUIArt`. Frames, roots and the counter are drawn at one unit to a pixel.
+- **The rest of the screen** has names no table holds: the counter `AtlasPassivePointBackground`, the strip
+  `AtlasNodeRestrictionsBg`, the stone `AtlasBGTile`, and the panel's `AtlasButtonMain`, `MapButtonBreach` and so on, where
+  Abyss alone is not `MapButton<id>` but `MapButtonAbyssHub`.
 - **Area level.** "Applies to Level 75+ Areas" under a name is an `i32` of `PassiveSkills` between `VariantType` and
   `QuestFlag` (0, 70 or 75), which dat-schema has without a name, so the extractor does not read it yet.
 

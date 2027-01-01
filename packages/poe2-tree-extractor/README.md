@@ -57,7 +57,7 @@ columns this extractor reads per table, so nothing else is decoded, and
 [Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractTree(source)` resolves to a `TreeBundle` - the tree `data`, the sprite
-`graphics`, the decoded `centre` art, the class catalog, the ascendancies' skills and the Atlas tree:
+`graphics`, the decoded `centre` art, the class catalog, the ascendancies' skills and the Atlas tree with its art:
 
 ```ts
 interface TreeBundle {
@@ -67,12 +67,14 @@ interface TreeBundle {
   classes: CatalogClass[];        // playable classes + their ascendancies (tree-core's classCatalog)
   ascendancySkills: AscendancySkill[]; // the ascendancies' nodes that grant a skill (tree-core's ascendancySkills)
   atlasTree: AtlasTreeExport;     // the Atlas passive tree, apart from the character's
+  atlasTreeGraphics: AtlasTreeGraphics; // its atlases and backgrounds
 }
 ```
 
 The steps are exported separately too, if you only need one:
 `buildTree(source)` for the data (its `jewelRadii` alone: `buildJewelRadii(source)`), `buildGraphics(source, data)` for the atlases,
-`buildCentre(source)` for the centre art, `buildAtlasTree(source)` for the Atlas tree. The lower-level pieces are exported as
+`buildCentre(source)` for the centre art, `buildAtlasTree(source)` for the Atlas tree,
+`buildAtlasTreeGraphics(source, atlasTree)` for its art. The lower-level pieces are exported as
 well: `parsePsg` (the `.psg` graph parser) and `packAtlas` (the atlas packer).
 
 Field-level docs live on the exported types themselves - `TreeExport`,
@@ -256,13 +258,34 @@ export function clickAtlasNode(atlasTree: AtlasTreeExport, id: string, allocated
   to another. Each has its `root`, the node its paths start at, and its `maxPoints`. A node names its own in `atlasTree`.
 - **`maxPoints`** is the count of a tree's nodes less its root and the free ones (`isFreeAllocate`), as the game
   shows it: 75 for the general tree, 32 for Breach.
-- **`art`** is what a mechanic's tree is drawn with: UI sprite names of its root and background, and where the
-  background and the points counter are centred, from the root. The general tree has none: no table names its art.
+- **`art`** is what a tree is drawn with: UI sprite names of its root and background, the size the background is drawn
+  at, and where it and the points counter are centred, from the root, all in the units of the nodes. The sizes, and the
+  places on the general tree, are in no table: they were measured on the game's screen.
 - **Nodes with a choice** have `isMultipleChoiceVariant` and `variantEffects`, as on the character's tree. An option's
   lines are the short ones of its tooltip ("Strength"). The game lets the pick be changed at any time.
 - **`requirement`** is what the game's data says a node requires ("Requires defeating Atziri in the Temple"). It is for
   information: whether the game refuses the node without it is not known.
 - The line "Applies to Level 75+ Areas" of some nodes is not in the data yet.
+
+### `atlasTreeGraphics`: the art of the Atlas tree (`AtlasTreeGraphics`)
+
+`atlases` has three, each a `PackedAtlas` as those of `graphics`:
+
+| Atlas | Key | Sprite |
+|---|---|---|
+| `skills` | `<variant>Active:<icon>` | the icon of a node, and of an option as its node's kind: `keystone`, `notable`, `normal` |
+| `frame` | `KeystoneFrameUnallocated`, `PSSkillFrameActive`, ... | the frames, under the keys the character's `frame` atlas has |
+| `frame` | `atlasRoot:<tree id>` | the root of a tree |
+| `ui` | `atlasCounter` | the points counter |
+| `ui` | `atlasAreaLevel` | the strip behind "Applies to Level 75+ Areas" |
+| `ui` | `atlasPanel:<tree id>` | a tree's button in the panel that switches them |
+| `ui` | `atlasPanelTop`, `atlasPanelMiddle`, `atlasPanelBottom` | the panel behind the buttons |
+
+`backgrounds` are PNGs by the tree's id, and `tile`, the stone behind them all. They are apart from the atlases, as the
+general tree's alone is 3800 pixels wide: load the one of the tree shown.
+
+An icon the source cannot serve is counted in `report`. All the rest is a fixed set, so a missing part throws, as in `centre`.
+The lines between nodes have no sprite here, as on the character's tree: `edges` say how they bend.
 
 ### `graphics`: the sprite atlases (`GraphicsResult`)
 
@@ -332,7 +355,8 @@ with the game's number of each class (`integerId`), a few KB, for class pickers,
 labels and galleries that should not load the tree (and for servers in other
 languages), and `ascendancy-skills.json`: the ascendancies'
 nodes that grant a skill, by its gem, which tree-core's `buildAscendancySkills` reads.
-`quest-rewards.json` is `data.json`'s `questRewards` alone, `atlas-tree.json` the Atlas tree.
+`quest-rewards.json` is `data.json`'s `questRewards` alone.
+The Atlas tree goes into `atlas-tree/`: `data.json`, its three atlases and `backgrounds/<tree id>.png`.
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate
 publish step left to you.
 

@@ -9,9 +9,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - The Atlas passive tree (#188): `extractTree` gives it as `atlasTree`, `buildAtlasTree(source)` alone, the CLI as
-  `atlas-tree.json`. It has the shape of the character's tree, so tree-core's `normalizeGggTree` reads it, and the seven
+  `atlas-tree/data.json`. It has the shape of the character's tree, so tree-core's `normalizeGggTree` reads it, and the seven
   trees it is made of with their roots, points and art (`atlasTrees`). Decode the tables again: it reads
   `PassiveSkillTrees`, `AtlasPassiveSkillSubTrees` and three more columns of `PassiveSkills`.
+- Its art: `atlasTreeGraphics`, `buildAtlasTreeGraphics(source, atlasTree)` alone, has the icons, frames and parts of the
+  screen as three atlases and a background per tree. The CLI writes them into `atlas-tree/`.
 
 ## [6.1.0] - 2027-01-01
 

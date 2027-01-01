@@ -1,6 +1,7 @@
 /** The Atlas tree of the extracted patch against the game: the values below were read off its screen on patch 1.0.1.2.3. */
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import type { CdnSource } from '@poe2-toolkit/ggpk';
 import { buildTreeGraph, pointUsage, toggleAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
@@ -8,16 +9,28 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildAtlasTree } from '../../src/buildAtlasTree';
 import type { AtlasNode, AtlasTreeExport } from '../../src/buildAtlasTree';
+import { buildAtlasTreeGraphics } from '../../src/buildAtlasTreeGraphics';
 import { CACHE_DIR, PATCH, TABLES_DIR, inputsAvailable } from '../pipeline';
 
 describe.skipIf(!inputsAvailable())('buildAtlasTree on the extract', () => {
+  let source: CdnSource;
   let tree: AtlasTreeExport;
   const named = (name: string): AtlasNode => Object.values(tree.nodes).find((node) => node.name === name)!;
   const optionsOf = (name: string): string[][] => named(name).variantEffects!.map(({ stats }) => stats);
 
   beforeAll(async () => {
-    tree = await buildAtlasTree(await createCdnSource({ patch: PATCH, cacheDir: CACHE_DIR, tablesDir: TABLES_DIR }));
+    source = await createCdnSource({ patch: PATCH, cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
+    tree = await buildAtlasTree(source);
   }, 120_000);
+
+  it('has all its art, each background square', async () => {
+    const { report, backgrounds, atlases } = await buildAtlasTreeGraphics(source, tree);
+    const sizes = Object.entries(backgrounds).map(([id, png]) => [id, png.readUInt32BE(16), png.readUInt32BE(20)]);
+
+    expect(report.skills.missing).toBe(0);
+    expect(sizes).toEqual([['Atlas', 3800, 3800], ...['Breach', 'Expedition', 'Delirium', 'Ritual', 'Abyss', 'Incursion'].map((id) => [id, 600, 600]), ['tile', 1200, 1200]]);
+    expect(atlases.frame.frames['atlasRoot:Atlas']!.frame).toMatchObject({ w: 121, h: 122 });
+  }, 60_000);
 
   it('has the seven trees in the order of the game\'s panel, with its points', () => {
     expect(tree.atlasTrees.map(({ id, maxPoints }) => [id, maxPoints])).toEqual([

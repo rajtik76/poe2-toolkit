@@ -60,6 +60,7 @@ const PASSIVES: TableRow[] = [
 const TABLES: Record<string, TableRow[]> = {
   PassiveSkillTrees: [{ Id: 'Default', PassiveSkillGraph: 'Metadata/PassiveSkillGraph' }, { Id: 'Atlas', PassiveSkillGraph: 'Metadata/AtlasSkillGraphs/AtlasSkillGraph' }],
   AtlasPassiveSkillSubTrees: [{ Id: 'Breach', UI_Image: 'Art/Root', UI_Background: 'Art/BG', IllustrationX: 0, IllustrationY: -710, CounterX: 0, CounterY: 250 }],
+  PassiveSkillTreeNodeFrameArt: [{ Id: 'AtlasSmall', Normal: 'Art/Frame' }, { Id: 'AtlasStart', Normal: 'Art/GeneralRoot' }],
   PassiveSkills: PASSIVES,
   PassiveSkillVariants: [{ Type: 5, Variant: 5 }, { Type: 5, Variant: 6 }, { Type: 5, Variant: null }, { Type: 6, Variant: 4 }],
   ClientStrings: [{ Text: 'Other' }, { Text: 'Requires entering The Ezomyte Megaliths.' }],
@@ -89,12 +90,23 @@ describe('buildAtlasTree', () => {
     expect(tree).toBe('Atlas');
     expect(atlasTrees).toEqual([
       // The free node costs no point.
-      { id: 'Atlas', root: 1, maxPoints: 1 },
+      {
+        id: 'Atlas',
+        root: 1,
+        maxPoints: 1,
+        art: {
+          root: 'Art/GeneralRoot',
+          background: 'Art/2DArt/UIImages/InGame/AtlasScreen/PrecursorTheme/AtlasMainTreeBG2',
+          backgroundSize: 5985,
+          backgroundOffset: { x: 0, y: -2364 },
+          counterOffset: { x: 0, y: 230 },
+        },
+      },
       {
         id: 'Breach',
         root: 10,
         maxPoints: 1,
-        art: { root: 'Art/Root', background: 'Art/BG', backgroundOffset: { x: 0, y: -710 }, counterOffset: { x: 0, y: 250 } },
+        art: { root: 'Art/Root', background: 'Art/BG', backgroundSize: 2700, backgroundOffset: { x: 0, y: -710 }, counterOffset: { x: 0, y: 250 } },
       },
     ]);
   });
@@ -136,6 +148,7 @@ describe('buildAtlasTree', () => {
 
   it('fails when the data is not what it knows', async () => {
     await expect(buildAtlasTree(source({ PassiveSkillTrees: [] }))).rejects.toThrow('PassiveSkillTrees has no "Atlas" row');
+    await expect(buildAtlasTree(source({ PassiveSkillTreeNodeFrameArt: [] }))).rejects.toThrow('has no "AtlasStart" row');
     await expect(buildAtlasTree(source({ PassiveSkills: changed('BreachNotable', { PassiveSkillGraphId: 99 }) }))).rejects.toThrow('no row for node 11');
     await expect(buildAtlasTree(source({ PassiveSkills: changed('AtlasBreachStart', { IsRootOfAtlasTree: false }) }))).rejects.toThrow('"Breach" has 0 roots');
   });

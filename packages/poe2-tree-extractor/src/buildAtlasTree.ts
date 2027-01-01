@@ -21,6 +21,23 @@ const ATLAS_STATS_PATHS = [
 /** What the options of a node are worded by: shorter lines, and some stats left out. */
 const OPTION_STATS_PATHS = [...ATLAS_STATS_PATHS, 'data/statdescriptions/atlas_variant_stat_descriptions.csd'];
 
+/** `PassiveSkillTreeNodeFrameArt` row of the general tree's root. */
+const GENERAL_ROOT_ART = 'AtlasStart';
+
+/**
+ * How the general tree's background and counter are placed. No table says so, as `AtlasPassiveSkillSubTrees` does for
+ * the others: measured on the game's screen, patch 1.0.1.2.3.
+ */
+const GENERAL_ART = {
+  background: 'Art/2DArt/UIImages/InGame/AtlasScreen/PrecursorTheme/AtlasMainTreeBG2',
+  backgroundSize: 5985,
+  backgroundOffset: { x: 0, y: -2364 },
+  counterOffset: { x: 0, y: 230 },
+};
+/** The size of the other trees' backgrounds, measured too: 4.5 units to a pixel. */
+const SUB_TREE_BACKGROUND_SIZE = 2700;
+
+interface FrameArtRow { Id: string; Normal: string }
 interface TreeRow { Id: string; PassiveSkillGraph: string }
 interface SubTreeRow {
   Id: string;
@@ -53,12 +70,14 @@ export interface AtlasSubTree {
   root: number;
   /** The most points the tree takes: its nodes less the root and the free ones. */
   maxPoints: number;
-  /** What the tree of a mechanic is drawn with. Absent on the general one: no table names its art. */
-  art?: {
+  /** What the tree is drawn with. Places and sizes are in the units of the nodes' coordinates. */
+  art: {
     /** UI sprite name of the root. */
     root: string;
     /** UI sprite name of the picture behind the tree. */
     background: string;
+    /** The width and height `background` is drawn at. */
+    backgroundSize: number;
     /** The centre of `background`, from the root. */
     backgroundOffset: { x: number; y: number };
     /** The centre of the points counter, from the root. */
@@ -98,6 +117,13 @@ export async function buildAtlasTree(source: GgpkSource): Promise<AtlasTreeExpor
   const clientStrings = (await source.table('ClientStrings')) as unknown as ClientStringRow[];
   const variants = (await source.table('PassiveSkillVariants')) as unknown as VariantRow[];
   const stats = (await source.table('Stats')) as StatRow[];
+  const frameArt = assertRequiredRows<FrameArtRow>(await source.table('PassiveSkillTreeNodeFrameArt'), 'PassiveSkillTreeNodeFrameArt', ['Id', 'Normal']);
+  const generalRoot = frameArt.find(({ Id }) => Id === GENERAL_ROOT_ART)?.Normal;
+
+  if (!generalRoot) {
+    throw new Error(`PassiveSkillTreeNodeFrameArt has no "${GENERAL_ROOT_ART}" row`);
+  }
+
   const graph = trees.find(({ Id }) => Id === ATLAS_TREE)?.PassiveSkillGraph;
 
   if (!graph) {
@@ -162,7 +188,7 @@ export async function buildAtlasTree(source: GgpkSource): Promise<AtlasTreeExpor
   }
 
   /** A tree's root and points, from its nodes. */
-  const treeOf = (id: string, art?: AtlasSubTree['art']): AtlasSubTree => {
+  const treeOf = (id: string, art: AtlasSubTree['art']): AtlasSubTree => {
     const own = Object.values(nodes).filter((node) => node.atlasTree === id);
     const roots = own.filter((node) => rowOf.get(node.skill)!.IsRootOfAtlasTree);
 
@@ -170,16 +196,17 @@ export async function buildAtlasTree(source: GgpkSource): Promise<AtlasTreeExpor
       throw new Error(`the Atlas tree "${id}" has ${roots.length} roots, expected 1`);
     }
 
-    return { id, root: roots[0]!.skill, maxPoints: own.filter((node) => !node.isFreeAllocate).length - 1, ...(art ? { art } : {}) };
+    return { id, root: roots[0]!.skill, maxPoints: own.filter((node) => !node.isFreeAllocate).length - 1, art };
   };
 
   return {
     tree: ATLAS_TREE,
     atlasTrees: [
-      treeOf(ATLAS_TREE),
+      treeOf(ATLAS_TREE, { root: generalRoot, ...GENERAL_ART }),
       ...subTrees.map((row) => treeOf(row.Id, {
         root: row.UI_Image,
         background: row.UI_Background,
+        backgroundSize: SUB_TREE_BACKGROUND_SIZE,
         backgroundOffset: { x: row.IllustrationX, y: row.IllustrationY },
         counterOffset: { x: row.CounterX, y: row.CounterY },
       })),

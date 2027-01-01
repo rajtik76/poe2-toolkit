@@ -4,12 +4,13 @@
  * disabled atlas is baked. A sprite the source can't serve is skipped and reported, with no vendored fallback.
  */
 
-import type { GgpkImageSource, GgpkSource } from '@poe2-toolkit/ggpk';
-import { mapConcurrent } from '@poe2-toolkit/ggpk';
-
 import { packAtlas } from './atlas.js';
 import type {AtlasSprite, PackedAtlas} from './atlas.js';
-import type { ExportNode, TreeExport } from './buildTree.js';
+import type { TreeExport } from './buildTree.js';
+import { iconSprites, NODE_FRAMES, uiSprites, variantOf } from './sprites.js';
+import type { FrameState, GraphicsSource, NodeFrameArtRow, UIArtRow, WantedIcon, WantedSprite } from './sprites.js';
+
+export type { GraphicsSource } from './sprites.js';
 
 export interface TreeAtlases {
   skills: PackedAtlas;
@@ -33,43 +34,10 @@ export interface GraphicsResult {
   report: GraphicsReport;
 }
 
-interface UIArtRow {
-  Id?: string;
-  PassiveFrame?: number | null;
-  NotableFrame?: number | null;
-  KeystoneFrame?: number | null;
-  JewelFrame?: number | null;
-  AscendancyStart?: number | null;
-}
-
-/** Distinct sprite fetches to run concurrently (I/O-bound: network fetch + decode). */
-const CONCURRENCY = 16;
-
-type FrameState = 'Normal' | 'CanAllocate' | 'Active';
-type NodeFrameArtRow = Partial<Record<FrameState, string>> & { Id?: string };
-
-export type GraphicsSource = GgpkSource & GgpkImageSource;
-
-function variantOf(node: ExportNode): string | null {
-  if (node.isMastery || node.isAscendancyStart) {
-    return null; // masteries render as their effect pattern, starts as a frame only
-  }
-
-  if (node.isKeystone) {
-    return 'keystone';
-  }
-
-  if (node.isNotable) {
-    return 'notable';
-  }
-
-  return 'normal';
-}
-
 /** Every skill icon the renderer can ask for with its frame variant key (`<variant>Active:<icon>`): node icons, +attribute choices, class/ascendancy override icons and the notables a jewel puts in place of others. */
-export function wantedSkillIcons(tree: TreeExport): { variant: string; icon: string }[] {
+export function wantedSkillIcons(tree: TreeExport): WantedIcon[] {
   // variant + icon -> entry; the same icon in the same variant is packed once.
-  const wanted = new Map<string, { variant: string; icon: string }>();
+  const wanted = new Map<string, WantedIcon>();
   const want = (variant: string | null, icon: string | undefined): void => {
     if (variant && icon && !wanted.has(`${variant}:${icon}`)) {
       wanted.set(`${variant}:${icon}`, { variant, icon });
@@ -116,25 +84,6 @@ export function wantedSkillIcons(tree: TreeExport): { variant: string; icon: str
   return [...wanted.values()];
 }
 
-/** A UI sprite to pack: its key, its name, and the one that stands in where the game has none of that name. */
-interface WantedSprite {
-  key: string;
-  path: string;
-  fallback?: string;
-}
-
-/** The sprites wanted, and how many the source cannot serve. */
-async function uiSprites(source: GraphicsSource, wanted: readonly WantedSprite[]): Promise<{ sprites: AtlasSprite[]; missing: number }> {
-  const slots = await mapConcurrent(wanted, CONCURRENCY, async ({ key, path, fallback }) => {
-    const img = (await source.uiSprite(path)) ?? (fallback === undefined ? null : await source.uiSprite(fallback));
-
-    return img ? { key, width: img.width, height: img.height, rgba: img.rgba } : null;
-  });
-  const sprites = slots.filter((slot): slot is AtlasSprite => slot !== null);
-
-  return { sprites, missing: slots.length - sprites.length };
-}
-
 /** The rows of `PassiveSkillTreeNodeFrameArt` the quest rewards are framed with; no table points to them. */
 const QUEST_REWARD_FRAMES = [
   { row: 'Bonus', key: 'QuestRewardFrame' },
@@ -176,15 +125,7 @@ function questRewardSprites(rewards: TreeExport['questRewards'], frameArt: reado
 
 export async function buildGraphics(source: GraphicsSource, tree: TreeExport): Promise<GraphicsResult> {
   // skill icons: one colour atlas (`skills`)
-  const wantedList = wantedSkillIcons(tree);
-  const activeSlots = await mapConcurrent(wantedList, CONCURRENCY, async ({ variant, icon }) => {
-    const img = await source.dds(icon);
-
-    return img ? { key: `${variant}Active:${icon}`, width: img.width, height: img.height, rgba: img.rgba } : null;
-  });
-
-  const active = activeSlots.filter((s): s is AtlasSprite => s !== null);
-  const iconsMissing = activeSlots.length - active.length;
+  const icons = await iconSprites(source, wantedSkillIcons(tree));
 
   // node frames: the UIArt "Character" row drives the main tree, "Ascendancy" the disc frames.
   // NodeFrameArt Normal/CanAllocate/Active map to the renderer's states.
@@ -205,19 +146,13 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
     }
   };
 
-  // Main-tree frames (engine keys from frameKeyFor).
-  await addFrame('KeystoneFrameUnallocated', mainUi?.KeystoneFrame, 'Normal');
-  await addFrame('KeystoneFrameCanAllocate', mainUi?.KeystoneFrame, 'CanAllocate');
-  await addFrame('KeystoneFrameAllocated', mainUi?.KeystoneFrame, 'Active');
-  await addFrame('NotableFrameUnallocated', mainUi?.NotableFrame, 'Normal');
-  await addFrame('NotableFrameCanAllocate', mainUi?.NotableFrame, 'CanAllocate');
-  await addFrame('NotableFrameAllocated', mainUi?.NotableFrame, 'Active');
-  await addFrame('JewelFrameUnallocated', mainUi?.JewelFrame, 'Normal');
-  await addFrame('JewelFrameCanAllocate', mainUi?.JewelFrame, 'CanAllocate');
-  await addFrame('JewelFrameAllocated', mainUi?.JewelFrame, 'Active');
-  await addFrame('PSSkillFrame', mainUi?.PassiveFrame, 'Normal');
-  await addFrame('PSSkillFrameHighlighted', mainUi?.PassiveFrame, 'CanAllocate');
-  await addFrame('PSSkillFrameActive', mainUi?.PassiveFrame, 'Active');
+  // Main-tree frames.
+  for (const { column, keys } of NODE_FRAMES) {
+    for (const [state, key] of keys) {
+      await addFrame(key, mainUi?.[column], state);
+    }
+  }
+
   // Ascendancy disc frames.
   await addFrame('AscendancyFrameNormalUnallocated', ascUi?.PassiveFrame, 'Normal');
   await addFrame('AscendancyFrameNormalAllocated', ascUi?.PassiveFrame, 'Active');
@@ -246,7 +181,7 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
   // Patterns are large (~775²); a wide sheet keeps both dimensions under webp's
   // 16383px cap.
   const atlases: TreeAtlases = {
-    'skills': packAtlas(active),
+    'skills': packAtlas(icons.sprites),
     'frame': packAtlas(frameSprites),
     'mastery-effect-active': packAtlas(mastery.sprites, 6000),
     'jewel-radius': packAtlas(circles.sprites),
@@ -256,7 +191,7 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
   return {
     atlases,
     report: {
-      skills: { packed: active.length, missing: iconsMissing },
+      skills: { packed: icons.sprites.length, missing: icons.missing },
       frames: { packed: frameSprites.length },
       masteryEffects: { packed: mastery.sprites.length, missing: mastery.missing },
       jewelRadii: { packed: circles.sprites.length, missing: circles.missing },
