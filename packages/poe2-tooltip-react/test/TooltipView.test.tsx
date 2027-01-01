@@ -510,7 +510,7 @@ describe('TooltipView', () => {
 
     expect(q('.poe2-tooltip').dataset['frame']).toBe('notable');
     // Every tooltip wraps its lines past its widest, not only a gem's: a jewel's line on how it is used.
-    expect(q('.poe2-tooltip').style.maxWidth).toBe(sized('max-width', '32em'));
+    expect(q('.poe2-tooltip').style.maxWidth).toBe(sized('max-width', '45em'));
     expect([...host.querySelectorAll('.poe2-tooltip__header > img')].map((img) => img.getAttribute('src'))).toEqual([
       '/art/notable-left.png',
       '/art/notable-right.png',

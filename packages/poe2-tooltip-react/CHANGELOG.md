@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [6.2.1] - 2027-01-01
+
+### Fixed
+
+- A passive's tooltip wrapped its lines too early: it is now as wide as the game's, `45em` in place of `32em`, unless
+  `--poe2-tooltip-max-width` is set.
+
 ## [6.2.0] - 2027-01-01
 
 ### Added

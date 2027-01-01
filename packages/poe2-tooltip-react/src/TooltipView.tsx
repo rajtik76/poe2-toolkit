@@ -110,6 +110,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
         // Not in TEXT: lines outside a tooltip (TooltipText) keep the page's size.
         fontSize: scaled('var(--poe2-tooltip-font-size, 1em)'),
         lineHeight: lineHeightOf(tooltip),
+        maxWidth: maxWidthOf(tooltip),
         ...(tooltip.background ? { ...BACKGROUND, backgroundImage: `url("${artUrl(tooltip.background)}")` } : {}),
       }}
     >
@@ -894,11 +895,18 @@ function lineHeightOf({ frame }: Tooltip): string | number {
   return `var(--poe2-tooltip-line-height, ${LINE_HEIGHTS[frame === 'item' || frame === 'gem' ? frame : 'passive']})`;
 }
 
-/** As wide as its text up to `--poe2-tooltip-max-width`; its lines wrap after (a jewel's line on how it is used, as the game wraps it). */
+/**
+ * How wide a tooltip gets before its lines wrap. A passive's was measured on the game's Atlas (1.0.1.2.3): of its lines and
+ * options the longest whole one is 43 times the text's size, and a word more wraps. The sides add 2em.
+ */
+function maxWidthOf({ frame }: Tooltip): string {
+  return scaledOr('--poe2-tooltip-max-width', frame === null || frame === 'item' || frame === 'gem' ? '32em' : '45em');
+}
+
+/** As wide as its text, up to {@link maxWidthOf}. */
 const ROOT: CSSProperties = {
   ...TEXT,
   position: 'relative',
-  maxWidth: scaledOr('--poe2-tooltip-max-width', '32em'),
   background: 'var(--poe2-tooltip-background, rgba(0, 0, 0, 0.85))',
 };
 
