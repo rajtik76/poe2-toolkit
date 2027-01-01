@@ -349,7 +349,7 @@ click would do (`allocationOutcome`, `ascendancyOutcome`, `atlasOutcome`), or `n
 when that is nothing. `allocationOutcome` is for a node not allocated yet: for the
 removal of one on the character's main tree give `{ add: [], remove: [...ids], promote: [] }`
 with the ids of `weaponSetRemovalSet`. It paints every line the click lights, one
-that closes a loop too, not the path alone.
+that closes a loop too, not the path alone; a line between two weapon sets stays dark.
 
 ```tsx
 import { atlasOutcome } from '@poe2-toolkit/tree-core';

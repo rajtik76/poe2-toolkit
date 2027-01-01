@@ -22,6 +22,18 @@ describe('allocationPreview', () => {
     expect(allocationPreview(scene, { add: [3], remove: [2], promote: [] })).toEqual({ kind: 'add', nodes: new Set([3]), edges: new Set(), removes: new Set([2]) });
   });
 
+  it('leaves out a line between two weapon sets, which stays dark, unless the click turns its end basic', () => {
+    const sets = makeScene({
+      nodes: [placedNode({ skill: 1, allocated: true }), placedNode({ skill: 2, allocated: true, weaponSet: 2 }), placedNode({ skill: 3 }), placedNode({ skill: 4, allocated: true, weaponSet: 1 })],
+      connections: [line(1, 3), line(2, 3), line(3, 4)],
+    });
+    const edges = (promote: number[], weaponSet?: 1): Set<string> => allocationPreview(sets, { add: [3], remove: [], promote }, weaponSet)!.edges;
+
+    expect(edges([], 1)).toEqual(new Set(['1-3', '3-4']));
+    expect(edges([2], 1)).toEqual(new Set(['1-3', '2-3', '3-4']));
+    expect(edges([])).toEqual(new Set(['1-3', '2-3', '3-4']));
+  });
+
   it('paints what a click removes', () => {
     expect(allocationPreview(scene, { add: [], remove: [2, 5], promote: [] }, 1)).toEqual({ kind: 'remove', nodes: new Set([2, 5]), edges: new Set(['1-2', '2-5']) });
   });
