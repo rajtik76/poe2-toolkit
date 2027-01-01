@@ -1745,11 +1745,12 @@
   }
 }
 
+/* As wide as the game's (TooltipView's own limit), never wider than the drawing. */
 .hover-tooltip {
   position: absolute;
   z-index: 5;
   width: max-content;
-  max-width: 440px;
+  max-width: calc(100% - 16px);
 }
 
 /* A column: the pick's options on top, then what the stage says while it has no tooltip. */
@@ -1798,7 +1799,7 @@
 .tooltip-frame {
   margin: auto;
   width: max-content;
-  max-width: min(calc(560px * var(--poe2-tooltip-scale, 1)), 100%);
+  max-width: 100%;
 }
 
 /* A name longer than the panel goes on two lines: there is no room to grow into. */
