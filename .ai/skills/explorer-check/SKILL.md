@@ -28,6 +28,7 @@ Where the user's own server runs (Vite then starts no second one, and the check 
 | --- | --- |
 | Overview | `./` |
 | Tree | `?sheet=tree`, a passive picked `?node=<skill id>` |
+| Atlas tree | `?sheet=atlas`, one of its trees `&tree=Abyss`, a passive picked `&node=35469` |
 | Classes | `?sheet=classes` |
 | Gems | `?sheet=gems` |
 | Tooltips | `?sheet=tooltips`, then one of `&node=<skill id>`, `&gem=<id>`, `&item=<id>`, `&augment=<id>`, `&keyword=<id>`; `&alt=1` the advanced view |

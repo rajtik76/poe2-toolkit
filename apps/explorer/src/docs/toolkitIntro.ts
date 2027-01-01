@@ -44,11 +44,26 @@ const STAGE_LINES: Record<(typeof STAGE_TABS)[number]['key'], string> = {
   docs: 'How the toolkit gets the object, with the README section and the source file behind it.',
 };
 
+const ATLAS_LINES: Record<(typeof STAGE_TABS)[number]['key'], string> = {
+  extractor: "buildAtlasTree reads the trees out of the game files, buildAtlasTreeGraphics their art.",
+  core: 'toggleAtlasNode, atlasOutcome and atlasPoints allocate on them and count the points of each.',
+  scene: 'buildAtlasScene places one tree, its background and its points counter. tree-react draws it.',
+  code: STAGE_LINES.code,
+  docs: STAGE_LINES.docs,
+};
+
 /** The tree sheet's tour: the stage tabs are the chain of packages a node passes through. */
 export const TREE_INTRO: Intro = {
   text: "The toolkit reads the game straight from GGG's patch server and ships none of its data. Pick a node and its tabs follow it down the chain of packages:",
   tabs: STAGE_TABS.map((tab) => ({ ...tab, line: STAGE_LINES[tab.key] })),
   link: { href: introReadmeUrl(), label: INTRO_README.label },
+};
+
+/** The Atlas sheet's tour: the same chain of packages. */
+export const ATLAS_INTRO: Intro = {
+  text: 'The Atlas has a passive tree of its own, seven trees in one. It goes down the same chain of packages as the character\'s tree:',
+  tabs: STAGE_TABS.map((tab) => ({ ...tab, line: ATLAS_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-tree-core#the-atlas-tree`, label: 'The Atlas tree' },
 };
 
 /** What each gem tab shows, one line per tab. */

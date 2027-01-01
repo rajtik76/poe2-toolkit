@@ -56,13 +56,15 @@ export function centreArtUrl(base: string): (name: string) => string {
   return (name) => `${base}/centre/${name}.png`;
 }
 
-export async function loadTreeResources(base: string, fetchers: Fetchers): Promise<RenderResources> {
+export function loadTreeResources(base: string, fetchers: Fetchers): Promise<RenderResources> {
+  return loadAtlases(ATLAS_NAMES, `${base}/assets`, fetchers);
+}
+
+/** The atlases `names` of a folder, each a PNG with its frame map, as one set of resources. */
+export async function loadAtlases(names: readonly string[], folder: string, fetchers: Fetchers): Promise<RenderResources> {
   const atlases = await Promise.all(
-    ATLAS_NAMES.map(async (name) => {
-      const [map, image] = await Promise.all([
-        fetchers.json(`${base}/assets/${name}.json`),
-        fetchers.image(atlasUrl(base)(name)),
-      ]);
+    names.map(async (name) => {
+      const [map, image] = await Promise.all([fetchers.json(`${folder}/${name}.json`), fetchers.image(`${folder}/${name}.png`)]);
 
       if (!isRecord(map) || !isRecord(map.frames)) {
         throw new Error(`${name}.json is not a frame map`);

@@ -1,10 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
+import { AtlasScreen } from './atlas/AtlasScreen';
+import { readAtlasPick, withAtlasPick } from './atlas/urlState';
+import type { AtlasPick } from './atlas/urlState';
 import { AugmentsScreen } from './augments/AugmentsScreen';
 import { readAugmentsPick, withAugmentsPick } from './augments/urlState';
 import type { AugmentsPick } from './augments/urlState';
 import { ClassesScreen } from './classes/ClassesScreen';
 import { readPick, withPick } from './classes/pick';
 import type { ClassPick } from './classes/pick';
+import { loadAtlasResources, loadAtlasSource } from './data/atlasBundle';
 import type { Fetchers } from './data/fetchers';
 import { gemTooltipArtUrl } from './data/gemTooltip';
 import type { GemArtInput } from './data/gemTooltip';
@@ -16,6 +20,7 @@ import { usePassives } from './data/usePassives';
 import { usePatch } from './data/usePatch';
 import { useRunes } from './data/useRunes';
 import { useSkillpanel } from './data/useSkillpanel';
+import { useSource } from './data/useSource';
 import { useTooltips } from './data/useTooltips';
 import { useTree } from './data/useTree';
 import { GemsScreen } from './gems/GemsScreen';
@@ -97,6 +102,29 @@ function TreeSheets({
   return (
     <Page sheet={sheet} patch={source?.patch ?? null}>
       {content}
+    </Page>
+  );
+}
+
+/** The Atlas sheet: the Atlas tree and its art beside the character's under `tree/`, and the tooltip data. */
+function AtlasSheet({ root, fetchers }: { root: string; fetchers: Fetchers }) {
+  const base = `${root}/tree`;
+  const { source, error } = useSource(loadAtlasSource, base, fetchers);
+  const resources = useSource(loadAtlasResources, base, fetchers);
+  const tooltips = useTooltips(`${root}/tooltips`, fetchers);
+  const kit = useMemo(
+    () => (tooltips.source === null ? null : { data: tooltips.source.data, artUrl: tooltipArtUrl(`${root}/tooltips`) }),
+    [tooltips.source, root],
+  );
+  const keepPick = useUrlKeeper<AtlasPick>(withAtlasPick);
+
+  return (
+    <Page sheet="atlas" patch={source?.patch ?? null}>
+      {source === null ? (
+        <LoadNotice what="Atlas tree" error={error} />
+      ) : (
+        <AtlasScreen source={source} base={base} resources={resources.source} initialPick={readAtlasPick(window.location.search)} onPick={keepPick} tooltips={kit} />
+      )}
     </Page>
   );
 }
@@ -363,6 +391,10 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 
   if (sheet === 'overview') {
     return <OverviewSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'atlas') {
+    return <AtlasSheet root={base} fetchers={fetchers} />;
   }
 
   if (sheet === 'gems') {

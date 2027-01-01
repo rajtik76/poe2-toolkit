@@ -100,7 +100,7 @@ A sheet has its address: `?sheet=classes`. The tree has `?sheet=tree`, and a
 link with a passive alone (`?node=52`) opens it too. Every sheet shares one layout
 (`SheetScreen`): the bar on top with the sheet's controls, then a list, the
 drawing and the detail panel, and under the drawing a strip that says what players
-do with it in exile2exile, with a link there (`src/shell/exile.ts`). A list's filters open from one button, the ones on kept under the search,
+do with it in exile2exile, with a link there (`src/shell/exile.ts`), where that app uses it. A list's filters open from one button, the ones on kept under the search,
 each with a cross. The list and
 the detail resize by the grip on their edge (drag, or the arrow keys) and hide; the bar
 then has a button that shows them. The browser remembers the menu, the panels and their
@@ -160,7 +160,19 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
    - With nothing picked, the detail panel lists all of them (`questRewards`), with
      the code that takes what a Path of Building export lists, and the notables Undying Hate puts
      in place of the tree's (`jewelPassives`).
-3. **Classes and the hub.** How the centre of the tree is put together and
+3. **Atlas tree.** The passive tree of the Atlas, one of its seven trees at a time (`buildAtlasScene`), switched by
+   the game's own buttons at the drawing's edge, on a narrow screen in a row under it. Its address is
+   `?sheet=atlas&tree=Abyss&node=35469`.
+   - A click allocates the path to a node or gives it back (`toggleAtlasNode`), as in the game; under the pointer the
+     tree shows what the click would do (`atlasOutcome`), beside the node's tooltip. The bar counts the points of the
+     tree shown (`atlasPoints`) and clears all seven.
+   - Left, the same parts list as the passive tree's, of the tree shown.
+   - Right, the picked node at its stages (`AtlasNode`, `TreeNode`, `PlacedNode`), its tooltip with all its options, a
+     switch that allocates it and, once allocated, its option (`chooseAtlasOption`), and what the game's data says it
+     requires. With nothing picked, the tree itself: its entry in `atlasTrees`, the points of every tree, its background
+     and counter (`scene.atlas`) and their art. What all the trees give by stat id is on the Core tab.
+   - exile2exile has no Atlas tree yet, so no strip leads there.
+4. **Classes and the hub.** How the centre of the tree is put together and
    where each class starts.
    - Left, the hub, then every class with its ascendancies, from
      `classes.json`.
@@ -174,7 +186,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      export, `AscendancyDef`, its nodes that grant a skill by `ascendancySkills`,
      where its disc lands), each with the images
      `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
-4. **Paper doll.** The equipment panel with an example character's items, as
+5. **Paper doll.** The equipment panel with an example character's items, as
    the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
    by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
@@ -221,7 +233,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
    - What everything worn gives by stat id (paperdoll-core's `equipmentStats`), each total opened to the slot and
      what of its item gives it: with no slot picked the whole doll's, of the weapon set shown, else the slot's on its Core tab. With
      no slot picked, the resistances of it too (`characterResistances`), without an area's penalty.
-5. **Skills window.** The skills window with an example character's skills, as the game
+6. **Skills window.** The skills window with an example character's skills, as the game
    draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
    `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s
    `SkillPanelView`.
@@ -246,7 +258,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      `grantedSkillLevel` and `grantedSocketCount`, the capacity), Scene (the row, or the socket
      picked), React, Code and Docs. The pick is in the URL
      (`?sheet=skills&skill=3&socket=0`).
-6. **Items.** An item database: every base and unique of `item-extractor`,
+7. **Items.** An item database: every base and unique of `item-extractor`,
    with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
    - Left, the list with its icons: search by name, id (a unique's is its name in
      the game's data: Kingsguard finds The Biting Gale)
@@ -341,7 +353,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`,
      the jewels as `&jewel=Ruby`, a unique's options as `&pick=jewel:emerald`). A defined unique's
      Item tab shows its definition, its Code tab the definition and the calls.
-7. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
+8. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
    them to its raw values, and its weight and tier on a base.
    - Left, the search (a name, a key or a line its row shows), the domains (Item,
      Flask, Monster, ...), the generation types (Prefix, Suffix, Unique,
@@ -378,7 +390,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      numbers shown and the raw values back, its lines as an item shows them, the mod on the base), the code
      and the docs. The pick is in the URL
      (`?sheet=mods&mod=IncreasedLife5&base=Absent%20Amulet&roll=72`).
-8. **Gems and skills.** Everything gem-extractor returns: the three maps it
+9. **Gems and skills.** Everything gem-extractor returns: the three maps it
    files each gem in under one key, the tooltip art, and the icons.
    - Left, the bundle, then every gem by name with its picture and key: search
      by name, name template, key or tag, filter by type (active, support, meta) and by colour (the
@@ -413,7 +425,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      `tooltips/`), the code and the notes. The bar picks the gem
      level; gem and level are in the URL
      (`?sheet=gems&gem=Metadata/Items/Gems/SkillGemIceNova&level=20`).
-9. **Augments.** Every rune, soul core and idol rune-extractor reads, with
+10. **Augments.** Every rune, soul core and idol rune-extractor reads, with
    its icon, where it goes and its tooltips.
    - Left, the search (a name or an effect), the kinds as chips (Rune, Soul
      Core, Idol, ...) and the slots its effects name in a dropdown, each
@@ -432,7 +444,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      base, `augmentTags`), Tooltip (`buildTooltip`'s output, alone and
      socketed), the code and the docs. The pick is in the URL
      (`?sheet=augments&augment=Metadata/Items/SoulCores/RuneFire`).
-10. **Tooltips.** The game's tooltips and the three packages that draw them:
+11. **Tooltips.** The game's tooltips and the three packages that draw them:
    `tooltip-extractor`, `tooltip-core` and `tooltip-react`.
    - The top bar switches the list: Tree, the passive nodes (every class and
      ascendancy), Gems (they load the first time the list opens), Augments (the
@@ -484,7 +496,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
      `?sheet=tooltips&augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
      `?sheet=tooltips&item=Metadata/Items/Belts/FourBelt9&alt=1&quality=20`,
      `?sheet=tooltips&item=Metadata/Items/Armours/Shields/FourShieldStrInt3&quality=99&problems=1`).
-11. **Search.** Every sheet's data in one text search, each searched as it
+12. **Search.** Every sheet's data in one text search, each searched as it
    loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
    stat line), gems (name, key), items (name), mods (name, key, a
    line as an item shows it), augments (name, an effect) and tooltip keywords (term, key), two letters or
@@ -503,6 +515,7 @@ the items, the mods, the augments and the tooltips. The overview reads the patch
 | Path | What |
 | --- | --- |
 | `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
+| `src/atlas/` | The Atlas screen: the switch of its trees, the preview of a click, the pick and its URL state, the detail panel, the code sample. The list and the tooltip are the tree screen's. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
 | `src/items/` | The items screen: search and filters, the item made of its base (rarity, mods, item level, quality, sockets) and its URL state, the icon grid, the detail panel, the code sample. |

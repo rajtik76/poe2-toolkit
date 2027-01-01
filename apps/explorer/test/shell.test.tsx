@@ -47,7 +47,7 @@ describe('the overview', () => {
     expect(host.querySelector('.overview .exile-button')?.getAttribute('href')).toBe('https://poe2.rajtik.com');
     expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Overview');
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.1.2.3');
-    expect(items).toHaveLength(9);
+    expect(items).toHaveLength(10);
     expect([...items[0]!.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['./?sheet=tree']);
     expect(items[0]!.querySelector('.overview-use')?.textContent).toBe('The tree planner');
     expect(items[0]!.textContent).toContain('tree-extractor, tree-core');
@@ -59,12 +59,12 @@ describe('the overview', () => {
     const links = [...host.querySelectorAll('.overview a')].map((link) => link.getAttribute('href'));
 
     expect(host.querySelector('.overview .nav-search')).not.toBeNull();
-    expect(links.slice(0, 9)).toEqual(['tree', 'classes', 'paperdoll', 'skills', 'items', 'mods', 'gems', 'augments', 'tooltips'].map((key) => `./?sheet=${key}`));
-    expect(links.slice(9)).toEqual(['https://poe2.rajtik.com', 'https://poe2.rajtik.com']);
+    expect(links.slice(0, 10)).toEqual(['tree', 'atlas', 'classes', 'paperdoll', 'skills', 'items', 'mods', 'gems', 'augments', 'tooltips'].map((key) => `./?sheet=${key}`));
+    expect(links.slice(10)).toEqual(['https://poe2.rajtik.com', 'https://poe2.rajtik.com']);
     // The bar has the product's name here, a sheet's on a sheet, and opens the choice of another.
     expect(host.querySelector('.nav-current')?.textContent).toContain('POE2-TOOLKIT');
     click(host.querySelector('.nav-current'));
-    expect(host.querySelectorAll('.sheet-link')).toHaveLength(10);
+    expect(host.querySelectorAll('.sheet-link')).toHaveLength(11);
     click(host.querySelector('[aria-label="Hide the menu"]'));
     expect(host.querySelector('.sheet-link')).toBeNull();
     expect(render(<SheetNav patch={null} current="mods" />).querySelector('.nav-current')?.textContent).toBe('Mods');

@@ -3,7 +3,7 @@ import { useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import { classifyNode, hubArt, questPassives, shownNode, toggleQuestReward } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, WorldRect } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
-import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
+import type { RenderResources } from '@poe2-toolkit/tree-react';
 import { buildScene, nodeBounds } from '@poe2-toolkit/tree-scene';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { defaultClassId } from '../data/classes';
@@ -22,11 +22,9 @@ import type { PartKind } from './nodeQuery';
 import { NodeSidebar } from './NodeSidebar';
 import { nodeSprites, questRewardSprites } from './nodeSprites';
 import type { QuestRewardStages } from './QuestRewardDetail';
+import { RING_STYLE } from './ringStyle';
 import { jewelsFor, withSampleJewel } from './sampleJewels';
 import { TreeControls } from './TreeControls';
-
-/** Rings in the page's light colour (--paper in tokens.css) over a blue glow: the orange is exile2exile's. */
-const RING_STYLE: HighlightStyle = { glowColor: 0x9cc3ff, coreColor: 0xeef1f7 };
 
 /** World units of margin around a node the view pans to. */
 const FOCUS_PADDING = 1200;

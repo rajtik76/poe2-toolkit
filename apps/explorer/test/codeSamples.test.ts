@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import type { TreeData } from '@poe2-toolkit/tree-core';
 import ts from 'typescript';
 import { afterAll, describe, expect, it } from 'vitest';
+import { atlasCode } from '../src/atlas/atlasCode';
 import { augmentCode } from '../src/augments/augmentCode';
 import { classCode } from '../src/classes/classCode';
 import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
@@ -89,6 +90,9 @@ const SAMPLES: Record<string, string> = {
   'tree-quest-reward.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [] }),
   'tree-quest-reward-strength.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [722], attributeChoices: { 722: 'str' } }),
   'tree-quest-reward-pick.tsx': questRewardCode(52660, PATCH, { classId: 0, allocated: [52660], variantChoices: { 52660: 51539 } }),
+  'atlas-tree.tsx': atlasCode('Breach', null, { allocated: [] }, PATCH),
+  'atlas-node.tsx': atlasCode('Abyss', 35469, { allocated: [] }, PATCH),
+  'atlas-option.tsx': atlasCode('Abyss', 35469, { allocated: [35469], variantChoices: { 35469: 1400 } }, PATCH, 1400),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
   'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),
   'class-ascendancy.tsx': classCode({ kind: 'ascendancy', classId: 1, ascendancy: 'Deadeye' }, 1, PATCH),

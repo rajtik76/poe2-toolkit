@@ -78,6 +78,7 @@ export function SheetScreen({
   const list = usePanel('list', LIST_WIDTH, narrow || sheet === 'search');
   const detail = usePanel('detail', DETAIL_WIDTH, narrow);
   const [view, setView] = useState<ViewKey>(listFirst ? 'list' : 'drawing');
+  const use = sheet === 'search' ? null : EXILE_USES[sheet];
   const workspace = useRef<HTMLDivElement>(null);
 
   // Both panels take the width they are drawn at, so that widening one takes room of the drawing, never of the other.
@@ -130,7 +131,7 @@ export function SheetScreen({
         )}
         <div className="drawing">
           <main className={frozen ? 'canvas frozen' : 'canvas'}>{canvas}</main>
-          {sheet !== 'search' && <ExileStrip use={EXILE_USES[sheet]} />}
+          {use !== null && <ExileStrip use={use} />}
         </div>
         {detail.open && (
           <SidePanel side="right" label={right.label} width={detail.width} range={DETAIL_WIDTH} onGrab={() => grab(detail)} onResize={detail.setWidth}>

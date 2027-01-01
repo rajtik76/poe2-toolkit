@@ -7,7 +7,8 @@ export interface StripImage {
   crop?: { x: number; y: number; w: number; h: number; width: number; height: number };
 }
 
-function Thumb({ image }: { image: StripImage }) {
+/** One image, a sprite cut out of its atlas. */
+export function Thumb({ image }: { image: StripImage }) {
   if (image.crop === undefined) {
     return <img src={image.src} alt={image.name} loading="lazy" />;
   }

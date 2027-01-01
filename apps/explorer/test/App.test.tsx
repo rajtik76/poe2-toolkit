@@ -90,7 +90,7 @@ describe('App', () => {
     expect(host.querySelector('.sheet-link[aria-current=page]')?.textContent).toBe('Passive tree');
     // The overview, then every sheet of data in its group; the search has its box instead.
     expect([...host.querySelectorAll('.sheet-link')].map((link) => link.getAttribute('href'))).toEqual([
-      './', ...['tree', 'classes', 'paperdoll', 'skills', 'items', 'mods', 'gems', 'augments', 'tooltips'].map((key) => `./?sheet=${key}`),
+      './', ...['tree', 'atlas', 'classes', 'paperdoll', 'skills', 'items', 'mods', 'gems', 'augments', 'tooltips'].map((key) => `./?sheet=${key}`),
     ]);
     expect([...host.querySelectorAll('.sheet-group')].map((group) => group.getAttribute('aria-label'))).toEqual(['Character', 'Database', 'Display']);
     expect(host.querySelector('.nav-foot a[href="./?sheet=legal"]')?.textContent).toBe('Legal');

@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
+import { ATLAS_HOW_IT_WORKS } from '../src/docs/atlasNotes';
 import { AUGMENT_HOW_IT_WORKS } from '../src/docs/augmentNotes';
 import * as GEM_NOTES from '../src/docs/gemNotes';
 import {
@@ -20,7 +21,7 @@ import type { HowItWorks } from '../src/docs/howItWorks';
 import { ITEM_HOW_IT_WORKS } from '../src/docs/itemNotes';
 import { MOD_HOW_IT_WORKS } from '../src/docs/modNotes';
 import { SKILLPANEL_HOW_IT_WORKS } from '../src/docs/skillpanelNotes';
-import { AUGMENTS_INTRO, GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO, MODS_INTRO, SKILLPANEL_INTRO } from '../src/docs/toolkitIntro';
+import { ATLAS_INTRO, AUGMENTS_INTRO, GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO, MODS_INTRO, SKILLPANEL_INTRO } from '../src/docs/toolkitIntro';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -125,6 +126,22 @@ describe('the notes of the gems sheet', () => {
 
   it('point the tour at a heading of the README', () => {
     expect(gemReadme).toContain(GEMS_INTRO.link.href.split('#')[1]);
+  });
+});
+
+describe('the notes of the Atlas sheet', () => {
+  it("point at a heading of each package's README, a source file and further reading that exist, and the tour at tree-core's", () => {
+    for (const note of ATLAS_HOW_IT_WORKS) {
+      expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
+      expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
+
+      for (const link of note.also ?? []) {
+        const [file = '', anchor] = link.path.split('#');
+        expect(anchorsIn(file)).toContain(anchor);
+      }
+    }
+
+    expect(anchorsIn('packages/poe2-tree-core/README.md')).toContain(ATLAS_INTRO.link.href.split('#')[1]);
   });
 });
 

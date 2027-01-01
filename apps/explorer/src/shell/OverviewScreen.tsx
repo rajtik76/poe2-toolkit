@@ -81,7 +81,7 @@ export function OverviewScreen() {
               <span>{SHEET_ABOUT[key].about}</span>
             </a>
             <span className="overview-packages">{SHEET_ABOUT[key].packages.join(', ')}</span>
-            <span className="overview-use">{EXILE_USES[key].place}</span>
+            <span className="overview-use">{EXILE_USES[key]?.place}</span>
           </li>
         ))}
       </ul>

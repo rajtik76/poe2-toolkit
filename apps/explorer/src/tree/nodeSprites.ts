@@ -14,7 +14,7 @@ export function nodeSprites(
   resources: RenderResources,
   atlasUrl: (atlas: string) => string,
 ): StripImage[] {
-  return cut(
+  return cutSprites(
     [iconKeyFor(node.kind, node.icon), frameKeyFor(node.kind, false), frameKeyFor(node.kind, true), effect && effectKeyFor(effect.patternKey)],
     resources,
     atlasUrl,
@@ -27,14 +27,15 @@ export function questRewardSprites(
   resources: RenderResources,
   atlasUrl: (atlas: string) => string,
 ): StripImage[] {
-  return cut(
+  return cutSprites(
     [questRewardFrameKeyFor(hasChoices, taken), questRewardIconKeyFor(icon, taken), number === undefined ? undefined : questRewardNumberKeyFor(number)],
     resources,
     atlasUrl,
   );
 }
 
-function cut(keys: readonly (string | null | undefined)[], resources: RenderResources, atlasUrl: (atlas: string) => string): StripImage[] {
+/** The sprites of the keys the atlases have. */
+export function cutSprites(keys: readonly (string | null | undefined)[], resources: RenderResources, atlasUrl: (atlas: string) => string): StripImage[] {
   return keys.flatMap((key) => {
     const frame = key ? resources.manifest.frames[key] : undefined;
 

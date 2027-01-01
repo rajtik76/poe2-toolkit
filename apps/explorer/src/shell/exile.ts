@@ -24,8 +24,10 @@ export interface ExileUse {
   line: string;
 }
 
-export const EXILE_USES: Record<DataSheetKey, ExileUse> = {
+/** Null for a sheet exile2exile has no use of yet. */
+export const EXILE_USES: Record<DataSheetKey, ExileUse | null> = {
   tree: { ...TREE, place: 'The tree planner', line: 'Players plan their passives on this same tree.' },
+  atlas: null,
   classes: { ...TREE, place: 'Class and ascendancy of a tree', line: 'Players pick their class and ascendancy on this hub.' },
   paperdoll: { ...PLANNER, place: 'Gear in the build planner', line: 'Players dress their build on this same panel.' },
   skills: { ...PLANNER, place: 'Skills in the build planner', line: 'Players set up their skills in this same window.' },

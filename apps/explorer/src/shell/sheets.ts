@@ -7,6 +7,7 @@ export type SheetGroup = (typeof SHEET_GROUPS)[number];
 export const SHEETS = [
   { key: 'overview', group: null, label: 'Overview', title: 'Overview' },
   { key: 'tree', group: 'Character', label: 'Passive tree', title: 'Passive tree' },
+  { key: 'atlas', group: 'Character', label: 'Atlas tree', title: 'Atlas tree' },
   { key: 'classes', group: 'Character', label: 'Classes', title: 'Classes and the hub' },
   { key: 'paperdoll', group: 'Character', label: 'Paper doll', title: 'Paper doll' },
   { key: 'skills', group: 'Character', label: 'Skills window', title: 'Skills window' },

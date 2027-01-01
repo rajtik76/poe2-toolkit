@@ -8,6 +8,7 @@ export interface SheetAbout {
 
 export const SHEET_ABOUT: Record<DataSheetKey, SheetAbout> = {
   tree: { about: 'Every node, at each stage from the game files to the drawing', packages: ['tree-extractor', 'tree-core', 'tree-scene', 'tree-react'] },
+  atlas: { about: 'The seven passive trees of the Atlas: allocate them, pick the options', packages: ['tree-extractor', 'tree-core', 'tree-scene', 'tree-react'] },
   classes: { about: 'The hub in the middle of the tree and every ascendancy', packages: ['tree-extractor', 'tree-core', 'tree-scene', 'tree-react'] },
   paperdoll: { about: 'The equipment panel, its slots and what they hold', packages: ['paperdoll-extractor', 'paperdoll-core', 'paperdoll-scene', 'paperdoll-react'] },
   skills: { about: "The game's skills window, each skill with its supports", packages: ['skillpanel-extractor', 'gem-core', 'skillpanel-scene', 'skillpanel-react'] },
