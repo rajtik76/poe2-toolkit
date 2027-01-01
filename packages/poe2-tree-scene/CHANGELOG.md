@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tree-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `buildAtlasScene(data, id, { allocation })`: the scene of one of the Atlas' seven trees (#188), with its background and
+  points counter in `Scene.atlas`. `PlacedNode.atlasRoot` marks its root, which `nodeAt` does not hit.
+
 ## [6.1.0] - 2027-01-01
 
 ### Changed

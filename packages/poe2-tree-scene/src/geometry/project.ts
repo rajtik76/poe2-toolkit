@@ -1,7 +1,7 @@
 /** World <-> screen projection and hit-testing. */
 
 import type { Point, Size } from '@poe2-toolkit/tree-core';
-import type { Scene, ScreenConnection, ScreenEffect, ScreenJewelRadius, ScreenNode, ScreenQuestReward, ScreenScene, Viewport } from '../types.js';
+import type { PlacedAtlas, Scene, ScreenConnection, ScreenEffect, ScreenJewelRadius, ScreenNode, ScreenQuestReward, ScreenScene, Viewport } from '../types.js';
 
 export function projectPoint(viewport: Viewport, p: Point): Point {
   return { x: p.x * viewport.scale + viewport.tx, y: p.y * viewport.scale + viewport.ty };
@@ -49,6 +49,7 @@ export function project(scene: Scene, viewport: Viewport, size: Size): ScreenSce
       allocated: node.allocated,
       ...(node.weaponSet !== undefined ? { weaponSet: node.weaponSet } : {}),
       ...(node.jewel ? { jewel: node.jewel } : {}),
+      ...(node.atlasRoot !== undefined ? { atlasRoot: node.atlasRoot } : {}),
     });
   }
 
@@ -131,7 +132,20 @@ export function project(scene: Scene, viewport: Viewport, size: Size): ScreenSce
       numberSize: reward.numberSize * scale,
     }));
 
-  return { scale, nodes, connections, masteryEffects, jewelRadii, questRewards };
+  return {
+    scale, nodes, connections, masteryEffects, jewelRadii, questRewards,
+    ...(scene.atlas ? { atlas: projectAtlas(scene.atlas, viewport) } : {}),
+  };
+}
+
+function projectAtlas({ id, background, counter }: PlacedAtlas, viewport: Viewport): PlacedAtlas {
+  const { scale } = viewport;
+
+  return {
+    id,
+    background: { ...projectPoint(viewport, background), size: background.size * scale },
+    counter: { ...counter, ...projectPoint(viewport, counter), width: counter.width * scale, height: counter.height * scale },
+  };
 }
 
 /** Closest node whose footprint contains the point (topmost on overlap), or null. */
@@ -141,8 +155,9 @@ export function nodeAt(scene: Scene, viewport: Viewport, sx: number, sy: number)
   let bestDistSq = Infinity;
 
   for (const node of scene.nodes) {
-    // Skip ascendancy nodes (relocated and hit-tested by the renderer) and masteries (their huge footprint would hijack the hover).
-    if (node.radius <= 0 || node.ascendancy || node.kind === 'mastery') {
+    // Skip ascendancy nodes (relocated and hit-tested by the renderer), masteries (their huge footprint would hijack the
+    // hover) and the roots of the Atlas' trees, which show nothing and take no click.
+    if (node.radius <= 0 || node.ascendancy || node.kind === 'mastery' || node.atlasRoot !== undefined) {
       continue;
     }
 

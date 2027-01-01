@@ -1,0 +1,79 @@
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
+import { describe, expect, it } from 'vitest';
+import { allocatedBounds, buildAtlasScene, nodeAt, project } from '../src/index.js';
+
+const art = { root: 'Root', background: 'BG', backgroundSize: 2700, backgroundOffset: { x: 0, y: -710 }, counterOffset: { x: 0, y: 250 } };
+
+/** Breach at (1000, 1000): root 10, a small node 11 above it, a notable 12 and a keystone 13. The general tree has node 2. */
+const data = normalizeGggTree({
+  classes: [],
+  groups: { 0: { x: 0, y: 0 } },
+  nodes: {
+    1: { skill: 1, group: 0, x: 0, y: 0, out: [2], atlasTree: 'Atlas' },
+    2: { skill: 2, group: 0, x: 0, y: -100, atlasTree: 'Atlas' },
+    10: { skill: 10, group: 0, x: 1000, y: 1000, out: [11], icon: 'Art/Blank.dds', atlasTree: 'Breach' },
+    11: { skill: 11, group: 0, x: 1000, y: 700, out: [12, 13], atlasTree: 'Breach' },
+    12: { skill: 12, group: 0, x: 600, y: 500, isNotable: true, atlasTree: 'Breach' },
+    13: { skill: 13, group: 0, x: 1400, y: 500, isKeystone: true, atlasTree: 'Breach' },
+  },
+  atlasTrees: [{ id: 'Atlas', root: 1, maxPoints: 1, art }, { id: 'Breach', root: 10, maxPoints: 3, art }],
+  min_x: 0, min_y: 0, max_x: 0, max_y: 0,
+} satisfies GggTreeJson, 'Atlas');
+
+describe('buildAtlasScene', () => {
+  it('places one tree alone, in the sizes the game draws it in', () => {
+    const { nodes } = buildAtlasScene(data, 'Breach');
+
+    expect(nodes.map(({ skill, iconSize, frameSize, radius, atlasRoot }) => [skill, iconSize, frameSize, radius, atlasRoot])).toEqual([
+      [10, 0, 122, 61, 'Breach'], [11, 54, 83, 41.5, undefined], [12, 100, 151, 75.5, undefined], [13, 146, 220, 110, undefined],
+    ]);
+  });
+
+  it('places the background and the counter from the root, the counter with the points of this tree', () => {
+    const { atlas } = buildAtlasScene(data, 'Breach', { allocation: { allocated: [2, 11, 12] } });
+
+    expect(atlas).toEqual({
+      id: 'Breach',
+      background: { x: 1000, y: 290, size: 2700 },
+      counter: { x: 1000, y: 1250, width: 498, height: 127, used: 2, max: 3 },
+    });
+  });
+
+  it('lights the lines between allocated nodes, the one from the root too', () => {
+    const { connections } = buildAtlasScene(data, 'Breach', { allocation: { allocated: [11] } });
+
+    expect(connections.map(({ from, to, active }) => [from, to, active])).toEqual([[10, 11, true], [11, 12, false], [11, 13, false]]);
+  });
+
+  it('bounds the nodes and the counter, not the background', () => {
+    const scene = buildAtlasScene(data, 'Breach');
+
+    expect(scene.mainBounds).toEqual({ minX: 524.5, minY: 390, maxX: 1510, maxY: 1313.5 });
+    expect(scene.bounds).toEqual(scene.mainBounds);
+  });
+
+  it('takes no hit on the root, nor counts it as allocated in a frame', () => {
+    const viewport = { tx: 0, ty: 0, scale: 1 };
+    const allocated = buildAtlasScene(data, 'Breach', { allocation: { allocated: [11] } });
+
+    expect([nodeAt(allocated, viewport, 1000, 1000), nodeAt(allocated, viewport, 1000, 700)]).toEqual([null, 11]);
+    expect(allocatedBounds(buildAtlasScene(data, 'Breach'))).toBeNull();
+    expect(allocatedBounds(allocated)).toEqual({ minX: 958.5, minY: 658.5, maxX: 1041.5, maxY: 741.5 });
+  });
+
+  it('projects the background and the counter with the nodes', () => {
+    const screen = project(buildAtlasScene(data, 'Breach'), { tx: 10, ty: 20, scale: 0.5 }, { width: 2000, height: 2000 });
+
+    expect(screen.atlas).toEqual({
+      id: 'Breach',
+      background: { x: 510, y: 165, size: 1350 },
+      counter: { x: 510, y: 645, width: 249, height: 63.5, used: 0, max: 3 },
+    });
+    expect(screen.nodes.find(({ skill }) => skill === 10)).toMatchObject({ atlasRoot: 'Breach' });
+  });
+
+  it('fails for a tree the data does not have', () => {
+    expect(() => buildAtlasScene(data, 'Temple')).toThrow('no Atlas tree "Temple"');
+  });
+});

@@ -9,6 +9,7 @@ export type {
   PlacedEffect,
   PlacedJewelRadius,
   PlacedQuestReward,
+  PlacedAtlas,
   CentreLayout,
   ClassAnchor,
   HubRim,
@@ -23,6 +24,8 @@ export type {
 } from './types.js';
 
 export { buildScene } from './scene/buildScene.js';
+export { buildAtlasScene } from './scene/buildAtlasScene.js';
+export type { AtlasSceneOptions } from './scene/buildAtlasScene.js';
 export { placeConnection } from './scene/connections.js';
 export { nodeTargetSize } from './scene/nodeSize.js';
 export type { NodeSize } from './scene/nodeSize.js';

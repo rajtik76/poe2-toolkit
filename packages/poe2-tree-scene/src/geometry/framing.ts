@@ -33,12 +33,12 @@ function finalize(rect: MutableRect): WorldRect | null {
   return { minX: rect.minX, minY: rect.minY, maxX: rect.maxX, maxY: rect.maxY };
 }
 
-/** Allocated main-tree nodes (ascendancy nodes excluded). `null` when nothing is allocated. */
+/** Allocated main-tree nodes (ascendancy nodes and the roots of the Atlas' trees excluded). `null` when nothing is allocated. */
 export function allocatedBounds(scene: Scene): WorldRect | null {
   const rect = emptyRect();
 
   for (const node of scene.nodes) {
-    if (node.allocated && !node.ascendancy) {
+    if (node.allocated && !node.ascendancy && node.atlasRoot === undefined) {
       extend(rect, node);
     }
   }

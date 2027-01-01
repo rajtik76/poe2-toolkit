@@ -35,6 +35,7 @@ data and graphics.
 - [Geometry rules](#geometry-rules)
 - [Connections](#connections)
 - [The hub and the classes](#the-hub-and-the-classes)
+- [The Atlas tree](#the-atlas-tree)
 - [What gets filtered out](#what-gets-filtered-out)
 - [API reference](#api-reference)
 - [License and credits](#license-and-credits)
@@ -131,6 +132,7 @@ interface Scene {
   centre: CentreLayout;            // hub geometry, visible frame (rim) + per-class ring rotation
   bounds: WorldRect;               // whole tree, including far ascendancy discs
   mainBounds: WorldRect;           // main tree only (use this to fit the view)
+  atlas?: PlacedAtlas;             // on a scene of buildAtlasScene: its background and points counter
 }
 ```
 
@@ -333,6 +335,34 @@ ascendancy (the Abyssal Lich) plays on the one it replaces (the Lich). A
 renderer draws only that disc; the others stay out of the main tree's bounds
 (`mainBounds`).
 
+## The Atlas tree
+
+The passive tree of the Atlas is seven trees, of which the game shows one at a time.
+`buildAtlasScene` places one, by its id in `TreeData.atlasTrees`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { toggleAtlasNode } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import { buildAtlasScene } from '@poe2-toolkit/tree-scene';
+
+// tree-extractor's atlas-tree/data.json.
+const atlas = normalizeGggTree(JSON.parse(readFileSync('./public/atlas-tree/data.json', 'utf8')), 'Atlas');
+const allocation = toggleAtlasNode(atlas, { allocated: [] }, 35469); // Lord of the Pit
+
+const scene = buildAtlasScene(atlas, 'Abyss', { allocation });
+console.log(scene.atlas!.counter.max); // 35
+```
+
+It is a `Scene` as any other, so `project`, `nodeAt` and the framing take it. What differs:
+
+- **`scene.atlas`** has the `background` (its centre and size) and the `counter` (its centre, its size and the two
+  numbers it shows). There is no hub to draw: `centre` is empty.
+- **Sizes** are the Atlas' own. Frames, roots and the counter are a unit to a pixel of their sprites; the icons
+  inside (146, 100 and 54 for a keystone, a notable and a small node) were measured on the game's screen.
+- **The root** has `atlasRoot`, the tree's id: it is one sprite of its own, always allocated, and `nodeAt` does not hit it.
+- **`bounds` and `mainBounds`** are the nodes and the counter. The background reaches past them.
+
 ## What gets filtered out
 
 `buildScene` drops a few things that exist in the data but are not part of the
@@ -363,6 +393,7 @@ These are skipped in the scene; the data still contains them.
 | Export | Purpose |
 | --- | --- |
 | `buildScene` | `(data: TreeData, opts?: SceneOptions) => Scene`: the world-space, render-ready scene. |
+| `buildAtlasScene` | `(data: TreeData, id: string, opts?: AtlasSceneOptions) => Scene`: the scene of one of the Atlas' trees. |
 | `project` | `(scene: Scene, viewport: Viewport, size: Size) => ScreenScene`: project and cull to pixels. |
 | `projectPoint` | World point to pixels. |
 | `screenToWorld` | Pixels to a world point. |

@@ -35,6 +35,18 @@ export interface Scene {
   bounds: WorldRect;
   /** Extent of the main tree only. Fit the initial view to this, not `bounds`. */
   mainBounds: WorldRect;
+  /** On a scene of `buildAtlasScene`: what the screen of that tree has besides its nodes. Such a scene has no hub to draw. */
+  atlas?: PlacedAtlas;
+}
+
+/** The background and the points counter of one of the Atlas' trees. */
+export interface PlacedAtlas {
+  /** tree-core's `AtlasTree.id`. */
+  id: string;
+  /** The picture behind the tree: its centre, and the width and height it is drawn at. */
+  background: { x: number; y: number; size: number };
+  /** The points counter: its centre, its size, and the two numbers it shows, "0/75". */
+  counter: { x: number; y: number; width: number; height: number; used: number; max: number };
 }
 
 export interface PlacedNode {
@@ -58,6 +70,8 @@ export interface PlacedNode {
   ascendancy?: string;
   /** Jewel socketed into this node (sockets only). */
   jewel?: JewelInfo;
+  /** On the root of one of the Atlas' trees: the tree's id, by which it has a sprite of its own. {@link nodeAt} does not hit it. */
+  atlasRoot?: string;
 }
 
 export interface PlacedConnection {
@@ -205,6 +219,8 @@ export interface ScreenScene {
   masteryEffects: ScreenEffect[];
   jewelRadii: ScreenJewelRadius[];
   questRewards: ScreenQuestReward[];
+  /** {@link Scene.atlas} in screen pixels, never culled. */
+  atlas?: PlacedAtlas;
 }
 
 /** A {@link PlacedNode} in screen pixels. */
@@ -220,6 +236,7 @@ export interface ScreenNode {
   allocated: boolean;
   weaponSet?: WeaponSet;
   jewel?: JewelInfo;
+  atlasRoot?: string;
 }
 
 /** A {@link PlacedConnection} in screen pixels. */
